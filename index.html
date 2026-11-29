@@ -2134,6 +2134,28 @@ function renderList() {
 
 /* ---------- tab: public due status ---------- */
 let dueOff = false, dueIds = [];
+/* ---------- customer register design switch (public doc site_public/ui-style; the main app reads it) ---------- */
+function regStyleCard() {
+  const ref = () => doc(db, 'site_public', 'ui-style'); let cur = 'word', ready = false, busy = false;
+  const nm = v => v === 'classic' ? pt('Original design', 'আগের (মূল) ডিজাইন') : pt('MS Word style', 'এমএস ওয়ার্ড স্টাইল');
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Customer register design', 'কাস্টমার রেজিস্টার ডিজাইন')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Choose how the customer register looks in the main app: plain MS Word style, or the original design. No data is changed. Visitors see the new design on their next page load.', 'মূল অ্যাপে কাস্টমার রেজিস্টার কেমন দেখাবে বেছে নিন: সাধারণ এমএস ওয়ার্ড স্টাইল, অথবা আগের ডিজাইন। কোনো ডেটা বদলায় না। দর্শক পরের বার পেজ খুললেই নতুন ডিজাইন দেখবেন।')) + '</p>'
+    + '<div class="kv" style="margin:14px 0"><b>' + esc(pt('Now showing', 'এখন চালু')) + '</b><span><span class="pill on" id="rsState">…</span></span></div>'
+    + '<div class="msg" id="rsMsg" role="status"></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-sm" id="rsWord" type="button" disabled></button><button class="btn btn-sm" id="rsClassic" type="button" disabled></button></div></div>');
+  const paint = () => {
+    const p = $('#rsState'); if (!p) return; p.textContent = ready ? nm(cur) : '…';
+    [['rsWord', 'word'], ['rsClassic', 'classic']].forEach(x => { const b = $('#' + x[0]); b.textContent = (cur === x[1] ? '\u2713 ' : '') + pt('Use ', 'চালু করুন: ') + nm(x[1]); b.className = 'btn btn-sm' + (cur === x[1] ? ' btn-primary' : ''); b.disabled = !ready || busy; });
+  };
+  const save = async v => {
+    if (busy || v === cur) return; busy = true; setMsg('rsMsg', ''); paint();
+    try { await setDoc(ref(), { ownerUid: user.uid, shopName: SHOP_NAME, registerStyle: v, updatedAt: serverTimestamp() }); cur = v; logAct('maint', 'ui-style ' + v); setMsg('rsMsg', pt('Saved. The main app now uses: ', 'সংরক্ষিত। মূল অ্যাপে এখন: ') + nm(v), 'ok'); }
+    catch (e) { console.warn(e); setMsg('rsMsg', pt('Could not save', 'সংরক্ষণ করা যায়নি') + ((e && e.code) ? ' (' + e.code + ')' : '')); }
+    busy = false; paint();
+  };
+  $('#rsWord').addEventListener('click', () => save('word')); $('#rsClassic').addEventListener('click', () => save('classic'));
+  (async () => { try { const sn = await getFresh(ref()); const d = sn.exists() ? (sn.data() || {}) : {}; cur = d.registerStyle === 'classic' ? 'classic' : 'word'; ready = true; } catch (e) { console.warn(e); setMsg('rsMsg', pt('Could not load the current design.', 'বর্তমান ডিজাইন লোড করা যায়নি।')); } paint(); })();
+}
+
 async function tabDue() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('dueH')) + '</h2><p class="muted">' + esc(t('dueNote')) + '</p>'
     + '<div class="kv" style="margin:14px 0"><b>' + esc(t('dueState')) + '</b><span><span class="pill" id="dState">…</span></span><b>' + esc(t('dueCount')) + '</b><span class="big" id="dCount">…</span><b>' + esc(t('dueAt')) + '</b><span id="dAt">…</span></div>'
@@ -2145,6 +2167,7 @@ async function tabDue() {
   mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
     lang() === 'bn' ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
                     : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
+  regStyleCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
