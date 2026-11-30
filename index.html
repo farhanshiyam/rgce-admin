@@ -135,6 +135,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(max-width:1100px){.bz-t{grid-template-columns:minmax(0,1fr)}}.mdl-b{padding:16px 18px;overflow:auto}
 .mdl-b{flex:1;min-height:0;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
 .wd{border-collapse:collapse;width:100%;font:14px Calibri,Arial,sans-serif;color:var(--text);background:transparent}.wd th,.wd td{border:1px solid var(--text);padding:4px 8px;text-align:right}.wd th{text-align:center;font-weight:700}.wd th:first-child,.wd td:first-child{text-align:left}.wd tfoot td{font-weight:700}
+.wd.ctl{margin:10px 0 4px}.wd.ctl th,.wd.ctl td{text-align:left;vertical-align:middle;padding:6px 10px}.wd.ctl td.k{width:32%;font-weight:700}.wd.ctl input:not([type]),.wd.ctl textarea{width:100%;box-sizing:border-box;font:14px Calibri,Arial,sans-serif;padding:4px 6px;border:1px solid var(--text);border-radius:0;background:var(--input-bg);color:var(--text)}.wd.ctl textarea.rules{min-height:200px}.wd.ctl .msg{margin:0;min-height:0}.ctlwrap{overflow-x:auto}.ctlwrap .btn{margin:2px 6px 2px 0}
 .bz-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.bz-in label{display:block;font-size:12.5px;color:var(--muted)}.bz-in input{width:100%}.mdl-b .row .t small{display:block}
 /* hamburger + sidebar (standard) */
 .top .left{display:flex;align-items:center;gap:12px;min-width:0}
@@ -356,15 +357,15 @@ const T = {
   badLogin:'Wrong email or password.', tooMany:'Too many attempts. Wait a few minutes.', noUser:'No account with this email.', badEmail:'Invalid email address.', disabled:'Account disabled.', refBlocked:'Sign-in is blocked for this address (API key website restriction). Add this site to the Firebase API key referrers - see the fix steps.', badDomain:'This domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.', badKey:'The Firebase API key is not valid for this site.', failCode:'Login failed: ',  needEmail:'Enter your email and password.', resetSent:'Password reset email sent.', resetNeed:'Enter your email first.', netErr:'Could not connect. Check your internet.',
   gateH:'Access key', gateP:'This panel is protected. Enter your access key to continue.', gateKey:'Access key', gateBtn:'Open panel', gateBad:'Wrong access key.', gateLocked:'Too many wrong attempts. Wait 1 minute.',
   gateErr:'Could not verify the key. Open this page over https.',
-  tAccount:'Account', tNotices:'Notices', tPass:'Passwords', tDue:'Public due', tChats:'Chats', menu:'Menu',
+  tAccount:'Account', tNotices:'Notices', tPass:'Passwords', tDue:'Site controls', tChats:'Chats', menu:'Menu',
   accH:'Account', accIn:'Logged in as', accUid:'UID', accCloud:'Cloud', accCloudV:'Connected (internet required)', accScope:'This panel', accScopeV:'Admin work only. Customers, invoices and reports stay in the main app.',
   chgH:'Change password', chgWhich:'Which password', chgUnlock:'Access password (footer unlock in the main app)', chgDanger:'Clear ALL Data',
   chgNew:'New password (min 6 characters)', chgNew2:'Repeat new password', chgBtn:'Save new password', chgShort:'At least 6 characters.', chgMis:'Repeat password does not match.', chgOk:'Password updated.', chgFail:'Failed: ',
   chgNote:'After the access password changes, the main app asks for the new one again on devices that had it remembered.',
   admH:'Publish notices', tkOn:'Show running notice bar at the top (appears only while at least one notice is published)', admTitle:'Notice title', admBody:'Message', admDate:'Date', admPub:'Publish notice', admUpd:'Update notice', admCancel:'Cancel edit',
   hide:'Hide', show:'Show', edit:'Edit', del:'Delete', stPub:'Published', stHid:'Hidden', saved:'Notice saved and published.', needTitle:'Enter a notice title.',
-  saveFail:'Could not save to the cloud.', confirmDel:'Delete this notice?', admNone:'No notices yet.', pubNoRule:'Saved. The public copy needs the Firestore rules shown in the "Public due" tab.', loadFail:'Could not load notices from the cloud.',
-  dueH:'Public due lookup', dueNote:'Fully automatic. The main app publishes every customer change within seconds while a staff device is open. Customers check their due by phone number. This panel only shows the status.',
+  saveFail:'Could not save to the cloud.', confirmDel:'Delete this notice?', admNone:'No notices yet.', pubNoRule:'Saved. The public copy needs the Firestore rules shown in the "Site controls" tab.', loadFail:'Could not load notices from the cloud.',
+  dueH:'Due checker & website controls', dueNote:'Fully automatic. The main app publishes every customer change within seconds while a staff device is open. Customers check their due by phone number. This panel only shows the status.',
   dueCount:'Published records', dueAt:'Last published', dueNever:'Not published yet (open the main app with customer data loaded).', dueRefresh:'Refresh', dueRules:'Firestore rules to add (once)', dueCopy:'Copy rules', dueCopied:'Copied.', dueFail:'Could not read the status.',
   tCust:'Customers', cuH:'Customers', cuPh:'Search by name, phone or address', cuHint:'Type part of a customer name to search.', cuNone:'No customer found.', cuShow:'Showing {n} of {m} match(es)', cuTotal:'{n} customers in the cloud', cuNo:'#', cuName:'Name', cuPhone:'Phone', cuAddr:'Address', cuSrc:'Source', cuBilled:'Total Due', cuPaid:'Paid amount', cuBal:'Current due',
   tOverview:'Overview', ovH:'Business overview', ovNote:'Read-only numbers from the cloud copy of the main app.', ovCust:'Customers', ovInv:'Invoices', ovOut:'Total outstanding due', ovWith:'Customers with due', ovBilled:'Total billed', ovRecv:'Total received', ovSync:'Last cloud sync', ovVer:'App version', ovNone:'No cloud data found yet.', ovFail:'Could not read the cloud data.', 
@@ -378,15 +379,15 @@ const T = {
   badLogin:'ইমেইল বা পাসওয়ার্ড ভুল।', tooMany:'অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করুন।', noUser:'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।', badEmail:'ইমেইল ঠিকানা সঠিক নয়।', disabled:'অ্যাকাউন্ট বন্ধ করা আছে।', refBlocked:'এই ঠিকানা থেকে সাইন ইন আটকানো আছে (API key-এর ওয়েবসাইট সীমাবদ্ধতা)। Firebase API key-তে এই সাইট যোগ করুন।', badDomain:'এই ডোমেইন Firebase-এ অনুমোদিত নয়। Authentication > Settings > Authorized domains-এ যোগ করুন।', badKey:'এই সাইটের জন্য Firebase API key কাজ করছে না।', failCode:'লগইন ব্যর্থ: ',  needEmail:'ইমেইল ও পাসওয়ার্ড লিখুন।', resetSent:'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে।', resetNeed:'আগে ইমেইল লিখুন।', netErr:'সংযোগ হয়নি। ইন্টারনেট দেখুন।',
   gateH:'অ্যাক্সেস কী', gateP:'এই প্যানেল সুরক্ষিত। চালিয়ে যেতে অ্যাক্সেস কী দিন।', gateKey:'অ্যাক্সেস কী', gateBtn:'প্যানেল খুলুন', gateBad:'অ্যাক্সেস কী ভুল।', gateLocked:'অনেকবার ভুল হয়েছে। ১ মিনিট অপেক্ষা করুন।',
   gateErr:'কী যাচাই করা যায়নি। পেজটি https-এ খুলুন।',
-  tAccount:'অ্যাকাউন্ট', tNotices:'নোটিশ', tPass:'পাসওয়ার্ড', tDue:'পাবলিক বাকি', tChats:'চ্যাট', menu:'মেনু',
+  tAccount:'অ্যাকাউন্ট', tNotices:'নোটিশ', tPass:'পাসওয়ার্ড', tDue:'সাইট কন্ট্রোল', tChats:'চ্যাট', menu:'মেনু',
   accH:'অ্যাকাউন্ট', accIn:'লগইন করা আছে', accUid:'UID', accCloud:'ক্লাউড', accCloudV:'সংযুক্ত (ইন্টারনেট লাগবে)', accScope:'এই প্যানেল', accScopeV:'শুধু অ্যাডমিনের কাজ। কাস্টমার, ইনভয়েস ও রিপোর্ট মেইন অ্যাপেই থাকে।',
   chgH:'পাসওয়ার্ড পরিবর্তন', chgWhich:'কোন পাসওয়ার্ড', chgUnlock:'অ্যাক্সেস পাসওয়ার্ড (মেইন অ্যাপের ফুটার আনলক)', chgDanger:'সব ডেটা মুছুন',
   chgNew:'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', chgNew2:'নতুন পাসওয়ার্ড আবার লিখুন', chgBtn:'নতুন পাসওয়ার্ড সংরক্ষণ', chgShort:'কমপক্ষে ৬ অক্ষর দিন।', chgMis:'পাসওয়ার্ড মেলেনি।', chgOk:'পাসওয়ার্ড বদলানো হয়েছে।', chgFail:'ব্যর্থ: ',
   chgNote:'অ্যাক্সেস পাসওয়ার্ড বদলালে যেসব ডিভাইসে আগেরটা মনে রাখা ছিল, সেখানে মেইন অ্যাপ নতুনটা আবার চাইবে।',
   admH:'নোটিশ প্রকাশ করুন', tkOn:'উপরে চলমান নোটিশ বার দেখান (অন্তত একটি নোটিশ প্রকাশিত থাকলেই দেখা যাবে)', admTitle:'নোটিশের শিরোনাম', admBody:'বিস্তারিত', admDate:'তারিখ', admPub:'নোটিশ প্রকাশ করুন', admUpd:'নোটিশ হালনাগাদ করুন', admCancel:'সম্পাদনা বাতিল',
   hide:'লুকান', show:'দেখান', edit:'সম্পাদনা', del:'মুছুন', stPub:'প্রকাশিত', stHid:'লুকানো', saved:'নোটিশ সংরক্ষণ ও প্রকাশ হয়েছে।', needTitle:'নোটিশের শিরোনাম লিখুন।',
-  saveFail:'ক্লাউডে সংরক্ষণ করা যায়নি।', confirmDel:'এই নোটিশ মুছে ফেলবেন?', admNone:'এখনো কোনো নোটিশ নেই।', pubNoRule:'সংরক্ষিত। পাবলিক কপির জন্য "পাবলিক বাকি" ট্যাবে দেখানো Firestore নিয়ম যোগ করতে হবে।', loadFail:'ক্লাউড থেকে নোটিশ আনা যায়নি।',
-  dueH:'সবার জন্য বাকি দেখার সুবিধা', dueNote:'পুরো স্বয়ংক্রিয়। স্টাফের ডিভাইসে মেইন অ্যাপ খোলা থাকলে কাস্টমারের প্রতিটি পরিবর্তন কয়েক সেকেন্ডে প্রকাশ হয়। কাস্টমার ফোন নম্বর দিয়ে বাকি দেখে। এই প্যানেল শুধু অবস্থা দেখায়।',
+  saveFail:'ক্লাউডে সংরক্ষণ করা যায়নি।', confirmDel:'এই নোটিশ মুছে ফেলবেন?', admNone:'এখনো কোনো নোটিশ নেই।', pubNoRule:'সংরক্ষিত। পাবলিক কপির জন্য "সাইট কন্ট্রোল" ট্যাবে দেখানো Firestore নিয়ম যোগ করতে হবে।', loadFail:'ক্লাউড থেকে নোটিশ আনা যায়নি।',
+  dueH:'বাকি-চেকার ও ওয়েবসাইট কন্ট্রোল', dueNote:'পুরো স্বয়ংক্রিয়। স্টাফের ডিভাইসে মেইন অ্যাপ খোলা থাকলে কাস্টমারের প্রতিটি পরিবর্তন কয়েক সেকেন্ডে প্রকাশ হয়। কাস্টমার ফোন নম্বর দিয়ে বাকি দেখে। এই প্যানেল শুধু অবস্থা দেখায়।',
   dueCount:'প্রকাশিত রেকর্ড', dueAt:'সর্বশেষ প্রকাশ', dueNever:'এখনো প্রকাশ হয়নি (কাস্টমার ডেটা লোড করে মেইন অ্যাপ খুলুন)।', dueRefresh:'রিফ্রেশ', dueRules:'যে Firestore নিয়ম যোগ করতে হবে (একবার)', dueCopy:'নিয়ম কপি', dueCopied:'কপি হয়েছে।', dueFail:'অবস্থা পড়া যায়নি।',
   tCust:'কাস্টমার', cuH:'কাস্টমার তালিকা', cuPh:'নাম, ফোন বা ঠিকানা লিখে খুঁজুন', cuHint:'কাস্টমার খুঁজতে নামের একটু অংশ লিখুন।', cuNone:'কোনো কাস্টমার পাওয়া যায়নি।', cuShow:'{m}টির মধ্যে {n}টি দেখানো হচ্ছে', cuTotal:'ক্লাউডে মোট {n} জন কাস্টমার', cuNo:'নং', cuName:'নাম', cuPhone:'ফোন', cuAddr:'ঠিকানা', cuSrc:'সোর্স', cuBilled:'মোট বাকি', cuPaid:'পরিশোধ', cuBal:'বর্তমান বাকি',
   tOverview:'ওভারভিউ', ovH:'ব্যবসার সারসংক্ষেপ', ovNote:'মেইন অ্যাপের ক্লাউড কপি থেকে শুধু দেখার তথ্য।', ovCust:'কাস্টমার', ovInv:'ইনভয়েস', ovOut:'মোট বাকি', ovWith:'বাকি আছে এমন কাস্টমার', ovBilled:'মোট বিল', ovRecv:'মোট আদায়', ovSync:'সর্বশেষ ক্লাউড সিঙ্ক', ovVer:'অ্যাপ সংস্করণ', ovNone:'এখনো ক্লাউডে কোনো ডেটা নেই।', ovFail:'ক্লাউড ডেটা পড়া যায়নি।', 
@@ -2015,11 +2016,16 @@ Object.assign(RL.bn, { mntH: 'due-checker রক্ষণাবেক্ষণ �
 function mntCard(docId, sx, head, note) {
   docId = docId || 'due-checker'; sx = sx || '';
   const I = n => n + sx, q = n => $('#' + n + sx);
-  const fld = (id, lbl, ph) => '<div class="fg"><label for="' + id + '">' + esc(lbl) + '</label><input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '"></div>';
+  const row = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
+  const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(head || rl('mntH')) + '</h2><p class="muted">' + esc(note || rl('mntNote')) + '</p>'
-    + '<div class="kv" style="margin:14px 0"><b>' + esc(rl('mntState')) + '</b><span><span class="pill" id="' + I('mState') + '">…</span></span></div>'
-    + fld(I('mEn'), rl('mntEn'), rl('mntPhEn')) + fld(I('mBn'), rl('mntBn'), rl('mntPhBn'))
-    + '<div class="msg" id="' + I('mMsg') + '" role="status"></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button><button class="btn btn-sm" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button></div></div>');
+    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
+    + row(rl('mntState'), '<span class="pill" id="' + I('mState') + '">…</span>')
+    + row(rl('mntEn'), fld(I('mEn'), rl('mntPhEn')))
+    + row(rl('mntBn'), fld(I('mBn'), rl('mntPhBn')))
+    + row(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button><button class="btn btn-sm" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button>')
+    + row(pt('Result', 'ফলাফল'), '<div class="msg" id="' + I('mMsg') + '" role="status"></div>')
+    + '</tbody></table></div></div>');
   const ref = () => doc(db, 'site_public', docId); let on = false, ready = false;
   const paint = () => { const p = q('mState'); if (!p) return; p.textContent = rl(on ? 'mntOn' : 'mntOff'); p.className = 'pill ' + (on ? 'off' : 'on'); const b = q('mSwitch'); b.textContent = rl(on ? 'mntTurnOff' : 'mntTurnOn'); b.className = 'btn btn-sm' + (on ? '' : ' btn-danger'); b.disabled = !ready; q('mSave').disabled = !ready; };
   const write = async next => {
@@ -2155,8 +2161,11 @@ function regStyleCard() {
   const nm = v => v === 'classic' ? pt('Original design', 'আগের (মূল) ডিজাইন') : pt('MS Word style', 'এমএস ওয়ার্ড স্টাইল');
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Customer register design', 'কাস্টমার রেজিস্টার ডিজাইন')) + '</h2>'
     + '<p class="muted">' + esc(pt('Choose how the customer register looks in the main app: plain MS Word style, or the original design. No data is changed. Visitors see the new design on their next page load.', 'মূল অ্যাপে কাস্টমার রেজিস্টার কেমন দেখাবে বেছে নিন: সাধারণ এমএস ওয়ার্ড স্টাইল, অথবা আগের ডিজাইন। কোনো ডেটা বদলায় না। দর্শক পরের বার পেজ খুললেই নতুন ডিজাইন দেখবেন।')) + '</p>'
-    + '<div class="kv" style="margin:14px 0"><b>' + esc(pt('Now showing', 'এখন চালু')) + '</b><span><span class="pill on" id="rsState">…</span></span></div>'
-    + '<div class="msg" id="rsMsg" role="status"></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-sm" id="rsWord" type="button" disabled></button><button class="btn btn-sm" id="rsClassic" type="button" disabled></button></div></div>');
+    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
+    + '<tr><td class="k">' + esc(pt('Now showing', 'এখন চালু')) + '</td><td><span class="pill on" id="rsState">…</span></td></tr>'
+    + '<tr><td class="k">' + esc(pt('Action', 'কাজ')) + '</td><td><button class="btn btn-sm" id="rsWord" type="button" disabled></button><button class="btn btn-sm" id="rsClassic" type="button" disabled></button></td></tr>'
+    + '<tr><td class="k">' + esc(pt('Result', 'ফলাফল')) + '</td><td><div class="msg" id="rsMsg" role="status"></div></td></tr>'
+    + '</tbody></table></div></div>');
   const paint = () => {
     const p = $('#rsState'); if (!p) return; p.textContent = ready ? nm(cur) : '…';
     [['rsWord', 'word'], ['rsClassic', 'classic']].forEach(x => { const b = $('#' + x[0]); b.textContent = (cur === x[1] ? '\u2713 ' : '') + pt('Use ', 'চালু করুন: ') + nm(x[1]); b.className = 'btn btn-sm' + (cur === x[1] ? ' btn-primary' : ''); b.disabled = !ready || busy; });
@@ -2172,11 +2181,16 @@ function regStyleCard() {
 }
 
 async function tabDue() {
+  const dr = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('dueH')) + '</h2><p class="muted">' + esc(t('dueNote')) + '</p>'
-    + '<div class="kv" style="margin:14px 0"><b>' + esc(t('dueState')) + '</b><span><span class="pill" id="dState">…</span></span><b>' + esc(t('dueCount')) + '</b><span class="big" id="dCount">…</span><b>' + esc(t('dueAt')) + '</b><span id="dAt">…</span></div>'
-    + '<div class="msg" id="dMsg" role="status"></div><button class="btn btn-sm" id="dRef">' + esc(t('dueRefresh')) + '</button> <button class="btn btn-sm" id="dSwitch" disabled>…</button>'
-    + '<h3>' + esc(t('dueRules')) + '</h3><textarea class="rules" id="dRules" readonly></textarea>'
-    + '<div style="margin-top:8px"><button class="btn btn-sm" id="dCopy">' + esc(t('dueCopy')) + '</button></div></div>';
+    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
+    + dr(t('dueState'), '<span class="pill" id="dState">…</span>')
+    + dr(t('dueCount'), '<span class="big" id="dCount">…</span>')
+    + dr(t('dueAt'), '<span id="dAt">…</span>')
+    + dr(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="dRef">' + esc(t('dueRefresh')) + '</button><button class="btn btn-sm" id="dSwitch" disabled>…</button>')
+    + dr(pt('Result', 'ফলাফল'), '<div class="msg" id="dMsg" role="status"></div>')
+    + dr(t('dueRules'), '<textarea class="rules" id="dRules" readonly></textarea><div style="margin-top:6px"><button class="btn btn-sm" id="dCopy">' + esc(t('dueCopy')) + '</button></div>')
+    + '</tbody></table></div></div>';
   $('#dRules').value = RULES_TEXT;
   mntCard();
   mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
