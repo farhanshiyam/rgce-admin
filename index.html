@@ -423,7 +423,21 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const $ = (s, r) => (r || document).querySelector(s);
 const pad = n => ('0' + n).slice(-2);
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-const fmtDT = v => { if (!v) return '—'; const x = new Date(v.toDate ? v.toDate() : v); if (isNaN(x)) return '—'; return fmtDate(x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate())) + ' ' + pad(x.getHours()) + ':' + pad(x.getMinutes()); };
+const fmtDT = v => { if (!v) return '—'; const x = new Date(v.toDate ? v.toDate() : v); if (isNaN(x)) return '—'; return fmtDate(x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate())) + ' ' + time12(x); };
+/* ---- exact time in 12-hour format + device name (recorded with every change made from this panel) ---- */
+function time12(x) { const d = x instanceof Date ? x : new Date(x); let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return pad(h) + ':' + pad(d.getMinutes()) + ' ' + ap; }
+function stamp12(ms) {   /* e.g. "30 Nov 2026, 03:45 PM" (English month so the main app and due checker read it the same way) */
+  const d = ms ? new Date(ms) : new Date(), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ', ' + time12(d);
+}
+const DEV_NAME = (() => {
+  let id = ''; try { id = localStorage.getItem('rgce_admin_device_id') || ''; } catch (e) { }
+  if (!id) { id = Math.random().toString(36).slice(2, 6).toUpperCase(); try { localStorage.setItem('rgce_admin_device_id', id); } catch (e) { } }
+  const ua = navigator.userAgent || '';
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows Desktop' : /Mac OS X/.test(ua) ? 'Mac Desktop' : /Linux/.test(ua) ? 'Linux Desktop' : 'Device';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  return 'Admin Panel – ' + br + ' on ' + os + ' #' + id;
+})();
 const money = n => Math.round(n).toLocaleString('en-US');   // BDT amounts, shown without a currency icon
 const fmtDate = d => { if (!d) return ''; const p = String(d).split('-'); if (p.length !== 3) return d; return (+p[2]) + ' ' + t('mon')[+p[1] - 1] + ' ' + p[0]; };
 
@@ -590,11 +604,12 @@ function parseTx(cs) {
   cs.forEach(c => (Array.isArray(c.transactionHistory) ? c.transactionHistory : []).forEach((x, i) => {
     const raw = bnDigits2(x && x.date || ''), m = raw.match(TX_RE);
     if (m && m[1].length <= 2) { if (+m[1] > 12) dmy = true; if (+m[2] > 12) mdy = true; }
-    items.push({ n: String(c.name || '').trim(), p: c.phone || '', ty: String(x && x.type || ''), a: +(x && x.amount) || 0, note: String(x && x.note || ''), raw: raw, m: m, i: i });
+    items.push({ n: String(c.name || '').trim(), p: c.phone || '', ty: String(x && x.type || ''), a: +(x && x.amount) || 0, note: String(x && x.note || ''), dev: String(x && x.device || ''), ts0: +(x && x.ts) || 0, raw: raw, m: m, i: i });
   }));
   const dayFirst = dmy || !mdy;   // main app saves toLocaleString(); if the format cannot be told from the data, assume day/month (Bangladesh)
   items.forEach(it => {
-    it.ts = null; const m = it.m; if (!m) return;
+    it.ts = null; if (it.ts0 > 946684800000) { it.ts = it.ts0; return; }   /* saved timestamp (always exact) */
+    const m = it.m; if (!m) return;
     let y, mo, d;
     if (m[1].length === 4) { y = +m[1]; mo = +m[2]; d = +m[3]; } else { y = +m[3]; if (dayFirst) { d = +m[1]; mo = +m[2]; } else { mo = +m[1]; d = +m[2]; } }
     let hh = m[4] ? +m[4] : 0; const mm = m[5] ? +m[5] : 0, ss = m[6] ? +m[6] : 0;
@@ -654,7 +669,7 @@ function closingHtml(date, D) {
     + '<tr>' + td(pt('Total outstanding due now', '\u098F\u0996\u09A8 \u09AE\u09CB\u099F \u09AC\u09BE\u0995\u09BF')) + td(D.cs.filter(c => (+c.due || 0) - (+c.paid || 0) > 0).length, 1) + '<td class="r"><b>' + e(N(outst)) + '</b></td></tr></tbody></table></div>';
   if (D.tx.length) {
     h += '<p style="margin-top:8pt"><b>' + e(pt('Transactions', '\u09B2\u09C7\u09A8\u09A6\u09C7\u09A8')) + '</b></p><div class="sc"><table class="dt">' + cg(6, 10, 28, 12, 28, 16) + '<thead><tr>' + th('#') + th(pt('Time', '\u09B8\u09AE\u09DF')) + th(pt('Customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0')) + th(pt('Type', '\u09A7\u09B0\u09A8')) + th(pt('Note', '\u09A8\u09CB\u099F')) + th(pt('Amount', '\u09AA\u09B0\u09BF\u09AE\u09BE\u09A3'), 1) + '</tr></thead><tbody>'
-      + D.tx.slice(0, 300).map((it, i) => { const ty = /payment/i.test(it.ty) ? pt('Payment', '\u0986\u09A6\u09BE\u09DF') : /due/i.test(it.ty) ? pt('Due', '\u09AC\u09BE\u0995\u09BF') : (it.ty || '-'), d = new Date(it.ts); return '<tr>' + td(i + 1) + td(pad(d.getHours()) + ':' + pad(d.getMinutes())) + td(it.n || '-') + td(ty) + td(it.note) + td(N(it.a), 1) + '</tr>'; }).join('') + '</tbody></table></div>'
+      + D.tx.slice(0, 300).map((it, i) => { const ty = /payment/i.test(it.ty) ? pt('Payment', '\u0986\u09A6\u09BE\u09DF') : /due/i.test(it.ty) ? pt('Due', '\u09AC\u09BE\u0995\u09BF') : (it.ty || '-'), d = new Date(it.ts); return '<tr>' + td(i + 1) + td(time12(d)) + td(it.n || '-') + td(ty) + td(it.note) + td(N(it.a), 1) + '</tr>'; }).join('') + '</tbody></table></div>'
       + (D.tx.length > 300 ? '<p>' + e(pt('Only the first 300 entries are listed.', '\u09B6\u09C1\u09A7\u09C1 \u09AA\u09CD\u09B0\u09A5\u09AE \u09E9\u09E6\u09E6\u099F\u09BF \u098F\u09A8\u09CD\u099F\u09CD\u09B0\u09BF \u09A6\u09C7\u0996\u09BE\u09A8\u09CB \u09B9\u09DF\u09C7\u099B\u09C7\u0964')) + '</p>' : '');
   } else h += '<p>' + e(pt('No customer transactions on this day.', '\u098F\u0987 \u09A6\u09BF\u09A8\u09C7 \u0995\u09CB\u09A8\u09CB \u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09B2\u09C7\u09A8\u09A6\u09C7\u09A8 \u09A8\u09C7\u0987\u0964')) + '</p>';
   /* 3. shop orders */
@@ -696,7 +711,7 @@ function showRecent(cs) {
   const top = items.slice(0, 15);
   const h = '<p class="muted" style="margin-top:0">' + esc(t('recNote')) + '</p>' + (top.length ? top.map(it => {
     const k = ty(it.ty), lab = it.ty && !/payment|due/i.test(it.ty) ? it.ty : t(k[0]);
-    return '<div class="row"><div class="t"><b>' + esc(it.n || '-') + '</b><small>' + esc(lab) + (it.note ? ' \u2022 ' + esc(it.note) : '') + '</small><small>' + esc(it.ts != null ? fmtDT(it.ts) : it.raw) + '</small></div><b style="color:' + k[1] + '">' + k[2] + money(it.a) + '</b></div>';
+    return '<div class="row"><div class="t"><b>' + esc(it.n || '-') + '</b><small>' + esc(lab) + (it.note ? ' \u2022 ' + esc(it.note) : '') + '</small><small>' + esc(it.ts != null ? fmtDT(it.ts) : it.raw) + (it.dev ? ' \u2022 ' + esc(it.dev) : '') + '</small></div><b style="color:' + k[1] + '">' + k[2] + money(it.a) + '</b></div>';
   }).join('') : '<div class="row"><span class="muted">' + esc(t('recNone')) + '</span></div>');
   openModal(t('recH'), h);
 }
@@ -1567,10 +1582,10 @@ async function tabCustomers() {
     if (paid0 > due0) { setMsg('acMsg', pt('Paid amount cannot be more than the total due.', 'পরিশোধ মোট বাকির চেয়ে বেশি হতে পারবে না।')); return; }
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: g('acA'), due: due0, paid: paid0, source: g('acS'), note: '', transactionHistory: [], modifiedAt: Date.now() };
-    if (due0 > 0 || paid0 > 0) c.transactionHistory.push({ date: new Date().toLocaleString(), ts: Date.now(), type: due0 > 0 ? 'Due Added' : 'Payment Received', amount: due0 > 0 ? due0 : paid0, note: 'Initial record created (Admin panel)' });
+    if (due0 > 0 || paid0 > 0) c.transactionHistory.push({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: due0 > 0 ? 'Due Added' : 'Payment Received', amount: due0 > 0 ? due0 : paid0, note: 'Initial record created (Admin panel)' });
     btn.disabled = true; setMsg('acMsg', pt('Saving...', '\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09B9\u099A\u09CD\u099B\u09C7...'), 'warn');
     try {
-      await withTimeout(SDK.updateDoc(doc(db, 'shops', user.uid), { customers: SDK.arrayUnion(c), updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: 'Admin Panel', at: Date.now() } }), 15000);   // atomic append: never rewrites the other customers
+      await withTimeout(SDK.updateDoc(doc(db, 'shops', user.uid), { customers: SDK.arrayUnion(c), updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } }), 15000);   // atomic append: never rewrites the other customers
       if (custList) custList.push(c);
       ['acN', 'acP', 'acA', 'acS', 'acD', 'acPd'].forEach(id => { $('#' + id).value = ''; });
       setMsg('acMsg', pt('Customer added: ', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09AF\u09CB\u0997 \u09B9\u09DF\u09C7\u099B\u09C7: ') + name, 'ok'); $('#acN').focus();
@@ -1590,7 +1605,7 @@ async function tabCustomers() {
   };
   const addTxn = (c, type, amount, note) => {
     c.transactionHistory = Array.isArray(c.transactionHistory) ? c.transactionHistory : [];
-    c.transactionHistory.unshift({ date: new Date().toLocaleString(), ts: Date.now(), type: type, amount: Number(amount) || 0, note: note || '' });
+    c.transactionHistory.unshift({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: type, amount: Number(amount) || 0, note: note || '' });
     if (c.transactionHistory.length > 50) c.transactionHistory.length = 50;
   };
   /* Changes ONE customer inside shops/<uid>.customers as a transaction: the newest data is read first, so changes made
@@ -1607,7 +1622,7 @@ async function tabCustomers() {
       mutate(c);
       c.modifiedAt = Date.now();
       arr[i] = c; saved = c;
-      tx.update(ref, { customers: arr, customerCount: arr.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: 'Admin Panel', at: Date.now() } });
+      tx.update(ref, { customers: arr, customerCount: arr.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
     }), 20000);
     return saved;
   };
@@ -1649,7 +1664,7 @@ async function tabCustomers() {
           if (np !== op) ch.push('Paid ' + (np > op ? 'increased' : 'decreased') + ' by ' + Math.abs(np - op));
           x.name = name; x.phone = phone; x.address = v('ecA').trim(); x.source = v('ecS').trim(); x.note = v('ecNote');
           x.due = nd; x.paid = np;
-          if (ch.length) addTxn(x, 'Edit Adjustment', 0, 'Manual Edit (Admin panel): ' + ch.join(', '));
+          if (ch.length) { addTxn(x, 'Edit Adjustment', 0, 'Manual Edit (Admin panel): ' + ch.join(', ')); x.note = '[' + stamp12() + '] Edited: ' + ch.join(', ') + ' · by ' + DEV_NAME + '\n' + (x.note || ''); }
         });
         putLocal(u); closeModal();
       } catch (e) { console.warn('edit customer', e); setMsg('ecMsg', errText(e)); btn.disabled = false; }
@@ -1685,7 +1700,7 @@ async function tabCustomers() {
           if (type === 'pay') { if (cur <= 0) throw { code: 'no-due' }; applied = Math.min(amt, cur); x.paid = paid + applied; tt = 'Payment Received'; }
           else { x.due = due + amt; tt = 'Due Added'; }
           addTxn(x, tt, applied, note);
-          x.note = '[' + new Date().toLocaleDateString() + '] ' + tt + ': ' + applied + (note ? ' – ' + note : '') + '\n' + (x.note || '');
+          x.note = '[' + stamp12() + '] ' + tt + ': ' + applied + (note ? ' – ' + note : '') + ' · by ' + DEV_NAME + '\n' + (x.note || '');
         });
         putLocal(u); closeModal();
       } catch (e) { console.warn('money customer', e); setMsg('pmMsg', errText(e)); btn.disabled = false; }
@@ -3215,7 +3230,7 @@ function lvStart() {
       if (!unlocked) return;                               // nothing is shown while the panel is locked
       const desc = lvDescribe(prev, cs); if (!desc.length) return;
       const who = pt('Main app', 'মেইন অ্যাপ') + (w && w.name ? ' (' + w.name + ')' : '');
-      adminToast('\uD83D\uDD04 ' + who + (lang() === 'bn' ? ' বদলেছে: ' : ' changed: ') + (desc.length > 3 ? desc.slice(0, 3).join(' | ') + ' | +' + (desc.length - 3) + ' more' : desc.join(' | ')));
+      adminToast('\uD83D\uDD04 ' + who + (lang() === 'bn' ? ' বদলেছে: ' : ' changed: ') + (desc.length > 3 ? desc.slice(0, 3).join(' | ') + ' | +' + (desc.length - 3) + ' more' : desc.join(' | ')) + ' \u2022 ' + stamp12((w && w.at) || Date.now()));
       const rf = document.getElementById('ovRef'); if (rf && tab === 'overview') rf.click();   // keep the overview numbers fresh
     }, err => { console.warn('live changes stopped', err && err.code); LV.unsub = null; });
   } catch (e) { console.warn(e); LV.unsub = null; }
