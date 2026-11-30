@@ -94,7 +94,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px}
 .tbl-wrap:empty{display:none}
 #cuTbl{border:0;border-radius:0}
-.wd.cu{min-width:860px}.wd.cu th{text-align:center}.wd.cu td{text-align:center;vertical-align:middle}.wd.cu td.num{text-align:center;white-space:nowrap}.wd.cu td.act{text-align:center;white-space:nowrap}.act-wrap{display:inline-flex;flex-wrap:nowrap;justify-content:center;gap:4px;align-items:center}.wd.cu .sbtn{min-width:0;height:28px;padding:0 9px;gap:4px;font-size:12px;border-radius:6px}.wd.cu .sbtn svg{width:13px;height:13px}.wd.cu .sbtn,.wd.cu .sbtn.solid{background:var(--text);color:var(--panel);border-color:var(--text)}.wd.cu .sbtn:hover:not(:disabled){background:var(--text);color:var(--panel);filter:opacity(.8)}.wd.cu .sbtn:focus-visible{outline-color:var(--text)}.wd.cu tfoot td{font-weight:700}
+.wd.cu{min-width:860px}.wd.cu th{text-align:center}.wd.cu td{text-align:center;vertical-align:middle}.wd.cu td.num{text-align:center;white-space:nowrap}.wd.cu td.act{text-align:center;white-space:nowrap}.act-wrap{display:inline-flex;flex-wrap:nowrap;justify-content:center;gap:4px;align-items:center}.wd.cu .sbtn,.wd.cu .sbtn.solid{min-width:0;width:30px;height:30px;padding:0;gap:0;justify-content:center;border-radius:6px;background:transparent;color:var(--text);border:1px solid transparent}.wd.cu .sbtn svg{width:17px;height:17px}.wd.cu .sbtn:hover:not(:disabled){background:transparent;color:var(--text);border-color:var(--text);filter:none}.wd.cu .sbtn:focus-visible{outline:2px solid var(--text);outline-offset:1px}.wd.cu tfoot td{font-weight:700}
 .sbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:84px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--primary);background:transparent;color:var(--primary);font:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
 .sbtn svg{width:16px;height:16px;flex:none}
 .sbtn:hover:not(:disabled){background:var(--primary);color:#fff}
@@ -135,7 +135,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(max-width:1100px){.bz-t{grid-template-columns:minmax(0,1fr)}}.mdl-b{padding:16px 18px;overflow:auto}
 .mdl-b{flex:1;min-height:0;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
 .wd{border-collapse:collapse;width:100%;font:14px Calibri,Arial,sans-serif;color:var(--text);background:transparent}.wd th,.wd td{border:1px solid var(--text);padding:4px 8px;text-align:right}.wd th{text-align:center;font-weight:700}.wd th:first-child,.wd td:first-child{text-align:left}.wd tfoot td{font-weight:700}
-.wd.ctl{margin:10px 0 4px}.wd.ctl th,.wd.ctl td{text-align:left;vertical-align:middle;padding:6px 10px}.wd.ctl td.k{width:32%;font-weight:700}.wd.ctl input:not([type]),.wd.ctl textarea{width:100%;box-sizing:border-box;font:14px Calibri,Arial,sans-serif;padding:4px 6px;border:1px solid var(--text);border-radius:0;background:var(--input-bg);color:var(--text)}.wd.ctl textarea.rules{min-height:200px}.wd.ctl .msg{margin:0;min-height:0}.ctlwrap{overflow-x:auto}.ctlwrap .btn{margin:2px 6px 2px 0}
+.wd.ctl{margin:10px 0 4px}.wd.ctl th,.wd.ctl td{text-align:left;vertical-align:middle;padding:6px 10px}.wd.ctl td.k{width:32%;font-weight:700}.wd.ctl input:not([type]),.wd.ctl textarea{width:100%;box-sizing:border-box;font:14px Calibri,Arial,sans-serif;padding:4px 6px;border:1px solid var(--text);border-radius:0;background:var(--input-bg);color:var(--text)}.wd.ctl textarea.rules{min-height:200px}.wd.ctl .msg{margin:0;min-height:0}.elbl{display:block;font-weight:700;margin-bottom:4px}.wd.ctl td.ed{padding:6px 10px}.wd.ctl td.ed input:not([type]),.wd.ctl td.ed textarea{border:0;border-radius:0;padding:2px 0;background:transparent;outline:0}.wd.ctl td.ed:focus-within{outline:2px solid var(--text);outline-offset:-2px}.wd.ctl .pill{border:0;padding:0;font-size:14px}.wd.ctl tr[hidden]{display:none}.ctlwrap{overflow-x:auto}.ctlwrap .btn{margin:2px 6px 2px 0}
 .bz-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.bz-in label{display:block;font-size:12.5px;color:var(--muted)}.bz-in input{width:100%}.mdl-b .row .t small{display:block}
 /* hamburger + sidebar (standard) */
 .top .left{display:flex;align-items:center;gap:12px;min-width:0}
@@ -991,6 +991,9 @@ const ICON = {
   back: '<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  coin: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
   dl: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
@@ -1721,7 +1724,7 @@ async function tabCustomers() {
     box.innerHTML = '<table class="wd cu"><thead><tr><th>' + esc(t('cuNo')) + '</th><th>' + esc(t('cuName')) + '</th><th>' + esc(t('cuPhone')) + '</th><th>' + esc(t('cuAddr')) + '</th><th>' + esc(t('cuSrc')) + '</th><th>' + esc(t('cuBilled')) + '</th><th>' + esc(t('cuPaid')) + '</th><th>' + esc(t('cuBal')) + '</th><th>' + esc(t('cuAct')) + '</th></tr></thead><tbody>'
       + shown.map((c, i) => { const due = +c.due || 0, paid = +c.paid || 0, bal = Math.max(0, due - paid);
           return '<tr><td>' + (i + 1) + '</td><td>' + esc(c.name || '-') + '</td><td>' + esc(c.phone || '') + '</td><td>' + esc(c.address || '') + '</td><td>' + esc(c.source == null ? '' : c.source) + '</td><td class="num">' + esc(money(due)) + '</td><td class="num">' + esc(money(paid)) + '</td><td class="num">' + esc(money(bal)) + '</td>'
-            + '<td class="act"><span class="act-wrap"><button type="button" class="sbtn" data-ed="' + i + '">' + esc(pt('Edit', 'এডিট')) + '</button><button type="button" class="sbtn" data-pm="' + i + '">' + esc(pt('Due / Pay', 'বাকি / পেমেন্ট')) + '</button><button type="button" class="sbtn" data-sv="' + i + '">' + ico('doc') + esc(t('cuSlip')) + '</button></span></td></tr>'; }).join('')
+            + '<td class="act"><span class="act-wrap"><button type="button" class="sbtn" data-ed="' + i + '" title="' + esc(pt('Edit', 'এডিট')) + '" aria-label="' + esc(pt('Edit', 'এডিট')) + '">' + ico('pen') + '</button><button type="button" class="sbtn" data-pm="' + i + '" title="' + esc(pt('Due / Pay', 'বাকি / পেমেন্ট')) + '" aria-label="' + esc(pt('Due / Pay', 'বাকি / পেমেন্ট')) + '">' + ico('coin') + '</button><button type="button" class="sbtn" data-sv="' + i + '" title="' + esc(t('cuSlip')) + '" aria-label="' + esc(t('cuSlip')) + '">' + ico('doc') + '</button></span></td></tr>'; }).join('')
       + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td class="num">' + esc(money(tb)) + '</td><td class="num">' + esc(money(tp)) + '</td><td class="num">' + esc(money(tc)) + '</td><td></td></tr></tfoot></table>'
       + (hit.length > shown.length ? '<p style="margin:10px 0 0"><button type="button" class="btn btn-sm" id="cuMore">' + esc(pt('Show more', 'আরও দেখান')) + '</button></p>' : '');
     box.querySelectorAll('[data-sv]').forEach(btn => btn.addEventListener('click', () => showSlip(shown[+btn.getAttribute('data-sv')])));
@@ -1956,7 +1959,7 @@ function compareHtml(o) {
     + '<h2>' + esc(rl('cmTitle')) + ' (' + esc(rl(o.g === 'addr' ? 'rAddr' : 'rSrc')) + ')</h2><div class="meta">' + esc(rl('cBefore')) + ': ' + esc(o.aLabel) + ' \u2022 ' + esc(rl('cAfter')) + ': ' + esc(o.bLabel) + '</div>'
     + '<table class="dt"><colgroup><col style="width:7%"><col style="width:28%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:10%"><col style="width:13%"></colgroup>'
     + '<thead><tr>' + th('cSL', 'sl') + th(o.g === 'addr' ? 'cAddr' : 'cSrc') + '<th class="n">' + esc(rl('cDue') + ' (' + rl('cBefore') + ')') + '</th><th class="n">' + esc(rl('cDue') + ' (' + rl('cAfter') + ')') + '</th>' + th('cChg', 'n') + '<th class="n">%</th>' + th('cDueC', 'n') + '</tr></thead><tbody>'
-    + o.rows.map(tr).join('') + '<tr class="gt"><td colspan="2">' + esc(rl('cTot')) + '</td><td class="n">' + money(o.ta) + '</td><td class="n">' + money(o.tb) + '</td><td class="n">' + sgn(o.tb - o.ta) + '</td><td class="n">' + pct(o.ta, o.tb) + '</td><td class="n">' + o.tca + ' \u2192 ' + o.tcb + '</td></tr></tbody></table>'
+    + o.rows.map(tr).join('') + '<tr class="gt"><td colspan="2" class="ed">' + esc(rl('cTot')) + '</td><td class="n">' + money(o.ta) + '</td><td class="n">' + money(o.tb) + '</td><td class="n">' + sgn(o.tb - o.ta) + '</td><td class="n">' + pct(o.ta, o.tb) + '</td><td class="n">' + o.tca + ' \u2192 ' + o.tcb + '</td></tr></tbody></table>'
     + '<div class="ft"><div class="l"><b>' + esc(SHOP_NAME) + '</b> \u2022 ' + esc(SHOP_ADDR) + ' \u2022 ' + esc(SHOP_PHONE) + '<br>Powered by Farhan Tanzid Shiyam</div></div></div>';
 }
 async function tabCompare() {
@@ -2021,8 +2024,8 @@ function mntCard(docId, sx, head, note) {
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(head || rl('mntH')) + '</h2><p class="muted">' + esc(note || rl('mntNote')) + '</p>'
     + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
     + row(rl('mntState'), '<span class="pill" id="' + I('mState') + '">…</span>')
-    + row(rl('mntEn'), fld(I('mEn'), rl('mntPhEn')))
-    + row(rl('mntBn'), fld(I('mBn'), rl('mntPhBn')))
+    + '<tr><td colspan="2" class="ed"><label for="' + I('mEn') + '" class="elbl">' + esc(rl('mntEn')) + '</label>' + fld(I('mEn'), rl('mntPhEn')) + '</td></tr>'
+    + '<tr><td colspan="2" class="ed"><label for="' + I('mBn') + '" class="elbl">' + esc(rl('mntBn')) + '</label>' + fld(I('mBn'), rl('mntPhBn')) + '</td></tr>'
     + row(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button><button class="btn btn-sm" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button>')
     + row(pt('Result', 'ফলাফল'), '<div class="msg" id="' + I('mMsg') + '" role="status"></div>')
     + '</tbody></table></div></div>');
@@ -2189,9 +2192,11 @@ async function tabDue() {
     + dr(t('dueAt'), '<span id="dAt">…</span>')
     + dr(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="dRef">' + esc(t('dueRefresh')) + '</button><button class="btn btn-sm" id="dSwitch" disabled>…</button>')
     + dr(pt('Result', 'ফলাফল'), '<div class="msg" id="dMsg" role="status"></div>')
-    + dr(t('dueRules'), '<textarea class="rules" id="dRules" readonly></textarea><div style="margin-top:6px"><button class="btn btn-sm" id="dCopy">' + esc(t('dueCopy')) + '</button></div>')
+    + dr(t('dueRules'), '<button class="btn btn-sm" id="dShowRules" type="button" aria-expanded="false" aria-controls="dRulesRow">' + ico('eye') + '<span id="dShowTxt">' + esc(pt('Show rules', 'রুলস দেখান')) + '</span></button>')
+    + '<tr id="dRulesRow" hidden><td colspan="2" class="ed"><label for="dRules" class="elbl">' + esc(t('dueRules')) + '</label><textarea class="rules" id="dRules" readonly></textarea><div style="margin-top:6px"><button class="btn btn-sm" id="dCopy" type="button">' + esc(t('dueCopy')) + '</button></div></td></tr>'
     + '</tbody></table></div></div>';
   $('#dRules').value = RULES_TEXT;
+  $('#dShowRules').addEventListener('click', () => { const r = $('#dRulesRow'), open = r.hidden; r.hidden = !open; $('#dShowRules').setAttribute('aria-expanded', String(open)); $('#dShowTxt').textContent = open ? pt('Hide rules', 'রুলস লুকান') : pt('Show rules', 'রুলস দেখান'); });
   mntCard();
   mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
     lang() === 'bn' ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
