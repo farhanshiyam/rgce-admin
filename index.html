@@ -669,8 +669,8 @@ function closingHtml(date, D, opt) {
     + '<tr>' + td(pt('Payments collected', '\u0986\u09A6\u09BE\u09DF \u09B9\u09DF\u09C7\u099B\u09C7')) + td(payN, 1) + td(N(payA), 1) + '</tr>'
     + '<tr>' + td(pt('Net change in due (added \u2212 collected)', '\u09AC\u09BE\u0995\u09BF\u09B0 \u09A8\u09C7\u099F \u09AA\u09B0\u09BF\u09AC\u09B0\u09CD\u09A4\u09A8 (\u09AF\u09CB\u0997 \u2212 \u0986\u09A6\u09BE\u09DF)')) + td('', 1) + '<td class="r"><b>' + e(N(dueA - payA)) + '</b></td></tr>'
     + '<tr>' + td(pt('Total outstanding due now', '\u098F\u0996\u09A8 \u09AE\u09CB\u099F \u09AC\u09BE\u0995\u09BF')) + td(D.cs.filter(c => (+c.due || 0) - (+c.paid || 0) > 0).length, 1) + '<td class="r"><b>' + e(N(outst)) + '</b></td></tr></tbody></table></div>';
-  if (noTx) { /* summary only: the transactions table is left out of this printout */ }
-  else if (D.tx.length) {
+  if (noTx) { /* the per-entry list is left out; the table above already gives the entry counts and amounts */
+  } else if (D.tx.length) {
     h += '<p style="margin-top:8pt"><b>' + e(pt('Transactions', '\u09B2\u09C7\u09A8\u09A6\u09C7\u09A8')) + '</b></p><div class="sc"><table class="dt">' + cg(6, 10, 28, 12, 28, 16) + '<thead><tr>' + th('#') + th(pt('Time', '\u09B8\u09AE\u09DF')) + th(pt('Customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0')) + th(pt('Type', '\u09A7\u09B0\u09A8')) + th(pt('Note', '\u09A8\u09CB\u099F')) + th(pt('Amount', '\u09AA\u09B0\u09BF\u09AE\u09BE\u09A3'), 1) + '</tr></thead><tbody>'
       + D.tx.slice(0, 300).map((it, i) => { const ty = /payment/i.test(it.ty) ? pt('Payment', '\u0986\u09A6\u09BE\u09DF') : /due/i.test(it.ty) ? pt('Due', '\u09AC\u09BE\u0995\u09BF') : (it.ty || '-'), d = new Date(it.ts); return '<tr>' + td(i + 1) + td(time12(d)) + td(it.n || '-') + td(ty) + td(it.note) + td(N(it.a), 1) + '</tr>'; }).join('') + '</tbody></table></div>'
       + (D.tx.length > 300 ? '<p>' + e(pt('Only the first 300 entries are listed.', '\u09B6\u09C1\u09A7\u09C1 \u09AA\u09CD\u09B0\u09A5\u09AE \u09E9\u09E6\u09E6\u099F\u09BF \u098F\u09A8\u09CD\u099F\u09CD\u09B0\u09BF \u09A6\u09C7\u0996\u09BE\u09A8\u09CB \u09B9\u09DF\u09C7\u099B\u09C7\u0964')) + '</p>' : '');
