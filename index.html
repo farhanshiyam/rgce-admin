@@ -446,8 +446,8 @@ const fmtDate = d => { if (!d) return ''; const p = String(d).split('-'); if (p.
 let user = null, tab = 'overview', booted = false;
 /* One clean address per section: .../rgce-admin/customers, .../rgce-admin/public-due ... (no # and no ?).
    GitHub Pages has no rewrites, so a tiny 404.html hands deep links back to this page (see 404.html). */
-const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments' };
-const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay' };
+const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing' };
+const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose' };
 const BASE = (() => {
   const seg = location.pathname.split('/'); const last = seg[seg.length - 1];
   if (Object.values(ROUTE).includes(last.toLowerCase()) || last.indexOf('.') > -1) seg.pop();
@@ -636,7 +636,8 @@ async function closingData(date, cs) {
   out.orders = r[0]; out.pays = r[1]; out.ordNew = r[2]; out.payPend = r[3];
   return out;
 }
-function closingHtml(date, D) {
+function closingHtml(date, D, opt) {
+  const noTx = !!(opt && opt.noTx);
   const e = esc, N = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const th = l => '<th>' + e(l) + '</th>', td = v => '<td>' + e(v == null ? '' : v) + '</td>';
   const cg = (...w) => '<colgroup>' + w.map(x => '<col style="width:' + x + '%">').join('') + '</colgroup>';
@@ -668,7 +669,8 @@ function closingHtml(date, D) {
     + '<tr>' + td(pt('Payments collected', '\u0986\u09A6\u09BE\u09DF \u09B9\u09DF\u09C7\u099B\u09C7')) + td(payN, 1) + td(N(payA), 1) + '</tr>'
     + '<tr>' + td(pt('Net change in due (added \u2212 collected)', '\u09AC\u09BE\u0995\u09BF\u09B0 \u09A8\u09C7\u099F \u09AA\u09B0\u09BF\u09AC\u09B0\u09CD\u09A4\u09A8 (\u09AF\u09CB\u0997 \u2212 \u0986\u09A6\u09BE\u09DF)')) + td('', 1) + '<td class="r"><b>' + e(N(dueA - payA)) + '</b></td></tr>'
     + '<tr>' + td(pt('Total outstanding due now', '\u098F\u0996\u09A8 \u09AE\u09CB\u099F \u09AC\u09BE\u0995\u09BF')) + td(D.cs.filter(c => (+c.due || 0) - (+c.paid || 0) > 0).length, 1) + '<td class="r"><b>' + e(N(outst)) + '</b></td></tr></tbody></table></div>';
-  if (D.tx.length) {
+  if (noTx) { /* summary only: the transactions table is left out of this printout */ }
+  else if (D.tx.length) {
     h += '<p style="margin-top:8pt"><b>' + e(pt('Transactions', '\u09B2\u09C7\u09A8\u09A6\u09C7\u09A8')) + '</b></p><div class="sc"><table class="dt">' + cg(6, 10, 28, 12, 28, 16) + '<thead><tr>' + th('#') + th(pt('Time', '\u09B8\u09AE\u09DF')) + th(pt('Customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0')) + th(pt('Type', '\u09A7\u09B0\u09A8')) + th(pt('Note', '\u09A8\u09CB\u099F')) + th(pt('Amount', '\u09AA\u09B0\u09BF\u09AE\u09BE\u09A3'), 1) + '</tr></thead><tbody>'
       + D.tx.slice(0, 300).map((it, i) => { const ty = /payment/i.test(it.ty) ? pt('Payment', '\u0986\u09A6\u09BE\u09DF') : /due/i.test(it.ty) ? pt('Due', '\u09AC\u09BE\u0995\u09BF') : (it.ty || '-'), d = new Date(it.ts); return '<tr>' + td(i + 1) + td(time12(d)) + td(it.n || '-') + td(ty) + td(it.note) + td(N(it.a), 1) + '</tr>'; }).join('') + '</tbody></table></div>'
       + (D.tx.length > 300 ? '<p>' + e(pt('Only the first 300 entries are listed.', '\u09B6\u09C1\u09A7\u09C1 \u09AA\u09CD\u09B0\u09A5\u09AE \u09E9\u09E6\u09E6\u099F\u09BF \u098F\u09A8\u09CD\u099F\u09CD\u09B0\u09BF \u09A6\u09C7\u0996\u09BE\u09A8\u09CB \u09B9\u09DF\u09C7\u099B\u09C7\u0964')) + '</p>' : '');
@@ -691,19 +693,35 @@ function closingHtml(date, D) {
   if (D.payPend != null) h += '<p style="margin-top:4pt">' + e(pt('Payments still pending, all days: ', '\u098F\u0996\u09A8\u09CB \u09AA\u09C7\u09A8\u09CD\u09A1\u09BF\u0982 \u09AA\u09C7\u09AE\u09C7\u09A8\u09CD\u099F, \u09B8\u09AC \u09A6\u09BF\u09A8: ')) + D.payPend + '</p>';
   return h + bzPrintFoot();   // same footer as the other reports (closes the .rp wrapper)
 }
-function showClosing(cs) {
-  let date = todayStr(), cur = '', tok = 0;
-  openModal(pt('Daily closing report', '\u09A6\u09C8\u09A8\u09BF\u0995 \u0995\u09CD\u09B2\u09CB\u099C\u09BF\u0982 \u09B0\u09BF\u09AA\u09CB\u09B0\u09CD\u099F'),
-    '<div class="fg"><label for="clDate">' + esc(pt('Date', '\u09A4\u09BE\u09B0\u09BF\u0996')) + '</label><input id="clDate" type="date" value="' + date + '" max="' + todayStr() + '"></div>'
-    + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"><button type="button" class="btn btn-primary btn-sm" id="clPrint" disabled>' + esc(pt('Print / Save PDF', '\u09AA\u09CD\u09B0\u09BF\u09A8\u09CD\u099F / PDF')) + '</button><button type="button" class="btn btn-sm" id="clRef">' + esc(pt('Refresh', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6')) + '</button></div><div id="clBody"><span class="spin"></span></div>');
+/* daily closing report: a normal page of the app (route /daily-closing), so a refresh keeps it open */
+async function tabClosing() {
+  let date = sessGet('rgce_cl_date'); if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || date > todayStr()) date = todayStr();
+  let D = null, tok = 0;
+  const T1 = pt('Daily closing report', 'দৈনিক ক্লোজিং রিপোর্ট');
+  $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(T1) + '</h2>'
+    + '<p class="muted">' + esc(pt('Pick a day, check the preview, then print the full report or a summary without the transactions list.', 'দিন বেছে প্রিভিউ দেখুন, তারপর পুরো রিপোর্ট অথবা লেনদেনের তালিকা ছাড়া সারসংক্ষেপ প্রিন্ট করুন।')) + '</p>'
+    + '<div class="fg"><label for="clDate">' + esc(pt('Date', 'তারিখ')) + '</label><input id="clDate" type="date" value="' + date + '" max="' + todayStr() + '"></div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">'
+    + '<button type="button" class="btn btn-primary btn-sm" id="clPrint" disabled>' + ico('print') + esc(pt('Print full report', 'পুরো রিপোর্ট প্রিন্ট')) + '</button>'
+    + '<button type="button" class="btn btn-sm" id="clPrintNo" disabled>' + ico('print') + esc(pt('Print without transactions list', 'লেনদেনের তালিকা ছাড়া প্রিন্ট')) + '</button>'
+    + '<button type="button" class="btn btn-sm" id="clRef">' + esc(pt('Refresh', 'রিফ্রেশ')) + '</button></div>'
+    + '<div id="clBody"><span class="spin"></span></div></div>';
   const run = async () => {
-    const my = ++tok, body = $('#clBody'), pb = $('#clPrint'); if (!body) return; pb.disabled = true; body.innerHTML = '<span class="spin"></span>';
-    let h; try { h = closingHtml(date, await closingData(date, cs)); } catch (er) { console.warn(er); h = '<p class="muted">' + esc(t('ovFail')) + '</p>'; }
-    if (my !== tok || !$('#clBody')) return; cur = h; $('#clBody').innerHTML = '<style>' + RCSS + CL_CSS + '</style>' + h; $('#clPrint').disabled = h.indexOf('class="rp cl"') < 0;
+    const my = ++tok, body = $('#clBody'); if (!body) return;
+    $('#clPrint').disabled = true; $('#clPrintNo').disabled = true; D = null; body.innerHTML = '<span class="spin"></span>';
+    let h = '';
+    try {
+      const snap = await getFresh(doc(db, 'shops', user.uid)), dd = snap.exists() ? (snap.data() || {}) : {};
+      D = await closingData(date, Array.isArray(dd.customers) ? dd.customers : []); h = closingHtml(date, D);
+    } catch (er) { console.warn(er); D = null; h = '<p class="muted">' + esc(t('ovFail')) + '</p>'; }
+    if (my !== tok || tab !== 'closing' || !$('#clBody')) return;
+    $('#clBody').innerHTML = '<style>' + RCSS + CL_CSS + '</style>' + h;
+    const ok = !!D; $('#clPrint').disabled = !ok; $('#clPrintNo').disabled = !ok;
   };
-  $('#clDate').addEventListener('change', e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { date = e.target.value; run(); } });
+  $('#clDate').addEventListener('change', e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { date = e.target.value; sessSet('rgce_cl_date', date); run(); } });
   $('#clRef').addEventListener('click', run);
-  $('#clPrint').addEventListener('click', () => { if (cur) printHtml(cur, 'closing-' + date, CL_CSS); });
+  $('#clPrint').addEventListener('click', () => { if (D) printHtml(closingHtml(date, D), 'closing-' + date, CL_CSS); });
+  $('#clPrintNo').addEventListener('click', () => { if (D) printHtml(closingHtml(date, D, { noTx: true }), 'closing-summary-' + date, CL_CSS); });
   run();
 }
 function showRecent(cs) {
@@ -1003,7 +1021,7 @@ const ico = k => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" st
 function renderSide() {
   const s = $('#side'); if (!s) return;
   if (!user) { s.innerHTML = ''; return; }
-  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'reports', 'compare', 'due']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
+  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'due']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
   const navLink = k => { return '<a class="nav' + (tab === k ? ' on' : '') + '" href="' + BASE + ROUTE[k] + '" title="' + esc(t(LABEL[k])) + '" data-tab="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + esc(t(LABEL[k])) + '</span></a>'; };
   const mail = user.email || '', isBn = lang() === 'bn';
   const item = (a, k, label, cls) => '<button class="nav' + (cls ? ' ' + cls : '') + '" type="button" data-a="' + a + '" title="' + esc(label) + '">' + ico(k) + '<span>' + esc(label) + '</span></button>';
@@ -1183,11 +1201,12 @@ function renderPanel() {
   if (location.pathname !== want || location.search || location.hash) { try { history.replaceState(null, '', want); } catch (e) {} }
   document.title = t(LABEL[tab]) + ' - ' + t('title');
   app.innerHTML = '<div id="tabBody"></div>';
-  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay })[tab]();
+  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing })[tab]();
 }
 
 /* ---------- tab: products (images + products.json live in a GitHub repo folder; no Firebase Storage) ---------- */
 T.en.tProd = 'Products'; T.bn.tProd = 'পণ্য';
+ICON.closing = ICON.doc; T.en.tClose = 'Daily closing'; T.bn.tClose = 'দৈনিক ক্লোজিং';
 ICON.box = '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>';
 const pt = (en, bn) => lang() === 'bn' ? bn : en;
 const PR = { cfg: null, list: [], editing: '', loaded: false };
@@ -1475,7 +1494,7 @@ async function tabOverview() {
         const bl = $('#ovBiz'); if (bl) bl.setAttribute('aria-expanded', keepBiz.hidden ? 'false' : 'true');
       }
       $('#ovNew').addEventListener('click', () => showNew(cs));
-      $('#ovClose').addEventListener('click', () => showClosing(cs));
+      $('#ovClose').addEventListener('click', () => goTab('closing'));
       $('#ovSta').addEventListener('click', () => showStatus(cs));
       $('#ovBiz').addEventListener('click', toggleBiz);
       $('#ovRec').addEventListener('click', () => showRecent(cs));
