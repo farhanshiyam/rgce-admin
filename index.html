@@ -2249,6 +2249,51 @@ function mainCtlCard() {
   })();
 }
 
+/* ---------- invoice rules (public doc site_public/invoice-rules; the main app reads it live) ---------- */
+function invRulesCard() {
+  const ref = () => doc(db, 'site_public', 'invoice-rules');
+  let ready = false, busy = false;
+  const row = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
+  const chk = (id, txt) => '<label style="display:flex;align-items:center;gap:8px;margin:2px 0"><input type="checkbox" id="' + id + '" style="width:auto;margin:0" disabled>' + esc(txt) + '</label>';
+  const num = (id, ph) => '<input type="number" id="' + id + '" min="0" step="any" placeholder="' + esc(ph) + '" style="max-width:130px" disabled>';
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Invoice rules', 'ইনভয়েস নিয়ম')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Set how invoices work in the main app: discounts, limits, rounding and the savings line. Saved on the server and applied to every open device within a second or two. Existing invoices are not changed.', 'মূল অ্যাপে ইনভয়েস কেমন চলবে ঠিক করুন: ছাড়, সীমা, রাউন্ডিং ও সাশ্রয় লাইন। সার্ভারে সংরক্ষিত হয় এবং খোলা সব ডিভাইসে এক-দুই সেকেন্ডে কার্যকর হয়। আগের ইনভয়েস বদলায় না।')) + '</p>'
+    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
+    + row(pt('Item discount', 'আইটেম ছাড়'), chk('irItem', pt('Allow a discount on each item', 'প্রতিটি আইটেমে ছাড় দেওয়া যাবে')))
+    + row(pt('Special discount', 'বিশেষ ছাড়'), chk('irSp', pt('Allow a special discount on the whole invoice', 'পুরো ইনভয়েসে বিশেষ ছাড় দেওয়া যাবে')))
+    + row(pt('Default for new invoice', 'নতুন ইনভয়েসে ডিফল্ট'), '<select id="irType" disabled style="max-width:130px"><option value="fixed">' + esc(pt('Amount', 'টাকা')) + '</option><option value="percent">%</option></select> ' + num('irDef', '0'))
+    + row(pt('Highest allowed (%)', 'সর্বোচ্চ অনুমোদিত (%)'), num('irMaxPct', pt('0 = no limit', '0 = সীমা নেই')))
+    + row(pt('Highest allowed (amount)', 'সর্বোচ্চ অনুমোদিত (টাকা)'), num('irMaxAmt', pt('0 = no limit', '0 = সীমা নেই')))
+    + row(pt('Rounding', 'রাউন্ডিং'), chk('irRnd', pt('Round the net payable to a whole taka', 'নেট প্রদেয় পূর্ণ টাকায় রাউন্ড করুন')) + '<div style="margin-top:6px">' + esc(pt('Round up when the fraction is at least', 'ভগ্নাংশ কমপক্ষে এত হলে উপরে উঠবে')) + ' ' + num('irAt', '0.5') + '</div>')
+    + row(pt('Total savings', 'মোট সাশ্রয়'), chk('irSav', pt('Show the Total Savings line above the invoice footer', 'ইনভয়েস ফুটারের উপরে মোট সাশ্রয় লাইন দেখান')))
+    + row(pt('Action', 'কাজ'), '<button class="btn btn-sm btn-primary" id="irSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button>')
+    + row(pt('Result', 'ফলাফল'), '<div class="msg" id="irMsg" role="status"></div>')
+    + '</tbody></table></div></div>');
+  const ids = ['irItem', 'irSp', 'irType', 'irDef', 'irMaxPct', 'irMaxAmt', 'irRnd', 'irAt', 'irSav', 'irSave'];
+  const lock = v => ids.forEach(i => { $('#' + i).disabled = v; });
+  const n = (id, d) => { const v = Number($('#' + id).value); return isFinite(v) && v >= 0 ? v : d; };
+  $('#irSave').addEventListener('click', async () => {
+    if (!ready || busy) return;
+    let at = n('irAt', 0.5); if (at < 0.01 || at > 0.99) at = 0.5;
+    busy = true; lock(true); setMsg('irMsg', '');
+    try {
+      await setDoc(ref(), { ownerUid: user.uid, shopName: SHOP_NAME, itemDiscOn: $('#irItem').checked, spOn: $('#irSp').checked, spType: $('#irType').value, spDefault: n('irDef', 0), spMaxPct: n('irMaxPct', 0), spMaxAmt: n('irMaxAmt', 0), rndOn: $('#irRnd').checked, rndAt: at, savOn: $('#irSav').checked, updatedAt: serverTimestamp() });
+      $('#irAt').value = at; logAct('maint', 'invoice-rules saved');
+      setMsg('irMsg', pt('Saved. The main app now uses these rules.', 'সংরক্ষিত। মূল অ্যাপ এখন এই নিয়ম মানছে।'), 'ok');
+    } catch (e) { console.warn(e); setMsg('irMsg', pt('Could not save', 'সংরক্ষণ করা যায়নি') + ((e && e.code) ? ' (' + e.code + ')' : '')); }
+    busy = false; lock(false);
+  });
+  (async () => {
+    try {
+      const sn = await getFresh(ref()); const d = sn.exists() ? (sn.data() || {}) : {};
+      $('#irItem').checked = d.itemDiscOn !== false; $('#irSp').checked = d.spOn !== false; $('#irType').value = d.spType === 'percent' ? 'percent' : 'fixed';
+      $('#irDef').value = d.spDefault || 0; $('#irMaxPct').value = d.spMaxPct || 0; $('#irMaxAmt').value = d.spMaxAmt || 0;
+      $('#irRnd').checked = d.rndOn !== false; $('#irAt').value = d.rndAt || 0.5; $('#irSav').checked = d.savOn !== false;
+      ready = true; lock(false);
+    } catch (e) { console.warn(e); setMsg('irMsg', pt('Could not load the current rules.', 'বর্তমান নিয়ম লোড করা যায়নি।')); }
+  })();
+}
+
 async function tabDue() {
   const dr = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('dueH')) + '</h2><p class="muted">' + esc(t('dueNote')) + '</p>'
@@ -2269,6 +2314,7 @@ async function tabDue() {
                     : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
   regStyleCard();
   mainCtlCard();
+  invRulesCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
