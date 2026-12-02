@@ -2202,6 +2202,53 @@ function regStyleCard() {
   (async () => { try { const sn = await getFresh(ref()); const d = sn.exists() ? (sn.data() || {}) : {}; cur = d.registerStyle === 'classic' ? 'classic' : 'word'; ready = true; } catch (e) { console.warn(e); setMsg('rsMsg', pt('Could not load the current design.', 'বর্তমান ডিজাইন লোড করা যায়নি।')); } paint(); })();
 }
 
+/* ---------- main app control (public doc site_public/main-app; the main app reads it live) ---------- */
+function mainCtlCard() {
+  const ref = () => doc(db, 'site_public', 'main-app');
+  const SEC = [['due', pt('Due check box', 'ডিউ চেক বক্স')], ['pay', pt('Payment portal', 'পেমেন্ট পোর্টাল')], ['shop', pt('Online shop card and top button', 'অনলাইন শপ কার্ড ও উপরের বাটন')], ['chat', pt('Live chat card', 'লাইভ চ্যাট কার্ড')], ['poll', pt('Customer poll card', 'কাস্টমার পোল কার্ড')]];
+  let on = false, ready = false, busy = false;
+  const row = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
+  const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Main app control', 'মূল অ্যাপ নিয়ন্ত্রণ')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Control the public home page of the main app from here. Untick a section to hide it, or turn maintenance on to hide all of them and show a message. Staff pages and actions keep working, and no data is deleted. Open devices update within a second or two.', 'এখান থেকে মূল অ্যাপের পাবলিক হোম পেজ নিয়ন্ত্রণ করুন। কোনো অংশ লুকাতে টিক তুলে দিন, অথবা রক্ষণাবেক্ষণ চালু করে সব অংশ লুকিয়ে বার্তা দেখান। স্টাফের পেজ ও কাজ চালু থাকে, কোনো ডেটা মোছে না। খোলা ডিভাইসে এক-দুই সেকেন্ডে বদলে যায়।')) + '</p>'
+    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
+    + row(pt('State', 'অবস্থা'), '<span class="pill" id="mcState">…</span>')
+    + '<tr><td class="k">' + esc(pt('Show these sections', 'যে অংশগুলো দেখাবে')) + '</td><td>' + SEC.map(x => '<label style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="mcS_' + x[0] + '" style="width:auto;margin:0" disabled>' + esc(x[1]) + '</label>').join('') + '</td></tr>'
+    + '<tr><td colspan="2" class="ed"><label for="mcEn" class="elbl">' + esc(pt('Maintenance message (English)', 'রক্ষণাবেক্ষণ বার্তা (ইংরেজি)')) + '</label>' + fld('mcEn', pt('e.g. We are updating the app. Back soon.', 'যেমন: আমরা অ্যাপ আপডেট করছি। শীঘ্রই ফিরব।')) + '</td></tr>'
+    + '<tr><td colspan="2" class="ed"><label for="mcBn" class="elbl">' + esc(pt('Maintenance message (Bangla)', 'রক্ষণাবেক্ষণ বার্তা (বাংলা)')) + '</label>' + fld('mcBn', pt('e.g. আমরা অ্যাপ আপডেট করছি।', 'যেমন: আমরা অ্যাপ আপডেট করছি।')) + '</td></tr>'
+    + row(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="mcSwitch" type="button" disabled>…</button><button class="btn btn-sm btn-primary" id="mcSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button>')
+    + row(pt('Result', 'ফলাফল'), '<div class="msg" id="mcMsg" role="status"></div>')
+    + '</tbody></table></div></div>');
+  const hideStr = () => SEC.filter(x => !$('#mcS_' + x[0]).checked).map(x => x[0]).join(' ');
+  const paint = () => {
+    const p = $('#mcState'); if (!p) return;
+    p.textContent = !ready ? '…' : on ? pt('Maintenance ON', 'রক্ষণাবেক্ষণ চলছে') : pt('Live', 'চালু');
+    p.className = 'pill ' + (on ? 'off' : 'on');
+    const b = $('#mcSwitch'); b.textContent = on ? pt('Turn maintenance off', 'রক্ষণাবেক্ষণ বন্ধ করুন') : pt('Turn maintenance on', 'রক্ষণাবেক্ষণ চালু করুন');
+    b.className = 'btn btn-sm' + (on ? '' : ' btn-danger'); b.disabled = !ready || busy; $('#mcSave').disabled = !ready || busy;
+    SEC.forEach(x => { $('#mcS_' + x[0]).disabled = !ready || busy; });
+  };
+  const write = async next => {
+    if (busy) return; busy = true; setMsg('mcMsg', ''); paint();
+    try {
+      await setDoc(ref(), { ownerUid: user.uid, shopName: SHOP_NAME, on: next, msgEn: $('#mcEn').value.trim(), msgBn: $('#mcBn').value.trim(), hide: hideStr(), updatedAt: serverTimestamp() });
+      on = next; logAct('maint', 'main-app ' + (next ? 'ON' : 'OFF') + ' hide=' + (hideStr() || '-'));
+      setMsg('mcMsg', pt('Saved. The main app is updated.', 'সংরক্ষিত। মূল অ্যাপ আপডেট হয়েছে।'), 'ok');
+    } catch (e) { console.warn(e); setMsg('mcMsg', pt('Could not save', 'সংরক্ষণ করা যায়নি') + ((e && e.code) ? ' (' + e.code + ')' : '')); }
+    busy = false; paint();
+  };
+  $('#mcSwitch').addEventListener('click', () => write(!on)); $('#mcSave').addEventListener('click', () => write(on));
+  (async () => {
+    try {
+      const sn = await getFresh(ref()); const d = sn.exists() ? (sn.data() || {}) : {};
+      on = d.on === true; const hid = String(d.hide || '').split(' ');
+      SEC.forEach(x => { $('#mcS_' + x[0]).checked = hid.indexOf(x[0]) < 0; });
+      $('#mcEn').value = d.msgEn || ''; $('#mcBn').value = d.msgBn || ''; ready = true;
+    } catch (e) { console.warn(e); setMsg('mcMsg', pt('Could not load the current setting.', 'বর্তমান সেটিং লোড করা যায়নি।')); }
+    paint();
+  })();
+}
+
 async function tabDue() {
   const dr = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('dueH')) + '</h2><p class="muted">' + esc(t('dueNote')) + '</p>'
@@ -2221,6 +2268,7 @@ async function tabDue() {
     lang() === 'bn' ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
                     : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
   regStyleCard();
+  mainCtlCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
