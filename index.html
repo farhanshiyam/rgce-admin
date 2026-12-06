@@ -359,7 +359,7 @@ const T = {
   gateErr:'Could not verify the key. Open this page over https.',
   tAccount:'Account', tNotices:'Notices', tPass:'Passwords', tDue:'Site controls', tChats:'Chats', menu:'Menu',
   accH:'Account', accIn:'Logged in as', accUid:'UID', accCloud:'Cloud', accCloudV:'Connected (internet required)', accScope:'This panel', accScopeV:'Admin work only. Customers, invoices and reports stay in the main app.',
-  chgH:'Change password', chgWhich:'Which password', chgUnlock:'Access password (footer unlock in the main app)', chgDanger:'Clear ALL Data',
+  chgH:'Change password', chgWhich:'Which password', chgUnlock:'Access password (footer unlock in the main app)', chgDanger:'Clear ALL Data', chgTools:'Extra password (Clear ALL Data / Clear Notes / Clear Amounts first prompt)',
   chgNew:'New password (min 6 characters)', chgNew2:'Repeat new password', chgBtn:'Save new password', chgShort:'At least 6 characters.', chgMis:'Repeat password does not match.', chgOk:'Password updated.', chgFail:'Failed: ',
   chgNote:'After the access password changes, the main app asks for the new one again on devices that had it remembered.',
   admH:'Publish notices', tkOn:'Show running notice bar at the top (appears only while at least one notice is published)', admTitle:'Notice title', admBody:'Message', admDate:'Date', admPub:'Publish notice', admUpd:'Update notice', admCancel:'Cancel edit',
@@ -381,7 +381,7 @@ const T = {
   gateErr:'কী যাচাই করা যায়নি। পেজটি https-এ খুলুন।',
   tAccount:'অ্যাকাউন্ট', tNotices:'নোটিশ', tPass:'পাসওয়ার্ড', tDue:'সাইট কন্ট্রোল', tChats:'চ্যাট', menu:'মেনু',
   accH:'অ্যাকাউন্ট', accIn:'লগইন করা আছে', accUid:'UID', accCloud:'ক্লাউড', accCloudV:'সংযুক্ত (ইন্টারনেট লাগবে)', accScope:'এই প্যানেল', accScopeV:'শুধু অ্যাডমিনের কাজ। কাস্টমার, ইনভয়েস ও রিপোর্ট মেইন অ্যাপেই থাকে।',
-  chgH:'পাসওয়ার্ড পরিবর্তন', chgWhich:'কোন পাসওয়ার্ড', chgUnlock:'অ্যাক্সেস পাসওয়ার্ড (মেইন অ্যাপের ফুটার আনলক)', chgDanger:'সব ডেটা মুছুন',
+  chgH:'পাসওয়ার্ড পরিবর্তন', chgWhich:'কোন পাসওয়ার্ড', chgUnlock:'অ্যাক্সেস পাসওয়ার্ড (মেইন অ্যাপের ফুটার আনলক)', chgDanger:'সব ডেটা মুছুন', chgTools:'এক্সট্রা পাসওয়ার্ড (Clear ALL Data / নোট / অ্যামাউন্ট মোছার প্রথম ধাপ)',
   chgNew:'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', chgNew2:'নতুন পাসওয়ার্ড আবার লিখুন', chgBtn:'নতুন পাসওয়ার্ড সংরক্ষণ', chgShort:'কমপক্ষে ৬ অক্ষর দিন।', chgMis:'পাসওয়ার্ড মেলেনি।', chgOk:'পাসওয়ার্ড বদলানো হয়েছে।', chgFail:'ব্যর্থ: ',
   chgNote:'অ্যাক্সেস পাসওয়ার্ড বদলালে যেসব ডিভাইসে আগেরটা মনে রাখা ছিল, সেখানে মেইন অ্যাপ নতুনটা আবার চাইবে।',
   admH:'নোটিশ প্রকাশ করুন', tkOn:'উপরে চলমান নোটিশ বার দেখান (অন্তত একটি নোটিশ প্রকাশিত থাকলেই দেখা যাবে)', admTitle:'নোটিশের শিরোনাম', admBody:'বিস্তারিত', admDate:'তারিখ', admPub:'নোটিশ প্রকাশ করুন', admUpd:'নোটিশ হালনাগাদ করুন', admCancel:'সম্পাদনা বাতিল',
@@ -2078,7 +2078,7 @@ function tabAccount() {
 /* ---------- tab: passwords ---------- */
 function tabPass() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('chgH')) + '</h2>'
-    + '<div class="fg" style="margin-top:12px"><label for="cgRole">' + esc(t('chgWhich')) + '</label><select id="cgRole"><option value="unlock">' + esc(t('chgUnlock')) + '</option><option value="danger">' + esc(t('chgDanger')) + '</option></select></div>'
+    + '<div class="fg" style="margin-top:12px"><label for="cgRole">' + esc(t('chgWhich')) + '</label><select id="cgRole"><option value="unlock">' + esc(t('chgUnlock')) + '</option><option value="danger">' + esc(t('chgDanger')) + '</option><option value="tools">' + esc(t('chgTools')) + '</option></select></div>'
     + '<div class="fg"><label for="cgP1">' + esc(t('chgNew')) + '</label><input id="cgP1" type="password" autocomplete="new-password"></div>'
     + '<div class="fg"><label for="cgP2">' + esc(t('chgNew2')) + '</label><input id="cgP2" type="password" autocomplete="new-password"></div>'
     + '<div class="msg" id="cgM" role="status"></div>'
