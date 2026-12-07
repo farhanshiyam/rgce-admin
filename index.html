@@ -2204,6 +2204,20 @@ async function caCheck(extra, second, role) {
   return (a && b) ? 'ok' : 'bad';
 }
 /* returns { out: new customers array, n: how many customers really changed }; changed customers get a new modifiedAt so the main app's merge keeps the change */
+/* Compare the backed-up customers with the live ones the safe way: key order and list order do not count, only real differences per customer. */
+const caCanon = v => Array.isArray(v) ? '[' + v.map(caCanon).join(',') + ']' : (v && typeof v === 'object') ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + caCanon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
+function caDiff(a, b) {
+  const key = (c, i) => c && c.id != null ? String(c.id) : '#' + i;
+  const ma = new Map(a.map((c, i) => [key(c, i), c])), mb = new Map(b.map((c, i) => [key(c, i), c]));
+  let add = 0, rem = 0, chg = 0; const fields = {};
+  mb.forEach((c, k) => {
+    if (!ma.has(k)) { add++; return; }
+    const o = ma.get(k);
+    if (caCanon(o) !== caCanon(c)) { chg++; new Set(Object.keys(o || {}).concat(Object.keys(c || {}))).forEach(f => { if (caCanon(o ? o[f] : undefined) !== caCanon(c ? c[f] : undefined)) fields[f] = (fields[f] || 0) + 1; }); }
+  });
+  ma.forEach((c, k) => { if (!mb.has(k)) rem++; });
+  return { add: add, rem: rem, chg: chg, fields: fields };
+}
 function caApply(kind, sel, arr) {
   const now = Date.now(); let n = 0;
   if (kind === 'all') return { out: [], n: arr.length };
@@ -2292,7 +2306,8 @@ function openClear(kind) {
       await withTimeout(SDK.runTransaction(db, async tx => {
         const snap = await tx.get(ref), d = snap.exists() ? (snap.data() || {}) : {};
         const cur = Array.isArray(d.customers) ? d.customers : [];
-        if (JSON.stringify(cur) !== bk.s) throw { code: 'changed' };   /* data changed after the backup: refuse, never touch what was not backed up */
+        const df = caDiff(bk.list, cur);
+        if (df.add || df.rem || df.chg) throw { code: 'changed', df: df };   /* data really changed after the backup: refuse, never touch what was not backed up */
         const res = caApply(kind, sel, cur); changed = res.n;
         tx.update(ref, { customers: res.out, customerCount: res.out.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
       }), 20000);
@@ -2301,8 +2316,9 @@ function openClear(kind) {
       setMsg('caCardMsg', pt('Done: ' + K.en + ' (' + changed + ' customers). Keep the backup file safe.', 'সম্পন্ন: ' + K.bn + ' (' + changed + ' জন কাস্টমার)। ব্যাকআপ ফাইলটা সাবধানে রাখুন।'), 'ok');
     } catch (e) {
       console.warn('clear', e);
-      const k = e && e.code;
-      setMsg('caMsg', k === 'changed' ? pt('The data changed after the backup (someone edited it). Nothing was changed. Download the backup again.', 'ব্যাকআপের পর ডেটা বদলে গেছে (কেউ এডিট করেছে)। কিছু বদলায়নি। আবার ব্যাকআপ ডাউনলোড করুন।')
+      const k = e && e.code, dd = e && e.df, dt = dd ? ' [' + dd.chg + ' edited, ' + dd.add + ' added, ' + dd.rem + ' removed' + (Object.keys(dd.fields).length ? '; fields: ' + Object.keys(dd.fields).map(f => f + ' x' + dd.fields[f]).join(', ') : '') + ']' : '';
+      if (dd) console.warn('clear: data differs from backup', dd);
+      setMsg('caMsg', k === 'changed' ? pt('The data changed after the backup (someone edited it). Nothing was changed. Download the backup again.', 'ব্যাকআপের পর ডেটা বদলে গেছে (কেউ এডিট করেছে)। কিছু বদলায়নি। আবার ব্যাকআপ ডাউনলোড করুন।') + dt
         : k === 'timeout' ? pt('Timed out. Check the cloud before trying again.', 'সময় শেষ। আবার চেষ্টার আগে ক্লাউডের অবস্থা দেখে নিন।')
         : pt('Could not finish (' + (k || 'error') + '). Nothing was changed unless the cloud shows otherwise.', 'কাজ শেষ হয়নি (' + (k || 'error') + ')। ক্লাউডে উল্টো দেখা না গেলে কিছু বদলায়নি।'));
       if (k === 'changed') { bk = null; btn.disabled = true; } else btn.disabled = false;
