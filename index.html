@@ -23,7 +23,7 @@ try { Object.defineProperty(window, 'indexedDB', { value: undefined, configurabl
 @font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:100 900;font-display:swap;src:url('/rgce-admin/fonts/noto-sans-bengali-latin-ext-wght-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:100 900;font-display:swap;src:url('/rgce-admin/fonts/noto-sans-bengali-latin-wght-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
-  --primary:#1f4e79; --primary-d:#0f2d4a; --gold:#c9a227;
+  --primary:#1f4e79; --gold:#c9a227;
   color-scheme:light; --bg:#f3f5f8; --panel:#fff; --text:#1b2430; --muted:#5d6b7a; --border:#d7dde5;
   --input-bg:#fff; --danger:#c62828; --success:#1b7f3b; --warn:#b26a00;
 }
@@ -107,7 +107,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tbl th{background:var(--bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);white-space:nowrap}
 .tbl tr:last-child td{border-bottom:0}
 .tbl .num{text-align:right;white-space:nowrap}
-.tbl .dueamt{color:var(--danger);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
 .stat{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--input-bg)}
 .stat small{display:block;color:var(--muted);font-size:12.5px}
@@ -367,7 +366,7 @@ const T = {
   saveFail:'Could not save to the cloud.', confirmDel:'Delete this notice?', admNone:'No notices yet.', pubNoRule:'Saved. The public copy needs the Firestore rules shown in the "Site controls" tab.', loadFail:'Could not load notices from the cloud.',
   dueH:'Due checker & website controls', dueNote:'Fully automatic. The main app publishes every customer change within seconds while a staff device is open. Customers check their due by phone number. This panel only shows the status.',
   dueCount:'Published records', dueAt:'Last published', dueNever:'Not published yet (open the main app with customer data loaded).', dueRefresh:'Refresh', dueRules:'Firestore rules to add (once)', dueCopy:'Copy rules', dueCopied:'Copied.', dueFail:'Could not read the status.',
-  tCust:'Customers', cuH:'Customers', cuPh:'Search by name, phone or address', cuHint:'Type part of a customer name to search.', cuNone:'No customer found.', cuShow:'Showing {n} of {m} match(es)', cuTotal:'{n} customers in the cloud', cuNo:'#', cuName:'Name', cuPhone:'Phone', cuAddr:'Address', cuSrc:'Source', cuBilled:'Total Due', cuPaid:'Paid amount', cuBal:'Current due',
+  tCust:'Customers', cuH:'Customers', cuPh:'Search by name, phone or address', cuNone:'No customer found.', cuShow:'Showing {n} of {m} match(es)', cuNo:'#', cuName:'Name', cuPhone:'Phone', cuAddr:'Address', cuSrc:'Source', cuBilled:'Total Due', cuPaid:'Paid amount', cuBal:'Current due',
   tOverview:'Overview', ovH:'Business overview', ovNote:'Read-only numbers from the cloud copy of the main app.', ovCust:'Customers', ovInv:'Invoices', ovOut:'Total outstanding due', ovWith:'Customers with due', ovBilled:'Total billed', ovRecv:'Total received', ovSync:'Last cloud sync', ovVer:'App version', ovNone:'No cloud data found yet.', ovFail:'Could not read the cloud data.', 
   nExport:'Export notices', nImport:'Import notices', nImpBad:'This file is not a valid notices backup.', nImpAsk:'Replace {n} current notice(s) with {m} notice(s) from the file?', nImpOk:'Imported and published.', nBackup:'Backup',
   dueState:'Public lookup', dueOn:'ON', dueOff:'OFF', dueTurnOff:'Turn OFF and remove all public records', dueTurnOn:'Turn ON', dueOffAsk:'Remove all public due records and stop publishing? Customers will no longer be able to look up their due.', dueOnDone:'Turned ON. The main app republishes within about a minute while it is open on a staff device.', dueOffDone:'Turned OFF. All public records removed.',
@@ -389,7 +388,7 @@ const T = {
   saveFail:'ক্লাউডে সংরক্ষণ করা যায়নি।', confirmDel:'এই নোটিশ মুছে ফেলবেন?', admNone:'এখনো কোনো নোটিশ নেই।', pubNoRule:'সংরক্ষিত। পাবলিক কপির জন্য "সাইট কন্ট্রোল" ট্যাবে দেখানো Firestore নিয়ম যোগ করতে হবে।', loadFail:'ক্লাউড থেকে নোটিশ আনা যায়নি।',
   dueH:'বাকি-চেকার ও ওয়েবসাইট কন্ট্রোল', dueNote:'পুরো স্বয়ংক্রিয়। স্টাফের ডিভাইসে মেইন অ্যাপ খোলা থাকলে কাস্টমারের প্রতিটি পরিবর্তন কয়েক সেকেন্ডে প্রকাশ হয়। কাস্টমার ফোন নম্বর দিয়ে বাকি দেখে। এই প্যানেল শুধু অবস্থা দেখায়।',
   dueCount:'প্রকাশিত রেকর্ড', dueAt:'সর্বশেষ প্রকাশ', dueNever:'এখনো প্রকাশ হয়নি (কাস্টমার ডেটা লোড করে মেইন অ্যাপ খুলুন)।', dueRefresh:'রিফ্রেশ', dueRules:'যে Firestore নিয়ম যোগ করতে হবে (একবার)', dueCopy:'নিয়ম কপি', dueCopied:'কপি হয়েছে।', dueFail:'অবস্থা পড়া যায়নি।',
-  tCust:'কাস্টমার', cuH:'কাস্টমার তালিকা', cuPh:'নাম, ফোন বা ঠিকানা লিখে খুঁজুন', cuHint:'কাস্টমার খুঁজতে নামের একটু অংশ লিখুন।', cuNone:'কোনো কাস্টমার পাওয়া যায়নি।', cuShow:'{m}টির মধ্যে {n}টি দেখানো হচ্ছে', cuTotal:'ক্লাউডে মোট {n} জন কাস্টমার', cuNo:'নং', cuName:'নাম', cuPhone:'ফোন', cuAddr:'ঠিকানা', cuSrc:'সোর্স', cuBilled:'মোট বাকি', cuPaid:'পরিশোধ', cuBal:'বর্তমান বাকি',
+  tCust:'কাস্টমার', cuH:'কাস্টমার তালিকা', cuPh:'নাম, ফোন বা ঠিকানা লিখে খুঁজুন', cuNone:'কোনো কাস্টমার পাওয়া যায়নি।', cuShow:'{m}টির মধ্যে {n}টি দেখানো হচ্ছে', cuNo:'নং', cuName:'নাম', cuPhone:'ফোন', cuAddr:'ঠিকানা', cuSrc:'সোর্স', cuBilled:'মোট বাকি', cuPaid:'পরিশোধ', cuBal:'বর্তমান বাকি',
   tOverview:'ওভারভিউ', ovH:'ব্যবসার সারসংক্ষেপ', ovNote:'মেইন অ্যাপের ক্লাউড কপি থেকে শুধু দেখার তথ্য।', ovCust:'কাস্টমার', ovInv:'ইনভয়েস', ovOut:'মোট বাকি', ovWith:'বাকি আছে এমন কাস্টমার', ovBilled:'মোট বিল', ovRecv:'মোট আদায়', ovSync:'সর্বশেষ ক্লাউড সিঙ্ক', ovVer:'অ্যাপ সংস্করণ', ovNone:'এখনো ক্লাউডে কোনো ডেটা নেই।', ovFail:'ক্লাউড ডেটা পড়া যায়নি।', 
   nExport:'নোটিশ এক্সপোর্ট', nImport:'নোটিশ ইমপোর্ট', nImpBad:'এটি সঠিক নোটিশ ব্যাকআপ ফাইল নয়।', nImpAsk:'বর্তমান {n}টি নোটিশের জায়গায় ফাইলের {m}টি নোটিশ বসাবেন?', nImpOk:'ইমপোর্ট ও প্রকাশ হয়েছে।', nBackup:'ব্যাকআপ',
   dueState:'পাবলিক বাকি দেখা', dueOn:'চালু', dueOff:'বন্ধ', dueTurnOff:'বন্ধ করুন ও সব পাবলিক তথ্য মুছুন', dueTurnOn:'চালু করুন', dueOffAsk:'সব পাবলিক বাকির তথ্য মুছে প্রকাশ বন্ধ করবেন? কাস্টমাররা আর নিজের বাকি দেখতে পারবে না।', dueOnDone:'চালু হয়েছে। স্টাফের ডিভাইসে মেইন অ্যাপ খোলা থাকলে প্রায় এক মিনিটে আবার প্রকাশ হবে।', dueOffDone:'বন্ধ হয়েছে। সব পাবলিক তথ্য মোছা হয়েছে।',
