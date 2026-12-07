@@ -401,7 +401,7 @@ const t = k => (T[lang()][k] != null ? T[lang()][k] : (T.en[k] != null ? T.en[k]
 Object.assign(T.en, { cuAct: 'Action', cuSlip: 'Slip', cuPrint: 'Print', cuPdf: 'PDF', slipH: 'Customer due slip', slipNo: 'Slip no', slipDate: 'Date', slipSys: 'This is a system generated slip. No signature is required.', slipPdfWait: 'Preparing the PDF…', slipPdfFail: 'Could not create the PDF directly. The print window opened instead: choose Save as PDF there.', mdlClose: 'Close', rateH: 'Collection rate', rateSub: '{a} collected of {b} billed \u2022 {c} still due',
   newLnk: 'New customers: this month vs last month', newH: 'New customers', newThis: 'This month (so far)', newSame: 'Same days last month', newLast: 'Last month (full)', newChg: 'Compared with the same days last month', newNoDate: '{n} customers have no saved date and are not counted.', newNone: 'The customer data has no saved creation date, so new customers cannot be counted exactly.', newSnap: 'Net change in customer count since the last month-end snapshot:', newList: 'Added this month', newNoThis: 'No new customers this month yet.',
   logLnk: 'Admin activity log', logH: 'Admin activity log', logNote: 'The latest actions on this admin panel (up to 100).', logNone: 'No activity recorded yet.', logPend: 'not saved to the cloud yet', logFail: 'Could not read the saved log.', logDel: 'Delete', logDelAll: 'Delete all', logAskOne: 'Delete this log entry?', logAskAll: 'Delete the whole activity log?', logDelFail: 'Could not delete. Try again.',
-  lg_logDel: 'Deleted the activity log', lg_unlock: 'Signed in (access key accepted)', lg_keyFail: 'Wrong access key entered 5 times', lg_lock: 'Panel locked', lg_logout: 'Signed out', lg_rpPrint: 'Printed a report', lg_cmPrint: 'Printed a comparison', lg_rpDel: 'Deleted online report copies', lg_snap: 'Saved a month snapshot', lg_snapDel: 'Deleted a snapshot', lg_notice: 'Changed notices / ticker', lg_maint: 'Changed maintenance mode', lg_pass: 'Changed a password', lg_chatDel: 'Deleted chat(s)', lg_chatExt: 'Extended chat deletion',
+  lg_logDel: 'Deleted the activity log', lg_unlock: 'Signed in (access key accepted)', lg_keyFail: 'Wrong access key entered 5 times', lg_lock: 'Panel locked', lg_logout: 'Signed out', lg_rpPrint: 'Printed a report', lg_cmPrint: 'Printed a comparison', lg_rpDel: 'Deleted online report copies', lg_snap: 'Saved a month snapshot', lg_snapDel: 'Deleted a snapshot', lg_notice: 'Changed notices / ticker', lg_maint: 'Changed maintenance mode', lg_pass: 'Changed a password', lg_clear: 'Cleared customer data', lg_chatDel: 'Deleted chat(s)', lg_chatExt: 'Extended chat deletion',
   stH: 'Storage health', stNote: 'How full the cloud data behind this panel is. Each Firestore document can hold about 1 MB.', stShop: 'Shop data (customers, invoices)', stCfg: 'Settings and history (notices, snapshots, report list, log)', stRoom: 'Room for about {n} more customers', stGood: 'Healthy', stWatch: 'Getting full', stCrit: 'Almost full',
   stCopies: 'Online report copies', stCopiesV: '{a} saved \u2022 {b} expired', stSnaps: 'Month snapshots', stChats: 'Chats', stChatsV: '{a} stored \u2022 {b} waiting for deletion', stLog: 'Activity log entries', stRef: 'Refresh', stClean: 'Delete expired copies', stFail: 'Could not read storage details.', stNoExp: 'There are no expired copies.', stDone: 'Expired copies deleted.', stAsk: 'Delete {n} expired online report copies? Their QR links will stop working.' });
 Object.assign(T.en, { staLnk: 'Customer status split', staH: 'Customers by status', staDue: 'Due', staHid: 'Hidden due (nothing due, nothing paid)', staPart: 'Partly paid', staPaid: 'Paid', staOut: 'still due', staTotal: 'customers in total',
@@ -417,7 +417,7 @@ Object.assign(T.bn, { staLnk: 'কাস্টমারের অবস্থা
 Object.assign(T.bn, { cuAct: 'অ্যাকশন', cuSlip: 'স্লিপ', cuPrint: 'প্রিন্ট', cuPdf: 'PDF', slipH: 'কাস্টমার বাকির স্লিপ', slipNo: 'স্লিপ নং', slipDate: 'তারিখ', slipSys: 'এটি সিস্টেম-জেনারেটেড স্লিপ। স্বাক্ষরের প্রয়োজন নেই।', slipPdfWait: 'PDF তৈরি হচ্ছে…', slipPdfFail: 'সরাসরি PDF বানানো যায়নি। তার বদলে প্রিন্ট উইন্ডো খুলেছে: সেখানে Save as PDF বেছে নিন।', mdlClose: 'বন্ধ করুন', rateH: 'আদায়ের হার', rateSub: '{b} বিলের মধ্যে {a} আদায় \u2022 বাকি {c}',
   newLnk: 'নতুন কাস্টমার: এই মাস বনাম গত মাস', newH: 'নতুন কাস্টমার', newThis: 'এই মাস (এখন পর্যন্ত)', newSame: 'গত মাসের একই দিন পর্যন্ত', newLast: 'গত মাস (পুরো)', newChg: 'গত মাসের একই দিনের তুলনায়', newNoDate: '{n} জন কাস্টমারের তারিখ সেভ করা নেই, তাই গোনা হয়নি।', newNone: 'কাস্টমার ডেটায় যোগ করার তারিখ নেই, তাই নতুন কাস্টমার ঠিকভাবে গোনা যাচ্ছে না।', newSnap: 'গত মাসের শেষের স্ন্যাপশটের পর কাস্টমার সংখ্যার নিট পরিবর্তন:', newList: 'এই মাসে যোগ হয়েছে', newNoThis: 'এই মাসে এখনো নতুন কাস্টমার নেই।',
   logLnk: 'অ্যাডমিন অ্যাক্টিভিটি লগ', logH: 'অ্যাডমিন অ্যাক্টিভিটি লগ', logNote: 'এই অ্যাডমিন প্যানেলের সাম্প্রতিক কাজ (সর্বোচ্চ ১০০টি)।', logNone: 'এখনো কোনো কাজ রেকর্ড হয়নি।', logPend: 'এখনো ক্লাউডে সেভ হয়নি', logFail: 'সেভ করা লগ পড়া যায়নি।', logDel: 'মুছুন', logDelAll: 'সব মুছুন', logAskOne: 'এই লগ এন্ট্রিটি মুছবেন?', logAskAll: 'পুরো অ্যাক্টিভিটি লগ মুছবেন?', logDelFail: 'মোছা যায়নি। আবার চেষ্টা করুন।',
-  lg_logDel: 'অ্যাক্টিভিটি লগ মোছা হয়েছে', lg_unlock: 'সাইন ইন (অ্যাক্সেস কী সঠিক)', lg_keyFail: '৫ বার ভুল অ্যাক্সেস কী দেওয়া হয়েছে', lg_lock: 'প্যানেল লক করা হয়েছে', lg_logout: 'সাইন আউট', lg_rpPrint: 'রিপোর্ট প্রিন্ট করা হয়েছে', lg_cmPrint: 'তুলনা প্রিন্ট করা হয়েছে', lg_rpDel: 'অনলাইন রিপোর্ট কপি মোছা হয়েছে', lg_snap: 'মাসের স্ন্যাপশট সেভ করা হয়েছে', lg_snapDel: 'স্ন্যাপশট মোছা হয়েছে', lg_notice: 'নোটিশ / টিকার বদলানো হয়েছে', lg_maint: 'রক্ষণাবেক্ষণ মোড বদলানো হয়েছে', lg_pass: 'পাসওয়ার্ড বদলানো হয়েছে', lg_chatDel: 'চ্যাট মোছা হয়েছে', lg_chatExt: 'চ্যাট মোছার সময় বাড়ানো হয়েছে',
+  lg_logDel: 'অ্যাক্টিভিটি লগ মোছা হয়েছে', lg_unlock: 'সাইন ইন (অ্যাক্সেস কী সঠিক)', lg_keyFail: '৫ বার ভুল অ্যাক্সেস কী দেওয়া হয়েছে', lg_lock: 'প্যানেল লক করা হয়েছে', lg_logout: 'সাইন আউট', lg_rpPrint: 'রিপোর্ট প্রিন্ট করা হয়েছে', lg_cmPrint: 'তুলনা প্রিন্ট করা হয়েছে', lg_rpDel: 'অনলাইন রিপোর্ট কপি মোছা হয়েছে', lg_snap: 'মাসের স্ন্যাপশট সেভ করা হয়েছে', lg_snapDel: 'স্ন্যাপশট মোছা হয়েছে', lg_notice: 'নোটিশ / টিকার বদলানো হয়েছে', lg_maint: 'রক্ষণাবেক্ষণ মোড বদলানো হয়েছে', lg_pass: 'পাসওয়ার্ড বদলানো হয়েছে', lg_clear: 'কাস্টমার ডেটা মোছা হয়েছে', lg_chatDel: 'চ্যাট মোছা হয়েছে', lg_chatExt: 'চ্যাট মোছার সময় বাড়ানো হয়েছে',
   stH: 'স্টোরেজের অবস্থা', stNote: 'এই প্যানেলের ক্লাউড ডেটা কতটা ভরেছে। Firestore-এর প্রতিটি ডকুমেন্টে প্রায় ১ MB ধরে।', stShop: 'দোকানের ডেটা (কাস্টমার, ইনভয়েস)', stCfg: 'সেটিংস ও ইতিহাস (নোটিশ, স্ন্যাপশট, রিপোর্ট তালিকা, লগ)', stRoom: 'আরও প্রায় {n} জন কাস্টমারের জায়গা আছে', stGood: 'ঠিক আছে', stWatch: 'ভরে আসছে', stCrit: 'প্রায় ভর্তি',
   stCopies: 'অনলাইন রিপোর্ট কপি', stCopiesV: '{a}টি সেভ \u2022 {b}টির মেয়াদ শেষ', stSnaps: 'মাসের স্ন্যাপশট', stChats: 'চ্যাট', stChatsV: '{a}টি জমা \u2022 {b}টি মোছার অপেক্ষায়', stLog: 'অ্যাক্টিভিটি লগের সংখ্যা', stRef: 'রিফ্রেশ', stClean: 'মেয়াদ শেষ কপি মুছুন', stFail: 'স্টোরেজের তথ্য পড়া যায়নি।', stNoExp: 'মেয়াদ শেষ হওয়া কপি নেই।', stDone: 'মেয়াদ শেষ কপি মুছে ফেলা হয়েছে।', stAsk: 'মেয়াদ শেষ {n}টি অনলাইন রিপোর্ট কপি মুছবেন? এগুলোর QR লিংক আর খুলবে না।' });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2070,9 +2070,140 @@ function tabAccount() {
     + '<b>' + esc(t('accCloud')) + '</b><span style="color:var(--success);font-weight:600">' + esc(t('accCloudV')) + '</span>'
     + '<b>' + esc(t('accScope')) + '</b><span>' + esc(t('accScopeV')) + '</span></div>'
     + '<p style="margin:14px 0 0"><button type="button" class="lnk" id="acLog">' + esc(t('logLnk')) + '</button></p></div>'
-    + '<div class="card"><h2>' + esc(t('stH')) + '</h2><p class="muted">' + esc(t('stNote')) + '</p><div id="stBody"><span class="spin"></span></div><div class="msg" id="stMsg" role="status"></div><button class="btn btn-sm" id="stRef" type="button">' + esc(t('stRef')) + '</button></div>';
+    + '<div class="card"><h2>' + esc(t('stH')) + '</h2><p class="muted">' + esc(t('stNote')) + '</p><div id="stBody"><span class="spin"></span></div><div class="msg" id="stMsg" role="status"></div><button class="btn btn-sm" id="stRef" type="button">' + esc(t('stRef')) + '</button></div>'
+    + '<div class="card"><h2 style="color:var(--danger)">' + esc(pt('Danger zone', 'ডেঞ্জার জোন')) + '</h2>'
+    + '<p class="muted">' + esc(pt('These actions change or delete customer data in the cloud. Each one first downloads a backup file, then needs the Extra password and a second password.', 'এই অ্যাকশনগুলো ক্লাউডের কাস্টমার ডেটা বদলায় বা মুছে ফেলে। প্রতিটার আগে একটা ব্যাকআপ ফাইল ডাউনলোড করতে হয়, আর Extra পাসওয়ার্ড ও দ্বিতীয় একটা পাসওয়ার্ড লাগে।')) + '</p>'
+    + '<div class="msg" id="caCardMsg" role="status"></div>'
+    + Object.keys(CA_KINDS).map(k => '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1 1 220px"><b>' + esc(pt(CA_KINDS[k].en, CA_KINDS[k].bn)) + '</b><br><span class="muted">' + esc(pt(CA_KINDS[k].dEn, CA_KINDS[k].dBn)) + '</span></span><button class="btn btn-danger" type="button" data-ca="' + k + '">' + esc(pt('Open…', 'খুলুন…')) + '</button></div>').join('') + '</div>';
   $('#acLog').addEventListener('click', showLog);
   $('#stRef').addEventListener('click', storageHealth); storageHealth();
+  document.querySelectorAll('[data-ca]').forEach(b => b.addEventListener('click', () => openClear(b.getAttribute('data-ca'))));
+}
+
+/* ---------- Danger zone: Clear Notes / Clear All Amounts / Clear Amounts by Source / Clear ALL Data.
+   Same rules as the main app used to have: the Extra password first, then the Clear ALL Data password (for "all") or the Access password (for the others).
+   Every action first downloads a backup (same format as the main app backup), and refuses to write if the data changed after that backup. ---------- */
+const CA_TOOLS_FALLBACK = { salt: 'k/9NkBpUKsZIgDBLyiR/Lg==', iter: 150000, hash: 'o7wrItUL8dih7h6NzcpnmMTh7KVdJR/zf4rOP9OGXEo=' };   // used only until an Extra password is set from the Passwords tab
+const CA_KINDS = {
+  notes:   { role: 'unlock', word: 'CLEAR',  en: 'Clear Notes', bn: 'নোট মুছুন', dEn: 'Empties the note of every customer.', dBn: 'প্রত্যেক কাস্টমারের নোট খালি করে।' },
+  source:  { role: 'unlock', word: 'CLEAR',  en: 'Clear Amounts by Source', bn: 'সোর্স অনুযায়ী অ্যামাউন্ট মুছুন', dEn: 'Sets due, paid and transaction history to zero for the sources you pick.', dBn: 'বাছাই করা সোর্সের কাস্টমারদের বাকি, পরিশোধ ও লেনদেনের ইতিহাস শূন্য করে।' },
+  amounts: { role: 'unlock', word: 'CLEAR',  en: 'Clear All Amounts', bn: 'সব অ্যামাউন্ট মুছুন', dEn: 'Sets due, paid and transaction history to zero for every customer.', dBn: 'সব কাস্টমারের বাকি, পরিশোধ ও লেনদেনের ইতিহাস শূন্য করে।' },
+  all:     { role: 'danger', word: 'DELETE', en: 'Clear ALL Data', bn: 'সব ডেটা মুছুন', dEn: 'Deletes every customer from the cloud. Invoices are not touched.', dBn: 'ক্লাউড থেকে সব কাস্টমার মুছে ফেলে। ইনভয়েস মোছে না।' }
+};
+let caFails = 0, caLockUntil = 0;
+async function caCheck(extra, second, role) {
+  const s = await getFresh(cfgRef()), d = s.exists() ? (s.data() || {}) : {};
+  const te = (d.tools && d.tools.salt && d.tools.hash) ? d.tools : CA_TOOLS_FALLBACK, se = d[role];
+  if (!se || !se.salt || !se.hash) return 'nopw';
+  const a = (await derive(String(extra), te.salt, te.iter || 150000)) === te.hash;
+  const b = (await derive(String(second), se.salt, se.iter || 150000)) === se.hash;
+  return (a && b) ? 'ok' : 'bad';
+}
+/* returns { out: new customers array, n: how many customers really changed }; changed customers get a new modifiedAt so the main app's merge keeps the change */
+function caApply(kind, sel, arr) {
+  const now = Date.now(); let n = 0;
+  if (kind === 'all') return { out: [], n: arr.length };
+  const out = arr.map(c => {
+    if (!c) return c;
+    if (kind === 'source' && sel.indexOf(String(c.source == null ? '' : c.source).trim()) < 0) return c;
+    const x = JSON.parse(JSON.stringify(c));
+    if (kind === 'notes') { if (!x.note) return c; x.note = ''; }
+    else {
+      const hasH = Array.isArray(x.transactionHistory) && x.transactionHistory.length > 0;
+      if (!(Number(x.due) || 0) && !(Number(x.paid) || 0) && !hasH) return c;
+      x.due = 0; x.paid = 0; x.transactionHistory = [];
+    }
+    x.modifiedAt = now; n++; return x;
+  });
+  return { out, n };
+}
+function openClear(kind) {
+  const K = CA_KINDS[kind]; if (!K) return;
+  let bk = null;   /* { s: exact JSON of the customers that were backed up, list: the customers } */
+  const ref = doc(db, 'shops', user.uid);
+  const inp = id => '<input id="' + id + '" class="mask" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">';
+  const secondLbl = K.role === 'danger' ? pt('Clear ALL Data password', 'Clear ALL Data পাসওয়ার্ড') : pt('Access password', 'অ্যাক্সেস পাসওয়ার্ড');
+  openModal(pt(K.en, K.bn),
+    '<p style="margin-top:0"><b>' + esc(pt(K.dEn, K.dBn)) + '</b></p>'
+    + '<div class="fg"><button class="btn" id="caBk" type="button">' + esc(pt('Step 1: Download backup', 'ধাপ ১: ব্যাকআপ ডাউনলোড')) + '</button></div>'
+    + (kind === 'source' ? '<div id="caSrc"></div>' : '')
+    + '<div class="fg"><label for="caP1">' + esc(pt('Extra password', 'Extra পাসওয়ার্ড')) + '</label>' + inp('caP1') + '</div>'
+    + '<div class="fg"><label for="caP2">' + esc(secondLbl) + '</label>' + inp('caP2') + '</div>'
+    + '<div class="fg"><label for="caTy">' + esc(pt('Type ' + K.word + ' to confirm', 'নিশ্চিত করতে ' + K.word + ' লিখুন')) + '</label><input id="caTy" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>'
+    + '<div class="msg" id="caMsg" role="status"></div>'
+    + '<button class="btn btn-danger" id="caGo" type="button" disabled>' + esc(pt('Step 2: Apply', 'ধাপ ২: প্রয়োগ করুন')) + '</button>');
+  const picked = () => Array.from(document.querySelectorAll('.caSrcCb:checked')).map(x => x.value);
+  const preview = () => {
+    const box = $('#caSrcInfo'); if (!box || !bk) return;
+    const sel = picked(), r = caApply('source', sel, bk.list);
+    let d = 0, p = 0; bk.list.forEach(c => { if (c && sel.indexOf(String(c.source == null ? '' : c.source).trim()) >= 0) { d += Number(c.due) || 0; p += Number(c.paid) || 0; } });
+    box.textContent = pt(r.n + ' customers will change. Due: ' + money(d) + ', Paid: ' + money(p), r.n + ' জন কাস্টমার বদলাবে। বাকি: ' + money(d) + ', পরিশোধ: ' + money(p));
+  };
+  $('#caBk').addEventListener('click', async () => {
+    const btn = $('#caBk'); btn.disabled = true; bk = null; $('#caGo').disabled = true;
+    setMsg('caMsg', pt('Reading the data...', 'ডেটা পড়া হচ্ছে...'), 'warn');
+    try {
+      const snap = await getFresh(ref), d = snap.exists() ? (snap.data() || {}) : {};
+      const cust = Array.isArray(d.customers) ? d.customers : [];
+      if (!cust.length) { setMsg('caMsg', pt('There are no customers in the cloud. Nothing to do.', 'ক্লাউডে কোনো কাস্টমার নেই। করার কিছু নেই।'), 'ok'); btn.disabled = false; return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(cust, null, 2)], { type: 'application/json' }));
+      a.download = 'RGCE_SparkDesk_Backup_' + new Date().toISOString().slice(0, 10) + '.json';   /* same format as the main app backup, so its Restore can read it */
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      bk = { s: JSON.stringify(cust), list: cust };
+      if (kind === 'source') {
+        const srcs = Array.from(new Set(cust.map(c => String(c && c.source != null ? c.source : '').trim()).filter(Boolean)));
+        $('#caSrc').innerHTML = '<div class="fg"><label>' + esc(pt('Sources to clear', 'যেসব সোর্স মুছবেন')) + '</label>'
+          + '<label style="display:block;padding:4px 0"><input type="checkbox" id="caSrcAll"> ' + esc(pt('Select all', 'সব সিলেক্ট')) + '</label>'
+          + srcs.map(v => '<label style="display:block;padding:4px 0"><input type="checkbox" class="caSrcCb" value="' + esc(v) + '"> ' + esc(pt('Source ', 'সোর্স ')) + esc(v) + '</label>').join('')
+          + '<div class="muted" id="caSrcInfo" style="margin-top:6px"></div></div>';
+        document.querySelectorAll('.caSrcCb').forEach(x => x.addEventListener('change', preview));
+        $('#caSrcAll').addEventListener('change', e => { document.querySelectorAll('.caSrcCb').forEach(x => { x.checked = e.target.checked; }); preview(); });
+        preview();
+      }
+      setMsg('caMsg', pt('Backup downloaded (' + cust.length + ' customers). Check that the file is saved, then continue.', 'ব্যাকআপ ডাউনলোড হয়েছে (' + cust.length + ' জন কাস্টমার)। ফাইলটা সেভ হয়েছে কি না দেখে এগিয়ে যান।'), 'ok');
+      $('#caGo').disabled = false;
+    } catch (e) { console.warn('clear backup', e); setMsg('caMsg', pt('Could not read the data. Check your internet and try again.', 'ডেটা পড়া যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')); }
+    btn.disabled = false;
+  });
+  $('#caGo').addEventListener('click', async () => {
+    if (!bk) return;
+    if (Date.now() < caLockUntil) { setMsg('caMsg', pt('Too many wrong attempts. Wait 1 minute.', 'অনেকবার ভুল হয়েছে। ১ মিনিট অপেক্ষা করুন।')); return; }
+    const sel = kind === 'source' ? picked() : [];
+    if (kind === 'source' && !sel.length) { setMsg('caMsg', pt('Pick at least one source.', 'অন্তত একটা সোর্স বাছুন।')); return; }
+    const p1 = $('#caP1').value, p2 = $('#caP2').value;
+    if (!p1 || !p2) { setMsg('caMsg', pt('Enter both passwords.', 'দুটো পাসওয়ার্ডই দিন।')); return; }
+    if ($('#caTy').value.trim().toUpperCase() !== K.word) { setMsg('caMsg', pt('Type ' + K.word + ' to confirm.', 'নিশ্চিত করতে ' + K.word + ' লিখুন।')); return; }
+    if (kind !== 'all' && !caApply(kind, sel, bk.list).n) { setMsg('caMsg', pt('Nothing to change: it is already clear.', 'বদলানোর কিছু নেই: আগে থেকেই খালি।'), 'ok'); return; }
+    const btn = $('#caGo'); btn.disabled = true; setMsg('caMsg', pt('Checking...', 'যাচাই হচ্ছে...'), 'warn');
+    try {
+      const r = await caCheck(p1, p2, K.role);
+      if (r === 'nopw') { setMsg('caMsg', pt('That password is not set yet. Set it in the Passwords tab first.', 'ওই পাসওয়ার্ড এখনও সেট করা নেই। আগে Passwords ট্যাবে সেট করুন।')); btn.disabled = false; return; }
+      if (r !== 'ok') {
+        caFails++; if (caFails >= 5) { caFails = 0; caLockUntil = Date.now() + 60000; }
+        setMsg('caMsg', pt('One or both passwords are wrong.', 'এক বা দুটো পাসওয়ার্ডই ভুল।')); btn.disabled = false; return;
+      }
+      caFails = 0;
+      setMsg('caMsg', pt('Working...', 'কাজ চলছে...'), 'warn');
+      let changed = 0;
+      await withTimeout(SDK.runTransaction(db, async tx => {
+        const snap = await tx.get(ref), d = snap.exists() ? (snap.data() || {}) : {};
+        const cur = Array.isArray(d.customers) ? d.customers : [];
+        if (JSON.stringify(cur) !== bk.s) throw { code: 'changed' };   /* data changed after the backup: refuse, never touch what was not backed up */
+        const res = caApply(kind, sel, cur); changed = res.n;
+        tx.update(ref, { customers: res.out, customerCount: res.out.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
+      }), 20000);
+      logAct('clear', kind + ': ' + changed + ' customers'); flushLog();
+      closeModal();
+      setMsg('caCardMsg', pt('Done: ' + K.en + ' (' + changed + ' customers). Keep the backup file safe.', 'সম্পন্ন: ' + K.bn + ' (' + changed + ' জন কাস্টমার)। ব্যাকআপ ফাইলটা সাবধানে রাখুন।'), 'ok');
+    } catch (e) {
+      console.warn('clear', e);
+      const k = e && e.code;
+      setMsg('caMsg', k === 'changed' ? pt('The data changed after the backup (someone edited it). Nothing was changed. Download the backup again.', 'ব্যাকআপের পর ডেটা বদলে গেছে (কেউ এডিট করেছে)। কিছু বদলায়নি। আবার ব্যাকআপ ডাউনলোড করুন।')
+        : k === 'timeout' ? pt('Timed out. Check the cloud before trying again.', 'সময় শেষ। আবার চেষ্টার আগে ক্লাউডের অবস্থা দেখে নিন।')
+        : pt('Could not finish (' + (k || 'error') + '). Nothing was changed unless the cloud shows otherwise.', 'কাজ শেষ হয়নি (' + (k || 'error') + ')। ক্লাউডে উল্টো দেখা না গেলে কিছু বদলায়নি।'));
+      if (k === 'changed') { bk = null; btn.disabled = true; } else btn.disabled = false;
+    }
+  });
 }
 
 /* ---------- tab: passwords ---------- */
