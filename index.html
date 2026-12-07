@@ -1574,6 +1574,91 @@ function showSlip(c) {
 
 /* ---------- tab: customers (search by part of name, read-only) ---------- */
 let custList = null;
+/* ---------- Address / Source dropdown lists ----------
+   Saved in the public doc site_public/form-lists. The main app and the Add Customer site read it, so a change here
+   shows in their Add / Edit customer forms within a few seconds. Renaming can also change the customers who use the old name. */
+const FL = { addr: ['Kh P', 'Naohata Mor', 'Chowmashiya', 'Bagdhana', 'Fulbari', 'Mohadevpur, Naogaon', 'Naogaon', 'D. Kh P', 'Ranipukur', 'Shikarpur', 'Palpara', 'Saraswatipur', 'Rishipara', 'Naripara, Kh P', 'Jalalpur', 'Sardarpara, Kh P', 'Dewanpara, Kh P', 'Sharuppur', 'Kumirpukur', 'Sonapur', 'Lolobolo', 'Vimpur', 'Munshipara, Kh P', 'Khalishakuri, Kh P'], src: ['1', '2', '3', '4', '5', '6'], loaded: false, busy: false };
+const flClean = a => { const o = []; (Array.isArray(a) ? a : []).forEach(x => { x = String(x == null ? '' : x).trim(); if (x && x !== 'Other' && o.indexOf(x) < 0) o.push(x); }); return o; };
+async function flLoad(force) {
+  if (FL.loaded && !force) return;
+  try {
+    const s = await getFresh(doc(db, 'site_public', 'form-lists'));
+    if (s.exists()) { const d = s.data() || {}; if (Array.isArray(d.addr)) FL.addr = flClean(d.addr); if (Array.isArray(d.src)) FL.src = flClean(d.src); }
+    FL.loaded = true;
+  } catch (e) { console.warn('form lists', e); }
+}
+const flSave = () => withTimeout(setDoc(doc(db, 'site_public', 'form-lists'), { ownerUid: user.uid, shopName: SHOP_NAME, addr: FL.addr, src: FL.src, updatedAt: serverTimestamp() }), 15000);
+const flField = k => k === 'addr' ? 'address' : 'source';
+const flCount = async (k, v) => { const s = await getFresh(doc(db, 'shops', user.uid)); const d = s.exists() ? (s.data() || {}) : {}; return (Array.isArray(d.customers) ? d.customers : []).filter(c => c && String(c[flField(k)] == null ? '' : c[flField(k)]).trim() === v).length; };
+async function flChangeCust(k, from, to) {
+  const ref = doc(db, 'shops', user.uid), f = flField(k); let n = 0;
+  await withTimeout(SDK.runTransaction(db, async tx => {
+    const snap = await tx.get(ref), d = snap.exists() ? (snap.data() || {}) : {}, arr = Array.isArray(d.customers) ? d.customers : [];
+    n = 0;
+    const out = arr.map(c => { if (c && String(c[f] == null ? '' : c[f]).trim() === from) { n++; const u = Object.assign({}, c); u[f] = to; u.modifiedAt = Date.now(); return u; } return c; });
+    if (n) tx.update(ref, { customers: out, customerCount: out.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
+  }), 25000);
+  return n;
+}
+function flDraw() {
+  [['addr', 'flA'], ['src', 'flS']].forEach(p => {
+    const box = $('#' + p[1] + 'L'); if (!box) return;
+    box.innerHTML = FL[p[0]].map((x, i) => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.25))"><span style="flex:1;word-break:break-word">' + esc(x) + '</span>'
+      + '<button class="btn btn-sm" type="button" data-fl="ren" data-k="' + p[0] + '" data-i="' + i + '">' + esc(pt('Rename', 'নাম বদলান')) + '</button>'
+      + '<button class="btn btn-sm" type="button" data-fl="del" data-k="' + p[0] + '" data-i="' + i + '">' + esc(pt('Delete', 'মুছুন')) + '</button></div>').join('')
+      || '<p class="muted" style="margin:6px 0">' + esc(pt('Empty. Add the first one below.', 'খালি। নিচে প্রথমটি যোগ করুন।')) + '</p>';
+  });
+  const a = $('#acAl'), s = $('#acSl');
+  if (a) a.innerHTML = FL.addr.map(x => '<option value="' + esc(x) + '">').join('');
+  if (s) s.innerHTML = FL.src.map(x => '<option value="' + esc(x) + '">').join('');
+}
+function flMount() {
+  const first = $('#tabBody').firstElementChild; if (!first || $('#flCard')) return;
+  const col = (k, id, title, ph) => '<div style="flex:1 1 280px;min-width:0"><h3 style="margin:0 0 6px;font-size:15px">' + esc(title) + '</h3><div id="' + id + 'L"></div>'
+    + '<div style="display:flex;gap:6px;margin-top:8px"><input id="' + id + 'N" maxlength="80" autocomplete="off" placeholder="' + esc(ph) + '" style="flex:1;min-width:0"><button class="btn btn-sm" type="button" data-fl="add" data-k="' + k + '">' + esc(pt('Add', 'যোগ')) + '</button></div>'
+    + '<div style="margin-top:6px"><button class="btn btn-sm" type="button" data-fl="sort" data-k="' + k + '">' + esc(pt('Sort A–Z', 'A–Z সাজান')) + '</button></div></div>';
+  first.insertAdjacentHTML('afterend', '<div class="card" id="flCard" style="margin-bottom:14px"><h2>' + esc(pt('Address & Source lists', 'ঠিকানা ও সোর্স লিস্ট')) + '</h2>'
+    + '<p class="muted" style="margin-top:0">' + esc(pt('These are the dropdown options in Add / Edit customer (main app and Add Customer site). Changes appear there within a few seconds.', 'মেইন অ্যাপ ও অ্যাড-কাস্টমার সাইটের Add / Edit customer ফর্মের ড্রপডাউন অপশন এখান থেকে ঠিক হবে। কয়েক সেকেন্ডের মধ্যে সেখানে দেখা যাবে।')) + '</p>'
+    + '<div style="display:flex;gap:18px;flex-wrap:wrap">' + col('addr', 'flA', pt('Addresses', 'ঠিকানা'), pt('New address', 'নতুন ঠিকানা')) + col('src', 'flS', pt('Sources', 'সোর্স'), pt('New source', 'নতুন সোর্স')) + '</div>'
+    + '<div class="msg" id="flMsg" role="status"></div></div>');
+  flDraw();
+  $('#flCard').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-fl]'); if (!b || FL.busy) return;
+    const act = b.getAttribute('data-fl'), k = b.getAttribute('data-k'), i = Number(b.getAttribute('data-i')), list = FL[k];
+    const dup = (v, skip) => list.some((x, j) => j !== skip && x.toLowerCase() === v.toLowerCase());
+    const bad = v => !v ? pt('Type a name first.', 'আগে একটি নাম লিখুন।') : v.toLowerCase() === 'other' ? pt('"Other" is added automatically.', '"Other" অপশন নিজে থেকেই থাকে।') : '';
+    const backup = list.slice();
+    FL.busy = true;
+    try {
+      if (act === 'add') {
+        const inp = $('#' + (k === 'addr' ? 'flA' : 'flS') + 'N'), v = inp.value.trim().replace(/\s+/g, ' ');
+        if (bad(v)) { setMsg('flMsg', bad(v)); return; }
+        if (dup(v, -1)) { setMsg('flMsg', pt('Already in the list.', 'এটা লিস্টে আগে থেকেই আছে।')); return; }
+        list.push(v); setMsg('flMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn'); await flSave(); inp.value = ''; setMsg('flMsg', pt('Added: ', 'যোগ হয়েছে: ') + v, 'ok');
+      } else if (act === 'sort') {
+        list.sort((a, c) => a.localeCompare(c, undefined, { numeric: true })); setMsg('flMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn'); await flSave(); setMsg('flMsg', pt('Sorted and saved.', 'সাজিয়ে সংরক্ষণ হয়েছে।'), 'ok');
+      } else if (act === 'ren') {
+        const old = list[i], nv = (prompt(pt('Change "' + old + '" to:', '"' + old + '" বদলে কী হবে:'), old) || '').trim().replace(/\s+/g, ' ');
+        if (!nv || nv === old) return;
+        if (bad(nv)) { setMsg('flMsg', bad(nv)); return; }
+        if (dup(nv, i)) { setMsg('flMsg', pt('Already in the list.', 'এটা লিস্টে আগে থেকেই আছে।')); return; }
+        setMsg('flMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn');
+        const n = await flCount(k, old); let changed = 0;
+        if (n > 0 && confirm(pt(n + ' customer(s) have "' + old + '". Change them to "' + nv + '" too?\n\nOK = change them too\nCancel = change only the dropdown list', n + ' জন কাস্টমারের "' + old + '" আছে। তাদেরও "' + nv + '" করবেন?\n\nOK = কাস্টমারদেরও বদলান\nCancel = শুধু ড্রপডাউন লিস্ট বদলান'))) changed = await flChangeCust(k, old, nv);
+        list[i] = nv; await flSave();
+        setMsg('flMsg', pt('Renamed.' + (changed ? ' ' + changed + ' customer(s) updated.' : ''), 'নাম বদলেছে।' + (changed ? ' ' + changed + ' জন কাস্টমার আপডেট হয়েছে।' : '')), 'ok');
+      } else if (act === 'del') {
+        const old = list[i], n = await flCount(k, old);
+        if (!confirm(pt('Remove "' + old + '" from the list?' + (n ? '\n\n' + n + ' customer(s) keep this value; only the dropdown option is removed.' : ''), '"' + old + '" লিস্ট থেকে সরাবেন?' + (n ? '\n\n' + n + ' জন কাস্টমারের এই মান থেকে যাবে; শুধু ড্রপডাউন অপশন সরবে।' : '')))) return;
+        list.splice(i, 1); setMsg('flMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn'); await flSave(); setMsg('flMsg', pt('Removed.', 'সরানো হয়েছে।'), 'ok');
+      }
+    } catch (x) {
+      console.warn('form lists', x); list.splice(0, list.length); backup.forEach(v => list.push(v));
+      setMsg('flMsg', pt('Could not save (' + ((x && x.code) || 'error') + '). Check your internet and try again.', 'সংরক্ষণ হয়নি (' + ((x && x.code) || 'error') + ')। ইন্টারনেট দেখে আবার চেষ্টা করুন।'));
+    } finally { FL.busy = false; flDraw(); }
+  });
+}
+
 async function tabCustomers() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('cuH')) + '</h2>'
     + '<div class="fg" style="margin-top:12px"><input id="cuQ" type="search" placeholder="' + esc(t('cuPh')) + '" autocomplete="off" aria-label="' + esc(t('cuH')) + '"></div>'
@@ -1581,16 +1666,17 @@ async function tabCustomers() {
     + '<div class="tbl-wrap" id="cuTbl"></div>'
     + '<div style="margin-top:10px"><button class="btn btn-sm" id="cuRef">' + esc(t('dueRefresh')) + '</button></div></div>';
   /* ---- add a customer record (same fields as the main app's Add Customer; saved straight into shops/<uid>.customers) ---- */
-  const ADDR = ['Kh P', 'Naohata Mor', 'Chowmashiya', 'Bagdhana', 'Fulbari', 'Mohadevpur, Naogaon', 'Naogaon', 'D. Kh P', 'Ranipukur', 'Shikarpur', 'Palpara', 'Saraswatipur', 'Rishipara', 'Naripara, Kh P', 'Jalalpur', 'Sardarpara, Kh P', 'Dewanpara, Kh P', 'Sharuppur', 'Kumirpukur', 'Sonapur', 'Lolobolo', 'Vimpur', 'Munshipara, Kh P', 'Khalishakuri, Kh P'];
+  await flLoad(); const ADDR = FL.addr;
   $('#tabBody').insertAdjacentHTML('afterbegin', '<div class="card" style="margin-bottom:14px"><h2>' + esc(pt('Add customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09AF\u09CB\u0997 \u0995\u09B0\u09C1\u09A8')) + '</h2>'
     + '<div class="fg"><label for="acN">' + esc(pt('Name', '\u09A8\u09BE\u09AE')) + ' *</label><input id="acN" maxlength="80" autocomplete="off"></div>'
     + '<div class="fg"><label for="acP">' + esc(pt('Phone', '\u09AB\u09CB\u09A8')) + '</label><input id="acP" type="tel" inputmode="tel" maxlength="16" placeholder="01XXXXXXXXX" autocomplete="off"></div>'
     + '<div class="fg"><label for="acA">' + esc(pt('Address', '\u09A0\u09BF\u0995\u09BE\u09A8\u09BE')) + '</label><input id="acA" list="acAl" maxlength="80" autocomplete="off"><datalist id="acAl">' + ADDR.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>'
-    + '<div class="fg"><label for="acS">' + esc(pt('Source', '\u09B8\u09CB\u09B0\u09CD\u09B8')) + '</label><input id="acS" list="acSl" maxlength="30" autocomplete="off"><datalist id="acSl">' + [1, 2, 3, 4, 5, 6].map(x => '<option value="' + x + '">').join('') + '</datalist></div>'
+    + '<div class="fg"><label for="acS">' + esc(pt('Source', '\u09B8\u09CB\u09B0\u09CD\u09B8')) + '</label><input id="acS" list="acSl" maxlength="30" autocomplete="off"><datalist id="acSl">' + FL.src.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>'
     + '<div class="fg"><label for="acD">' + esc(pt('Total due (amount)', 'মোট বাকি (টাকা)')) + '</label><input id="acD" type="number" inputmode="numeric" min="0" step="1" placeholder="0" autocomplete="off"></div>'
     + '<div class="fg"><label for="acPd">' + esc(pt('Paid amount', 'পরিশোধ (টাকা)')) + '</label><input id="acPd" type="number" inputmode="numeric" min="0" step="1" placeholder="0" autocomplete="off"></div>'
     + '<button class="btn" id="acSave" type="button">' + esc(pt('Save customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3')) + '</button><div class="msg" id="acMsg" role="status"></div>'
     + '<p class="muted" style="margin:0">' + esc(pt('It appears in the main app within a few seconds (or press Refresh Data there).', '\u09AE\u09C7\u0987\u09A8 \u0985\u09CD\u09AF\u09BE\u09AA\u09C7 \u0995\u09BF\u099B\u09C1 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7\u09B0 \u09AE\u09A7\u09CD\u09AF\u09C7 \u09A6\u09C7\u0996\u09BE \u09AF\u09BE\u09AC\u09C7 (\u0985\u09A5\u09AC\u09BE \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 Refresh Data \u09A6\u09BF\u09A8)\u0964')) + '</p></div>');
+  flMount();
   $('#acSave').addEventListener('click', async () => {
     const btn = $('#acSave'), g = id => $('#' + id).value.trim();
     const digitsOnly = v => v.replace(/[\u09E6-\u09EF]/g, d => String(d.charCodeAt(0) - 0x09E6)).replace(/[\s-]/g, '');
