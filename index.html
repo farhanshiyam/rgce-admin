@@ -445,8 +445,8 @@ const fmtDate = d => { if (!d) return ''; const p = String(d).split('-'); if (p.
 let user = null, tab = 'overview', booted = false;
 /* One clean address per section: .../rgce-admin/customers, .../rgce-admin/public-due ... (no # and no ?).
    GitHub Pages has no rewrites, so a tiny 404.html hands deep links back to this page (see 404.html). */
-const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing' };
-const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose' };
+const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', lists: 'address-source', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing' };
+const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', lists: 'tLists', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose' };
 const BASE = (() => {
   const seg = location.pathname.split('/'); const last = seg[seg.length - 1];
   if (Object.values(ROUTE).includes(last.toLowerCase()) || last.indexOf('.') > -1) seg.pop();
@@ -1020,7 +1020,7 @@ const ico = k => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" st
 function renderSide() {
   const s = $('#side'); if (!s) return;
   if (!user) { s.innerHTML = ''; return; }
-  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'due']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
+  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'due', 'lists']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
   const navLink = k => { return '<a class="nav' + (tab === k ? ' on' : '') + '" href="' + BASE + ROUTE[k] + '" title="' + esc(t(LABEL[k])) + '" data-tab="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + esc(t(LABEL[k])) + '</span></a>'; };
   const mail = user.email || '', isBn = lang() === 'bn';
   const item = (a, k, label, cls) => '<button class="nav' + (cls ? ' ' + cls : '') + '" type="button" data-a="' + a + '" title="' + esc(label) + '">' + ico(k) + '<span>' + esc(label) + '</span></button>';
@@ -1200,7 +1200,7 @@ function renderPanel() {
   if (location.pathname !== want || location.search || location.hash) { try { history.replaceState(null, '', want); } catch (e) {} }
   document.title = t(LABEL[tab]) + ' - ' + t('title');
   app.innerHTML = '<div id="tabBody"></div>';
-  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing })[tab]();
+  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, lists: tabLists, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing })[tab]();
 }
 
 /* ---------- tab: products (images + products.json live in a GitHub repo folder; no Firebase Storage) ---------- */
@@ -1618,7 +1618,10 @@ function flDraw() {
   });
   const ed = $('#flEdit'); if (ed) { ed.focus(); ed.select(); }
 }
-/* Site controls card: Address & Source lists (a page section, no popup) */
+ICON.lists = '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>';
+T.en.tLists = 'Address & Source'; T.bn.tLists = 'ঠিকানা ও সোর্স';
+/* sidebar page: Address & Source lists (route /address-source, a normal page of the app, no popup) */
+function tabLists() { $('#tabBody').innerHTML = ''; flCard(); }
 function flCard() {
   if ($('#flCard')) return;
   const col = (k, id, title, ph) => '<div style="flex:1 1 280px;min-width:0"><h3 style="margin:0 0 6px;font-size:15px">' + esc(title) + '</h3><div id="' + id + 'L"></div>'
@@ -2547,7 +2550,6 @@ async function tabDue() {
   regStyleCard();
   mainCtlCard();
   invRulesCard();
-  flCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
