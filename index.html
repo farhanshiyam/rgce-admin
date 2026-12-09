@@ -123,6 +123,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .chd{margin:16px 0 4px;font-size:15px}
 .dlc{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.tile{border:1px solid var(--border);border-radius:12px;padding:12px}
+.tile .tl{font-size:12px;font-weight:600;opacity:.7}.tile .tv{font-size:20px;font-weight:800;margin-top:3px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:10px 0}
+.sgrid,.optgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.stile{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer}
+.stile input{width:20px;height:20px;accent-color:var(--primary);margin:0;flex:none}
+.optc{border:1px solid var(--border);border-radius:12px;padding:12px}
+.optc .btn{width:100%;margin-bottom:8px;justify-content:center}
+.fgrid,.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.fsec{margin:20px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--primary);font-size:15px;font-weight:700}
 .dlc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
 
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
@@ -1826,7 +1837,8 @@ async function tabDlLog() {
   const devList = Object.values(devs).sort((p, q) => q.n - p.n);
   body.innerHTML = '<div class="card"><h2>' + L('Download Log', 'ডাউনলোড লগ') + '</h2>'
     + '<p class="muted" style="margin-top:0">' + L('Every PDF / backup download from the Add Customer site. Latest 1000 are shown. Each phone gets its own device ID, so you can tell who downloaded.', 'অ্যাড-কাস্টমার সাইট থেকে প্রতিটা PDF / ব্যাকআপ ডাউনলোড। সর্বশেষ ১০০০টি দেখানো হয়। প্রতিটা ফোনের আলাদা ডিভাইস আইডি থাকে, তাই কে ডাউনলোড করল বোঝা যায়।') + '</p>'
-    + '<p id="dlSum" style="font-weight:700;margin:8px 0"></p>'
+    + '<div class="tiles"><div class="tile"><div class="tl">' + L('All downloads', 'মোট ডাউনলোড') + '</div><div class="tv">' + docs.length + '</div></div><div class="tile"><div class="tl">PDF</div><div class="tv">' + docs.filter(x => x.kind !== 'backup').length + '</div></div><div class="tile"><div class="tl">' + L('Backup', 'ব্যাকআপ') + '</div><div class="tv">' + docs.filter(x => x.kind === 'backup').length + '</div></div><div class="tile"><div class="tl">' + L('Devices', 'ডিভাইস') + '</div><div class="tv">' + devList.length + '</div></div></div>'
+    + '<p id="dlSum" class="muted" style="margin:8px 0"></p>'
     + '<h3 class="chd">' + L('Devices', 'ডিভাইস') + '</h3>' + (devList.map(o => '<div class="dlc"><div class="top"><b>' + esc(o.id) + '</b><button type="button" class="lnk" data-dv="' + esc(o.id) + '">' + esc(pt('Show only this', 'শুধু এটা দেখুন')) + '</button></div><div>' + esc(o.name) + '</div><div class="muted" style="font-size:13px">' + esc(o.email) + ' · PDF ' + o.pdf + ' · ' + esc(pt('Backup', 'ব্যাকআপ')) + ' ' + o.bak + ' · ' + esc(pt('Total', 'মোট')) + ' <b>' + o.n + '</b> · ' + esc(fmt(o.last)) + '</div></div>').join('') || '<p class="muted">' + L('No downloads yet.', 'এখনো কোনো ডাউনলোড নেই।') + '</p>')
     + '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px">'
     + '<div class="fg" style="margin:0"><label for="dlK">' + L('Type', 'ধরন') + '</label><select id="dlK"><option value="">' + L('All', 'সব') + '</option><option value="pdf">' + L('PDF report', 'PDF রিপোর্ট') + '</option><option value="pdf-print">' + L('PDF (print window)', 'PDF (প্রিন্ট উইন্ডো)') + '</option><option value="backup">' + L('Backup JSON', 'ব্যাকআপ JSON') + '</option></select></div>'
@@ -2325,10 +2337,10 @@ function mntCard(docId, sx, head, note) {
   const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(head || rl('mntH')) + '</h2><p class="muted">' + esc(note || rl('mntNote')) + '</p>'
-    + '<div class="crow"><div class="ck">' + esc(rl('mntState')) + '</div><div class="cv"><span class="pill" id="' + I('mState') + '">…</span></div></div>'
-    + '<div class="fg"><label for="' + I('mEn') + '">' + esc(rl('mntEn')) + '</label>' + fld(I('mEn'), rl('mntPhEn')) + '</div>'
-    + '<div class="fg"><label for="' + I('mBn') + '">' + esc(rl('mntBn')) + '</label>' + fld(I('mBn'), rl('mntPhBn')) + '</div>'
-    + '<div class="cbtns"><button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button><button class="btn btn-sm" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button></div>'
+    + '<div class="banner"><div><div style="font-size:12px;opacity:.7;margin-bottom:3px">' + esc(rl('mntState')) + '</div><span class="pill" id="' + I('mState') + '">…</span></div><button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button></div>'
+    + '<div class="two"><div class="fg"><label for="' + I('mEn') + '">' + esc(rl('mntEn')) + '</label>' + fld(I('mEn'), rl('mntPhEn')) + '</div>'
+    + '<div class="fg"><label for="' + I('mBn') + '">' + esc(rl('mntBn')) + '</label>' + fld(I('mBn'), rl('mntPhBn')) + '</div></div>'
+    + '<div class="cbtns"><button class="btn btn-sm btn-primary" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button></div>'
     + '<div class="msg" id="' + I('mMsg') + '" role="status"></div></div>');
   const ref = () => doc(db, 'site_public', docId); let on = false, ready = false;
   const paint = () => { const p = q('mState'); if (!p) return; p.textContent = rl(on ? 'mntOn' : 'mntOff'); p.className = 'pill ' + (on ? 'off' : 'on'); const b = q('mSwitch'); b.textContent = rl(on ? 'mntTurnOff' : 'mntTurnOn'); b.className = 'btn btn-sm' + (on ? '' : ' btn-danger'); b.disabled = !ready; q('mSave').disabled = !ready; };
@@ -2612,8 +2624,9 @@ function regStyleCard() {
   const nm = v => v === 'classic' ? pt('Original design', 'আগের (মূল) ডিজাইন') : pt('MS Word style', 'এমএস ওয়ার্ড স্টাইল');
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Customer register design', 'কাস্টমার রেজিস্টার ডিজাইন')) + '</h2>'
     + '<p class="muted">' + esc(pt('Choose how the customer register looks in the main app: plain MS Word style, or the original design. No data is changed. Visitors see the new design on their next page load.', 'মূল অ্যাপে কাস্টমার রেজিস্টার কেমন দেখাবে বেছে নিন: সাধারণ এমএস ওয়ার্ড স্টাইল, অথবা আগের ডিজাইন। কোনো ডেটা বদলায় না। দর্শক পরের বার পেজ খুললেই নতুন ডিজাইন দেখবেন।')) + '</p>'
-    + '<div class="crow"><div class="ck">' + esc(pt('Now showing', 'এখন চালু')) + '</div><div class="cv"><span class="pill on" id="rsState">…</span></div></div>'
-    + '<div class="cbtns"><button class="btn btn-sm" id="rsWord" type="button" disabled></button><button class="btn btn-sm" id="rsClassic" type="button" disabled></button></div>'
+    + '<div class="banner"><div><div style="font-size:12px;opacity:.7;margin-bottom:3px">' + esc(pt('Now showing', 'এখন চালু')) + '</div><span class="pill on" id="rsState">…</span></div></div>'
+    + '<div class="optgrid"><div class="optc"><button class="btn btn-sm" id="rsWord" type="button" disabled></button><div class="muted" style="font-size:13px">' + esc(pt('Plain document look, like MS Word.', 'সাধারণ ডকুমেন্টের মতো, এমএস ওয়ার্ড স্টাইল।')) + '</div></div>'
+    + '<div class="optc"><button class="btn btn-sm" id="rsClassic" type="button" disabled></button><div class="muted" style="font-size:13px">' + esc(pt('The earlier, original look of the register.', 'রেজিস্টারের আগের (মূল) চেহারা।')) + '</div></div></div>'
     + '<div class="msg" id="rsMsg" role="status"></div></div>');
   const paint = () => {
     const p = $('#rsState'); if (!p) return; p.textContent = ready ? nm(cur) : '…';
@@ -2638,12 +2651,12 @@ function mainCtlCard() {
   const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Main app control', 'মূল অ্যাপ নিয়ন্ত্রণ')) + '</h2>'
     + '<p class="muted">' + esc(pt('Control the public home page of the main app from here. Untick a section to hide it, or turn maintenance on to hide all of them and show a message. Staff pages and actions keep working, and no data is deleted. Open devices update within a second or two.', 'এখান থেকে মূল অ্যাপের পাবলিক হোম পেজ নিয়ন্ত্রণ করুন। কোনো অংশ লুকাতে টিক তুলে দিন, অথবা রক্ষণাবেক্ষণ চালু করে সব অংশ লুকিয়ে বার্তা দেখান। স্টাফের পেজ ও কাজ চালু থাকে, কোনো ডেটা মোছে না। খোলা ডিভাইসে এক-দুই সেকেন্ডে বদলে যায়।')) + '</p>'
-    + '<div class="crow"><div class="ck">' + esc(pt('State', 'অবস্থা')) + '</div><div class="cv"><span class="pill" id="mcState">…</span></div></div>'
-    + '<h3 class="chd">' + esc(pt('Show these sections', 'যে অংশগুলো দেখাবে')) + '</h3>' + SEC.map(x => '<label class="crow sw"><input type="checkbox" role="switch" id="mcS_' + x[0] + '" disabled><span>' + esc(x[1]) + '</span></label>').join('')
-    + '<h3 class="chd">' + esc(pt('Maintenance message', 'রক্ষণাবেক্ষণ বার্তা')) + '</h3>'
+    + '<div class="banner"><div><div style="font-size:12px;opacity:.7;margin-bottom:3px">' + esc(pt('State', 'অবস্থা')) + '</div><span class="pill" id="mcState">…</span></div><button class="btn btn-sm" id="mcSwitch" type="button" disabled>…</button></div>'
+    + '<h3 class="chd">' + esc(pt('Show these sections', 'যে অংশগুলো দেখাবে')) + '</h3><div class="sgrid">' + SEC.map(x => '<label class="stile"><input type="checkbox" role="switch" id="mcS_' + x[0] + '" disabled><span>' + esc(x[1]) + '</span></label>').join('') + '</div>'
+    + '<h3 class="chd">' + esc(pt('Maintenance message', 'রক্ষণাবেক্ষণ বার্তা')) + '</h3><div class="two">'
     + '<div class="fg"><label for="mcEn">' + esc(pt('English', 'ইংরেজি')) + '</label>' + fld('mcEn', pt('e.g. We are updating the app. Back soon.', 'যেমন: আমরা অ্যাপ আপডেট করছি। শীঘ্রই ফিরব।')) + '</div>'
-    + '<div class="fg"><label for="mcBn">' + esc(pt('Bangla', 'বাংলা')) + '</label>' + fld('mcBn', pt('e.g. আমরা অ্যাপ আপডেট করছি।', 'যেমন: আমরা অ্যাপ আপডেট করছি।')) + '</div>'
-    + '<div class="cbtns"><button class="btn btn-sm" id="mcSwitch" type="button" disabled>…</button><button class="btn btn-sm btn-primary" id="mcSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button></div>'
+    + '<div class="fg"><label for="mcBn">' + esc(pt('Bangla', 'বাংলা')) + '</label>' + fld('mcBn', pt('e.g. আমরা অ্যাপ আপডেট করছি।', 'যেমন: আমরা অ্যাপ আপডেট করছি।')) + '</div></div>'
+    + '<div class="cbtns"><button class="btn btn-sm btn-primary" id="mcSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button></div>'
     + '<div class="msg" id="mcMsg" role="status"></div></div>');
   const hideStr = () => SEC.filter(x => !$('#mcS_' + x[0]).checked).map(x => x[0]).join(' ');
   const paint = () => {
@@ -2681,17 +2694,23 @@ function invRulesCard() {
   let ready = false, busy = false;
   const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const chk = (id, txt) => '<label class="sw1"><input type="checkbox" role="switch" id="' + id + '" disabled><span>' + esc(txt) + '</span></label>';
-  const num = (id, ph) => '<input type="number" id="' + id + '" min="0" step="any" placeholder="' + esc(ph) + '" style="max-width:130px" disabled>';
+  const num = (id, ph) => '<input type="number" id="' + id + '" min="0" step="any" placeholder="' + esc(ph) + '" disabled>';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Invoice rules', 'ইনভয়েস নিয়ম')) + '</h2>'
     + '<p class="muted">' + esc(pt('Set how invoices work in the main app: discounts, limits, rounding and the savings line. Saved on the server and applied to every open device within a second or two. Existing invoices are not changed.', 'মূল অ্যাপে ইনভয়েস কেমন চলবে ঠিক করুন: ছাড়, সীমা, রাউন্ডিং ও সাশ্রয় লাইন। সার্ভারে সংরক্ষিত হয় এবং খোলা সব ডিভাইসে এক-দুই সেকেন্ডে কার্যকর হয়। আগের ইনভয়েস বদলায় না।')) + '</p>'
     + ''
-    + row(pt('Item discount', 'আইটেম ছাড়'), chk('irItem', pt('Allow a discount on each item', 'প্রতিটি আইটেমে ছাড় দেওয়া যাবে')))
-    + row(pt('Special discount', 'বিশেষ ছাড়'), chk('irSp', pt('Allow a special discount on the whole invoice', 'পুরো ইনভয়েসে বিশেষ ছাড় দেওয়া যাবে')))
-    + row(pt('Default for new invoice', 'নতুন ইনভয়েসে ডিফল্ট'), '<select id="irType" disabled style="max-width:130px"><option value="fixed">' + esc(pt('Amount', 'টাকা')) + '</option><option value="percent">%</option></select> ' + num('irDef', '0'))
-    + row(pt('Highest allowed (%)', 'সর্বোচ্চ অনুমোদিত (%)'), num('irMaxPct', pt('0 = no limit', '0 = সীমা নেই')))
-    + row(pt('Highest allowed (amount)', 'সর্বোচ্চ অনুমোদিত (টাকা)'), num('irMaxAmt', pt('0 = no limit', '0 = সীমা নেই')))
-    + row(pt('Rounding', 'রাউন্ডিং'), chk('irRnd', pt('Round the net payable to a whole taka', 'নেট প্রদেয় পূর্ণ টাকায় রাউন্ড করুন')) + '<div style="margin-top:6px">' + esc(pt('Round up when the fraction is at least', 'ভগ্নাংশ কমপক্ষে এত হলে উপরে উঠবে')) + ' ' + num('irAt', '0.5') + '</div>')
-    + row(pt('Total savings', 'মোট সাশ্রয়'), chk('irSav', pt('Show the Total Savings line above the invoice footer', 'ইনভয়েস ফুটারের উপরে মোট সাশ্রয় লাইন দেখান')))
+    + '<h3 class="fsec">' + esc(pt('Discounts', 'ছাড়')) + '</h3>'
+    + '<div class="crow">' + chk('irItem', pt('Allow a discount on each item', 'প্রতিটি আইটেমে ছাড় দেওয়া যাবে')) + '</div>'
+    + '<div class="crow">' + chk('irSp', pt('Allow a special discount on the whole invoice', 'পুরো ইনভয়েসে বিশেষ ছাড় দেওয়া যাবে')) + '</div>'
+    + '<div class="fgrid" style="margin-top:10px"><div class="fg"><label for="irType">' + esc(pt('Default type for new invoice', 'নতুন ইনভয়েসে ডিফল্ট ধরন')) + '</label><select id="irType" disabled><option value="fixed">' + esc(pt('Amount', 'টাকা')) + '</option><option value="percent">%</option></select></div>'
+    + '<div class="fg"><label for="irDef">' + esc(pt('Default value', 'ডিফল্ট মান')) + '</label>' + num('irDef', '0') + '</div></div>'
+    + '<h3 class="fsec">' + esc(pt('Limits', 'সীমা')) + '</h3><div class="fgrid">'
+    + '<div class="fg"><label for="irMaxPct">' + esc(pt('Highest allowed (%)', 'সর্বোচ্চ অনুমোদিত (%)')) + '</label>' + num('irMaxPct', pt('0 = no limit', '0 = সীমা নেই')) + '</div>'
+    + '<div class="fg"><label for="irMaxAmt">' + esc(pt('Highest allowed (amount)', 'সর্বোচ্চ অনুমোদিত (টাকা)')) + '</label>' + num('irMaxAmt', pt('0 = no limit', '0 = সীমা নেই')) + '</div></div>'
+    + '<h3 class="fsec">' + esc(pt('Rounding', 'রাউন্ডিং')) + '</h3>'
+    + '<div class="crow">' + chk('irRnd', pt('Round the net payable to a whole taka', 'নেট প্রদেয় পূর্ণ টাকায় রাউন্ড করুন')) + '</div>'
+    + '<div class="fgrid" style="margin-top:10px"><div class="fg"><label for="irAt">' + esc(pt('Round up when the fraction is at least', 'ভগ্নাংশ কমপক্ষে এত হলে উপরে উঠবে')) + '</label>' + num('irAt', '0.5') + '</div></div>'
+    + '<h3 class="fsec">' + esc(pt('Display', 'দেখানো')) + '</h3>'
+    + '<div class="crow">' + chk('irSav', pt('Show the Total Savings line above the invoice footer', 'ইনভয়েস ফুটারের উপরে মোট সাশ্রয় লাইন দেখান')) + '</div>'
     + '<div class="cbtns"><button class="btn btn-sm btn-primary" id="irSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button></div>'
     + '<div class="msg" id="irMsg" role="status"></div></div>');
   const ids = ['irItem', 'irSp', 'irType', 'irDef', 'irMaxPct', 'irMaxAmt', 'irRnd', 'irAt', 'irSav', 'irSave'];
@@ -2722,11 +2741,11 @@ function invRulesCard() {
 async function tabDue() {
   const dr = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('dueH')) + '</h2><p class="muted">' + esc(t('dueNote')) + '</p>'
-    + dr(t('dueState'), '<span class="pill" id="dState">…</span>')
-    + dr(t('dueCount'), '<span class="big" id="dCount">…</span>')
-    + dr(t('dueAt'), '<span id="dAt">…</span>')
-    + dr(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="dRef">' + esc(t('dueRefresh')) + '</button><button class="btn btn-sm" id="dSwitch" disabled>…</button>')
-    + dr(pt('Result', 'ফলাফল'), '<div class="msg" id="dMsg" role="status"></div>')
+    + '<div class="tiles"><div class="tile"><div class="tl">' + esc(t('dueState')) + '</div><div class="tv"><span class="pill" id="dState">…</span></div></div>'
+    + '<div class="tile"><div class="tl">' + esc(t('dueCount')) + '</div><div class="tv"><span class="big" id="dCount">…</span></div></div>'
+    + '<div class="tile"><div class="tl">' + esc(t('dueAt')) + '</div><div class="tv" style="font-size:14px"><span id="dAt">…</span></div></div></div>'
+    + '<div class="cbtns" style="margin-top:0"><button class="btn btn-sm" id="dRef">' + esc(t('dueRefresh')) + '</button><button class="btn btn-sm" id="dSwitch" disabled>…</button></div>'
+    + '<div class="msg" id="dMsg" role="status"></div>'
     + dr(t('dueRules'), '<button class="btn btn-sm" id="dShowRules" type="button" aria-expanded="false" aria-controls="dRulesRow">' + ico('eye') + '<span id="dShowTxt">' + esc(pt('Show rules', 'রুলস দেখান')) + '</span></button>')
     + '<div class="fg" id="dRulesRow" hidden style="margin-top:10px"><label for="dRules">' + esc(t('dueRules')) + '</label><textarea class="rules" id="dRules" readonly></textarea><div style="margin-top:6px"><button class="btn btn-sm" id="dCopy" type="button">' + esc(t('dueCopy')) + '</button></div></div></div>';
   $('#dRules').value = RULES_TEXT;
