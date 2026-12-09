@@ -155,7 +155,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(max-width:1100px){.bz-t{grid-template-columns:minmax(0,1fr)}}.mdl-b{padding:16px 18px;overflow:auto}
 .mdl-b{flex:1;min-height:0;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
 .wd{border-collapse:collapse;width:100%;font:14px Calibri,Arial,sans-serif;color:var(--text);background:transparent}.wd th,.wd td{border:1px solid var(--text);padding:4px 8px;text-align:right}.wd th{text-align:center;font-weight:700}.wd th:first-child,.wd td:first-child{text-align:left}.wd tfoot td{font-weight:700}
-.wd.ctl{margin:10px 0 4px}.wd.ctl th,.wd.ctl td{text-align:left;vertical-align:middle;padding:6px 10px}.wd.ctl td.k{width:32%;font-weight:700}.wd.ctl input:not([type]),.wd.ctl textarea{width:100%;box-sizing:border-box;font:14px Calibri,Arial,sans-serif;padding:4px 6px;border:1px solid var(--text);border-radius:0;background:var(--input-bg);color:var(--text)}.wd.ctl textarea.rules{min-height:200px}.wd.ctl .msg{margin:0;min-height:0}.elbl{display:block;font-weight:700;margin-bottom:4px}.wd.ctl td.ed{padding:6px 10px}.wd.ctl td.ed input:not([type]),.wd.ctl td.ed textarea{border:0;border-radius:0;padding:2px 0;background:transparent;outline:0}.wd.ctl td.ed:focus-within{outline:2px solid var(--text);outline-offset:-2px}.wd.ctl .pill{border:0;padding:0;font-size:14px}.wd.ctl tr[hidden]{display:none}.ctlwrap{overflow-x:auto}.ctlwrap .btn{margin:2px 6px 2px 0}
+textarea.rules{min-height:200px}
 .bz-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.bz-in label{display:block;font-size:12.5px;color:var(--muted)}.bz-in input{width:100%}.mdl-b .row .t small{display:block}
 /* hamburger + sidebar (standard) */
 .top .left{display:flex;align-items:center;gap:12px;min-width:0}
@@ -1813,7 +1813,7 @@ async function tabAccess() {
 /* ---------- Download Log: who downloaded PDF / backup from the Add Customer site (collection download_logs, written by that site) ---------- */
 ICON.dllog = ICON.doc; T.en.tDlLog = 'Download Log'; T.bn.tDlLog = 'ডাউনলোড লগ';
 async function tabDlLog() {
-  const body = $('#tabBody'), tok = {};
+  const body = $('#tabBody');
   const L = (en, bn) => esc(pt(en, bn));
   body.innerHTML = '<div class="card"><h2>' + L('Download Log', 'ডাউনলোড লগ') + '</h2><p class="muted">' + L('Loading...', 'লোড হচ্ছে...') + '</p></div>';
   let docs = [], failed = '';
@@ -1956,7 +1956,7 @@ async function tabCustomers() {
 
   /* ---- edit a customer: all fields, including total due and paid amount ---- */
   const editCust = c => {
-    const m = openModal(pt('Edit customer', 'কাস্টমার এডিট') + ' – ' + (c.name || ''),
+    openModal(pt('Edit customer', 'কাস্টমার এডিট') + ' – ' + (c.name || ''),
       '<div class="fg"><label for="ecN">' + esc(pt('Name', 'নাম')) + ' *</label><input id="ecN" maxlength="80" autocomplete="off" value="' + esc(c.name || '') + '"></div>'
       + '<div class="fg"><label for="ecP">' + esc(pt('Phone', 'ফোন')) + '</label><input id="ecP" type="tel" inputmode="tel" maxlength="16" autocomplete="off" value="' + esc(c.phone || '') + '"></div>'
       + '<div class="fg"><label for="ecA">' + esc(pt('Address', 'ঠিকানা')) + '</label><input id="ecA" list="acAl" maxlength="80" autocomplete="off" value="' + esc(c.address || '') + '"></div>'
@@ -1992,7 +1992,7 @@ async function tabCustomers() {
 
   /* ---- add a due amount, or receive a payment, for an existing customer ---- */
   const moneyCust = c => {
-    const m = openModal(pt('Add due / Receive payment', 'বাকি যোগ / পেমেন্ট গ্রহণ') + ' – ' + (c.name || ''),
+    openModal(pt('Add due / Receive payment', 'বাকি যোগ / পেমেন্ট গ্রহণ') + ' – ' + (c.name || ''),
       '<p id="pmNow" style="margin-top:0"></p>'
       + '<div class="fg"><label><input type="radio" name="pmT" value="pay" checked> ' + esc(pt('Receive payment', 'পেমেন্ট গ্রহণ')) + '</label> &nbsp; '
       + '<label><input type="radio" name="pmT" value="due"> ' + esc(pt('Add due', 'বাকি যোগ')) + '</label></div>'
@@ -2112,7 +2112,6 @@ function reportHtml(d) {
     });
   } else body = rows.map(tr).join('');
   if (d.gt !== false) body += sub('gt', rl('cTot'), sd, sp, sb);
-  const sm = (l, v, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><small>' + esc(l) + '</small><b>' + esc(v) + '</b></div>';
   const th = (l, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + esc(rl(l)) + '</th>';
   return '<div class="rp"><div class="lh"><img class="lgi" src="' + esc(REPORT_ICON) + '" alt="' + esc(SHOP_NAME) + '" onerror="this.style.display=\'none\';this.parentNode.className+=\' nologo\'"><div class="lg">RGCE</div><div class="lt"><h1 class="nm">' + esc(SHOP_NAME) + '</h1><p class="tg">' + esc(SHOP_TAG) + '</p><p>' + esc(SHOP_ADDR) + ' \u2022 ' + esc(SHOP_PHONE) + '</p></div>'
     + '<div class="rn"><b>REPORT</b><span>' + esc(rl('cNo')) + ': ' + esc(d.no) + '</span><span>' + esc(rl('cDate')) + ': ' + esc(d.gen) + '</span></div></div>'
@@ -2334,7 +2333,6 @@ Object.assign(RL.bn, { mntH: 'due-checker রক্ষণাবেক্ষণ �
 function mntCard(docId, sx, head, note) {
   docId = docId || 'due-checker'; sx = sx || '';
   const I = n => n + sx, q = n => $('#' + n + sx);
-  const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(head || rl('mntH')) + '</h2><p class="muted">' + esc(note || rl('mntNote')) + '</p>'
     + '<div class="banner"><div><div style="font-size:12px;opacity:.7;margin-bottom:3px">' + esc(rl('mntState')) + '</div><span class="pill" id="' + I('mState') + '">…</span></div><button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button></div>'
@@ -2647,7 +2645,6 @@ function mainCtlCard() {
   const ref = () => doc(db, 'site_public', 'main-app');
   const SEC = [['due', pt('Due check box', 'ডিউ চেক বক্স')], ['pay', pt('Payment portal', 'পেমেন্ট পোর্টাল')], ['shop', pt('Online shop card and top button', 'অনলাইন শপ কার্ড ও উপরের বাটন')], ['chat', pt('Live chat card', 'লাইভ চ্যাট কার্ড')], ['poll', pt('Customer poll card', 'কাস্টমার পোল কার্ড')]];
   let on = false, ready = false, busy = false;
-  const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Main app control', 'মূল অ্যাপ নিয়ন্ত্রণ')) + '</h2>'
     + '<p class="muted">' + esc(pt('Control the public home page of the main app from here. Untick a section to hide it, or turn maintenance on to hide all of them and show a message. Staff pages and actions keep working, and no data is deleted. Open devices update within a second or two.', 'এখান থেকে মূল অ্যাপের পাবলিক হোম পেজ নিয়ন্ত্রণ করুন। কোনো অংশ লুকাতে টিক তুলে দিন, অথবা রক্ষণাবেক্ষণ চালু করে সব অংশ লুকিয়ে বার্তা দেখান। স্টাফের পেজ ও কাজ চালু থাকে, কোনো ডেটা মোছে না। খোলা ডিভাইসে এক-দুই সেকেন্ডে বদলে যায়।')) + '</p>'
@@ -2692,7 +2689,6 @@ function mainCtlCard() {
 function invRulesCard() {
   const ref = () => doc(db, 'site_public', 'invoice-rules');
   let ready = false, busy = false;
-  const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const chk = (id, txt) => '<label class="sw1"><input type="checkbox" role="switch" id="' + id + '" disabled><span>' + esc(txt) + '</span></label>';
   const num = (id, ph) => '<input type="number" id="' + id + '" min="0" step="any" placeholder="' + esc(ph) + '" disabled>';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Invoice rules', 'ইনভয়েস নিয়ম')) + '</h2>'
@@ -2786,7 +2782,7 @@ async function tabDue() {
 }
 
 /* ============ CHATS: customer inbox, 72-hour retention review, manual purge ============ */
-const { collection, query, orderBy, where, limit, onSnapshot, deleteDoc, getDocs, increment, Timestamp, deleteField } = SDK;
+const { collection, query, orderBy, where, limit, onSnapshot, deleteDoc, getDocs, updateDoc, increment, Timestamp, deleteField } = SDK;
 const CT = {
   en: { h: 'Customer chats', search: 'Search name, number or message', none: 'No chats yet. They appear here live when a customer writes from the due-check page.', noMatch: 'No chat matches.',
         pick: 'Select a chat from the list.', back: 'Back', send: 'Send', ph: 'Write a reply...', created: 'Started', delAt: 'Scheduled deletion', ext: 'Extended', times: 'time(s)',
