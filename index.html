@@ -115,6 +115,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill{display:inline-block;padding:2px 12px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid var(--border)}
 .pill.on{color:var(--success);border-color:var(--success)}
 .pill.off{color:var(--danger);border-color:var(--danger)}
+.crow{padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25)}
+.crow.sw,.sw1{display:flex;align-items:center;gap:10px;cursor:pointer}
+.crow input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--primary);flex:none}
+.ck{font-size:13px;font-weight:600;margin:0 0 4px}
+.cv{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chd{margin:16px 0 4px;font-size:15px}
+.dlc{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.dlc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 
@@ -1817,25 +1827,24 @@ async function tabDlLog() {
   body.innerHTML = '<div class="card"><h2>' + L('Download Log', 'ডাউনলোড লগ') + '</h2>'
     + '<p class="muted" style="margin-top:0">' + L('Every PDF / backup download from the Add Customer site. Latest 1000 are shown. Each phone gets its own device ID, so you can tell who downloaded.', 'অ্যাড-কাস্টমার সাইট থেকে প্রতিটা PDF / ব্যাকআপ ডাউনলোড। সর্বশেষ ১০০০টি দেখানো হয়। প্রতিটা ফোনের আলাদা ডিভাইস আইডি থাকে, তাই কে ডাউনলোড করল বোঝা যায়।') + '</p>'
     + '<p id="dlSum" style="font-weight:700;margin:8px 0"></p>'
-    + '<div class="tbl-wrap" style="margin-bottom:12px"><table class="dt"><thead><tr><th>' + L('Device ID', 'ডিভাইস আইডি') + '</th><th>' + L('Device (last seen)', 'ডিভাইস (সর্বশেষ)') + '</th><th>' + L('Login', 'লগইন') + '</th><th>PDF</th><th>' + L('Backup', 'ব্যাকআপ') + '</th><th>' + L('Total', 'মোট') + '</th><th>' + L('Last download', 'সর্বশেষ ডাউনলোড') + '</th></tr></thead><tbody>'
-    + (devList.map(o => '<tr><td><button type="button" class="lnk" data-dv="' + esc(o.id) + '">' + esc(o.id) + '</button></td><td>' + esc(o.name) + '</td><td>' + esc(o.email) + '</td><td>' + o.pdf + '</td><td>' + o.bak + '</td><td><b>' + o.n + '</b></td><td>' + esc(fmt(o.last)) + '</td></tr>').join('') || '<tr><td colspan="7" class="muted">' + L('No downloads yet.', 'এখনো কোনো ডাউনলোড নেই।') + '</td></tr>')
-    + '</tbody></table></div>'
+    + '<h3 class="chd">' + L('Devices', 'ডিভাইস') + '</h3>' + (devList.map(o => '<div class="dlc"><div class="top"><b>' + esc(o.id) + '</b><button type="button" class="lnk" data-dv="' + esc(o.id) + '">' + esc(pt('Show only this', 'শুধু এটা দেখুন')) + '</button></div><div>' + esc(o.name) + '</div><div class="muted" style="font-size:13px">' + esc(o.email) + ' · PDF ' + o.pdf + ' · ' + esc(pt('Backup', 'ব্যাকআপ')) + ' ' + o.bak + ' · ' + esc(pt('Total', 'মোট')) + ' <b>' + o.n + '</b> · ' + esc(fmt(o.last)) + '</div></div>').join('') || '<p class="muted">' + L('No downloads yet.', 'এখনো কোনো ডাউনলোড নেই।') + '</p>')
     + '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px">'
     + '<div class="fg" style="margin:0"><label for="dlK">' + L('Type', 'ধরন') + '</label><select id="dlK"><option value="">' + L('All', 'সব') + '</option><option value="pdf">' + L('PDF report', 'PDF রিপোর্ট') + '</option><option value="pdf-print">' + L('PDF (print window)', 'PDF (প্রিন্ট উইন্ডো)') + '</option><option value="backup">' + L('Backup JSON', 'ব্যাকআপ JSON') + '</option></select></div>'
     + '<div class="fg" style="margin:0"><label for="dlD">' + L('Device', 'ডিভাইস') + '</label><select id="dlD"><option value="">' + L('All', 'সব') + '</option>' + devList.map(o => '<option value="' + esc(o.id) + '">' + esc(o.id + ' · ' + o.name) + '</option>').join('') + '</select></div></div>'
-    + '<div class="tbl-wrap" id="dlTbl"></div>'
+    + '<h3 class="chd">' + L('Downloads', 'ডাউনলোড') + '</h3><div id="dlTbl"></div>'
     + '<div class="msg" id="dlMsg" role="status"></div>'
     + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" id="dlRef">' + L('Refresh', 'রিফ্রেশ') + '</button>' + (docs.length ? '<button class="btn btn-sm btn-danger" id="dlAll">' + L('Delete all logs', 'সব লগ মুছুন') + '</button>' : '') + '</div></div>';
   const paint = () => {
     const k = $('#dlK').value, dv = $('#dlD').value;
     const rows = docs.filter(x => (!k || x.kind === k) && (!dv || x.devId === dv));
     $('#dlSum').textContent = pt('Showing ' + rows.length + ' of ' + docs.length + ' downloads', docs.length + 'টির মধ্যে ' + rows.length + 'টি দেখানো হচ্ছে');
-    $('#dlTbl').innerHTML = rows.length ? '<table class="dt"><thead><tr><th>#</th><th>' + L('Time', 'সময়') + '</th><th>' + L('Type', 'ধরন') + '</th><th>' + L('Device', 'ডিভাইস') + '</th><th>' + L('Online copy', 'অনলাইন কপি') + '</th><th>' + L('Rows', 'সারি') + '</th><th>' + L('File', 'ফাইল') + '</th></tr></thead><tbody>'
-      + rows.map((x, i) => { const w = when(x), v = x.dev || {};
-        const det = [v.screen ? pt('Screen ', 'স্ক্রিন ') + v.screen : '', v.lang, v.tz, v.pwa ? pt('installed app', 'ইনস্টল করা অ্যাপ') : pt('browser', 'ব্রাউজার')].filter(Boolean).join(' · ');
-        const off = x.at && x.clientAt && w && Math.abs(new Date(x.clientAt) - w) > 120000 ? '<br><small class="muted">' + esc(pt('Phone time: ', 'ফোনের সময়: ') + fmt(new Date(x.clientAt))) + '</small>' : '';
-        return '<tr><td>' + (i + 1) + '</td><td>' + esc(fmt(w)) + off + '</td><td>' + esc(KIND[x.kind] || x.kind || '-') + '</td><td><b>' + esc(x.devId || '?') + '</b><br>' + esc(devName(x)) + '<br><small class="muted">' + esc(det) + '</small></td><td>'
-          + (x.url && /^https:\/\//.test(x.url) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(pt('Open', 'খুলুন')) + '</a><br>' : '') + '<small>' + esc(ONL[x.online] != null ? ONL[x.online] : x.online) + '</small></td><td>' + esc(x.rows || '') + '</td><td>' + esc(x.file || '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted" style="padding:10px;margin:0">' + L('Nothing matches.', 'কিছু মেলেনি।') + '</p>';
+    $('#dlTbl').innerHTML = rows.length ? rows.map((x, i) => { const w = when(x), v = x.dev || {};
+      const det = [v.screen ? pt('Screen ', 'স্ক্রিন ') + v.screen : '', v.lang, v.tz, v.pwa ? pt('installed app', 'ইনস্টল করা অ্যাপ') : pt('browser', 'ব্রাউজার')].filter(Boolean).join(' · ');
+      const off = x.at && x.clientAt && w && Math.abs(new Date(x.clientAt) - w) > 120000 ? ' · ' + pt('Phone time: ', 'ফোনের সময়: ') + fmt(new Date(x.clientAt)) : '';
+      return '<div class="dlc"><div class="top"><b>' + esc(fmt(w)) + '</b><span class="pill on">' + esc(KIND[x.kind] || x.kind || '-') + '</span></div>'
+        + '<div style="margin-top:4px"><b>' + esc(x.devId || '?') + '</b> · ' + esc(devName(x)) + '</div>'
+        + '<div class="muted" style="font-size:13px">' + esc(det + off) + '</div>'
+        + '<div style="margin-top:4px;font-size:13px">' + esc(pt('Online copy: ', 'অনলাইন কপি: ')) + esc(ONL[x.online] != null ? ONL[x.online] : x.online) + (x.url && /^https:\/\//.test(x.url) ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(pt('Open', 'খুলুন')) + '</a>' : '') + (x.rows ? ' · ' + esc(pt('Rows ', 'সারি ')) + esc(x.rows) : '') + (x.file ? ' · ' + esc(x.file) : '') + '</div></div>'; }).join('') : '<p class="muted" style="margin:0">' + L('Nothing matches.', 'কিছু মেলেনি।') + '</p>';
   };
   $('#dlK').addEventListener('change', paint); $('#dlD').addEventListener('change', paint);
   body.querySelectorAll('[data-dv]').forEach(b => b.addEventListener('click', () => { $('#dlD').value = b.dataset.dv; paint(); $('#dlTbl').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
@@ -2313,16 +2322,14 @@ Object.assign(RL.bn, { mntH: 'due-checker রক্ষণাবেক্ষণ �
 function mntCard(docId, sx, head, note) {
   docId = docId || 'due-checker'; sx = sx || '';
   const I = n => n + sx, q = n => $('#' + n + sx);
-  const row = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
+  const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(head || rl('mntH')) + '</h2><p class="muted">' + esc(note || rl('mntNote')) + '</p>'
-    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
-    + row(rl('mntState'), '<span class="pill" id="' + I('mState') + '">…</span>')
-    + '<tr><td colspan="2" class="ed"><label for="' + I('mEn') + '" class="elbl">' + esc(rl('mntEn')) + '</label>' + fld(I('mEn'), rl('mntPhEn')) + '</td></tr>'
-    + '<tr><td colspan="2" class="ed"><label for="' + I('mBn') + '" class="elbl">' + esc(rl('mntBn')) + '</label>' + fld(I('mBn'), rl('mntPhBn')) + '</td></tr>'
-    + row(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button><button class="btn btn-sm" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button>')
-    + row(pt('Result', 'ফলাফল'), '<div class="msg" id="' + I('mMsg') + '" role="status"></div>')
-    + '</tbody></table></div></div>');
+    + '<div class="crow"><div class="ck">' + esc(rl('mntState')) + '</div><div class="cv"><span class="pill" id="' + I('mState') + '">…</span></div></div>'
+    + '<div class="fg"><label for="' + I('mEn') + '">' + esc(rl('mntEn')) + '</label>' + fld(I('mEn'), rl('mntPhEn')) + '</div>'
+    + '<div class="fg"><label for="' + I('mBn') + '">' + esc(rl('mntBn')) + '</label>' + fld(I('mBn'), rl('mntPhBn')) + '</div>'
+    + '<div class="cbtns"><button class="btn btn-sm" id="' + I('mSwitch') + '" disabled>…</button><button class="btn btn-sm" id="' + I('mSave') + '" disabled>' + esc(rl('mntSave')) + '</button></div>'
+    + '<div class="msg" id="' + I('mMsg') + '" role="status"></div></div>');
   const ref = () => doc(db, 'site_public', docId); let on = false, ready = false;
   const paint = () => { const p = q('mState'); if (!p) return; p.textContent = rl(on ? 'mntOn' : 'mntOff'); p.className = 'pill ' + (on ? 'off' : 'on'); const b = q('mSwitch'); b.textContent = rl(on ? 'mntTurnOff' : 'mntTurnOn'); b.className = 'btn btn-sm' + (on ? '' : ' btn-danger'); b.disabled = !ready; q('mSave').disabled = !ready; };
   const write = async next => {
@@ -2605,11 +2612,9 @@ function regStyleCard() {
   const nm = v => v === 'classic' ? pt('Original design', 'আগের (মূল) ডিজাইন') : pt('MS Word style', 'এমএস ওয়ার্ড স্টাইল');
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Customer register design', 'কাস্টমার রেজিস্টার ডিজাইন')) + '</h2>'
     + '<p class="muted">' + esc(pt('Choose how the customer register looks in the main app: plain MS Word style, or the original design. No data is changed. Visitors see the new design on their next page load.', 'মূল অ্যাপে কাস্টমার রেজিস্টার কেমন দেখাবে বেছে নিন: সাধারণ এমএস ওয়ার্ড স্টাইল, অথবা আগের ডিজাইন। কোনো ডেটা বদলায় না। দর্শক পরের বার পেজ খুললেই নতুন ডিজাইন দেখবেন।')) + '</p>'
-    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
-    + '<tr><td class="k">' + esc(pt('Now showing', 'এখন চালু')) + '</td><td><span class="pill on" id="rsState">…</span></td></tr>'
-    + '<tr><td class="k">' + esc(pt('Action', 'কাজ')) + '</td><td><button class="btn btn-sm" id="rsWord" type="button" disabled></button><button class="btn btn-sm" id="rsClassic" type="button" disabled></button></td></tr>'
-    + '<tr><td class="k">' + esc(pt('Result', 'ফলাফল')) + '</td><td><div class="msg" id="rsMsg" role="status"></div></td></tr>'
-    + '</tbody></table></div></div>');
+    + '<div class="crow"><div class="ck">' + esc(pt('Now showing', 'এখন চালু')) + '</div><div class="cv"><span class="pill on" id="rsState">…</span></div></div>'
+    + '<div class="cbtns"><button class="btn btn-sm" id="rsWord" type="button" disabled></button><button class="btn btn-sm" id="rsClassic" type="button" disabled></button></div>'
+    + '<div class="msg" id="rsMsg" role="status"></div></div>');
   const paint = () => {
     const p = $('#rsState'); if (!p) return; p.textContent = ready ? nm(cur) : '…';
     [['rsWord', 'word'], ['rsClassic', 'classic']].forEach(x => { const b = $('#' + x[0]); b.textContent = (cur === x[1] ? '\u2713 ' : '') + pt('Use ', 'চালু করুন: ') + nm(x[1]); b.className = 'btn btn-sm' + (cur === x[1] ? ' btn-primary' : ''); b.disabled = !ready || busy; });
@@ -2629,18 +2634,17 @@ function mainCtlCard() {
   const ref = () => doc(db, 'site_public', 'main-app');
   const SEC = [['due', pt('Due check box', 'ডিউ চেক বক্স')], ['pay', pt('Payment portal', 'পেমেন্ট পোর্টাল')], ['shop', pt('Online shop card and top button', 'অনলাইন শপ কার্ড ও উপরের বাটন')], ['chat', pt('Live chat card', 'লাইভ চ্যাট কার্ড')], ['poll', pt('Customer poll card', 'কাস্টমার পোল কার্ড')]];
   let on = false, ready = false, busy = false;
-  const row = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
+  const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   const fld = (id, ph) => '<input id="' + id + '" maxlength="140" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Main app control', 'মূল অ্যাপ নিয়ন্ত্রণ')) + '</h2>'
     + '<p class="muted">' + esc(pt('Control the public home page of the main app from here. Untick a section to hide it, or turn maintenance on to hide all of them and show a message. Staff pages and actions keep working, and no data is deleted. Open devices update within a second or two.', 'এখান থেকে মূল অ্যাপের পাবলিক হোম পেজ নিয়ন্ত্রণ করুন। কোনো অংশ লুকাতে টিক তুলে দিন, অথবা রক্ষণাবেক্ষণ চালু করে সব অংশ লুকিয়ে বার্তা দেখান। স্টাফের পেজ ও কাজ চালু থাকে, কোনো ডেটা মোছে না। খোলা ডিভাইসে এক-দুই সেকেন্ডে বদলে যায়।')) + '</p>'
-    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
-    + row(pt('State', 'অবস্থা'), '<span class="pill" id="mcState">…</span>')
-    + '<tr><td class="k">' + esc(pt('Show these sections', 'যে অংশগুলো দেখাবে')) + '</td><td>' + SEC.map(x => '<label style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="mcS_' + x[0] + '" style="width:auto;margin:0" disabled>' + esc(x[1]) + '</label>').join('') + '</td></tr>'
-    + '<tr><td colspan="2" class="ed"><label for="mcEn" class="elbl">' + esc(pt('Maintenance message (English)', 'রক্ষণাবেক্ষণ বার্তা (ইংরেজি)')) + '</label>' + fld('mcEn', pt('e.g. We are updating the app. Back soon.', 'যেমন: আমরা অ্যাপ আপডেট করছি। শীঘ্রই ফিরব।')) + '</td></tr>'
-    + '<tr><td colspan="2" class="ed"><label for="mcBn" class="elbl">' + esc(pt('Maintenance message (Bangla)', 'রক্ষণাবেক্ষণ বার্তা (বাংলা)')) + '</label>' + fld('mcBn', pt('e.g. আমরা অ্যাপ আপডেট করছি।', 'যেমন: আমরা অ্যাপ আপডেট করছি।')) + '</td></tr>'
-    + row(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="mcSwitch" type="button" disabled>…</button><button class="btn btn-sm btn-primary" id="mcSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button>')
-    + row(pt('Result', 'ফলাফল'), '<div class="msg" id="mcMsg" role="status"></div>')
-    + '</tbody></table></div></div>');
+    + '<div class="crow"><div class="ck">' + esc(pt('State', 'অবস্থা')) + '</div><div class="cv"><span class="pill" id="mcState">…</span></div></div>'
+    + '<h3 class="chd">' + esc(pt('Show these sections', 'যে অংশগুলো দেখাবে')) + '</h3>' + SEC.map(x => '<label class="crow sw"><input type="checkbox" role="switch" id="mcS_' + x[0] + '" disabled><span>' + esc(x[1]) + '</span></label>').join('')
+    + '<h3 class="chd">' + esc(pt('Maintenance message', 'রক্ষণাবেক্ষণ বার্তা')) + '</h3>'
+    + '<div class="fg"><label for="mcEn">' + esc(pt('English', 'ইংরেজি')) + '</label>' + fld('mcEn', pt('e.g. We are updating the app. Back soon.', 'যেমন: আমরা অ্যাপ আপডেট করছি। শীঘ্রই ফিরব।')) + '</div>'
+    + '<div class="fg"><label for="mcBn">' + esc(pt('Bangla', 'বাংলা')) + '</label>' + fld('mcBn', pt('e.g. আমরা অ্যাপ আপডেট করছি।', 'যেমন: আমরা অ্যাপ আপডেট করছি।')) + '</div>'
+    + '<div class="cbtns"><button class="btn btn-sm" id="mcSwitch" type="button" disabled>…</button><button class="btn btn-sm btn-primary" id="mcSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button></div>'
+    + '<div class="msg" id="mcMsg" role="status"></div></div>');
   const hideStr = () => SEC.filter(x => !$('#mcS_' + x[0]).checked).map(x => x[0]).join(' ');
   const paint = () => {
     const p = $('#mcState'); if (!p) return;
@@ -2675,12 +2679,12 @@ function mainCtlCard() {
 function invRulesCard() {
   const ref = () => doc(db, 'site_public', 'invoice-rules');
   let ready = false, busy = false;
-  const row = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
-  const chk = (id, txt) => '<label style="display:flex;align-items:center;gap:8px;margin:2px 0"><input type="checkbox" id="' + id + '" style="width:auto;margin:0" disabled>' + esc(txt) + '</label>';
+  const row = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
+  const chk = (id, txt) => '<label class="sw1"><input type="checkbox" role="switch" id="' + id + '" disabled><span>' + esc(txt) + '</span></label>';
   const num = (id, ph) => '<input type="number" id="' + id + '" min="0" step="any" placeholder="' + esc(ph) + '" style="max-width:130px" disabled>';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Invoice rules', 'ইনভয়েস নিয়ম')) + '</h2>'
     + '<p class="muted">' + esc(pt('Set how invoices work in the main app: discounts, limits, rounding and the savings line. Saved on the server and applied to every open device within a second or two. Existing invoices are not changed.', 'মূল অ্যাপে ইনভয়েস কেমন চলবে ঠিক করুন: ছাড়, সীমা, রাউন্ডিং ও সাশ্রয় লাইন। সার্ভারে সংরক্ষিত হয় এবং খোলা সব ডিভাইসে এক-দুই সেকেন্ডে কার্যকর হয়। আগের ইনভয়েস বদলায় না।')) + '</p>'
-    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
+    + ''
     + row(pt('Item discount', 'আইটেম ছাড়'), chk('irItem', pt('Allow a discount on each item', 'প্রতিটি আইটেমে ছাড় দেওয়া যাবে')))
     + row(pt('Special discount', 'বিশেষ ছাড়'), chk('irSp', pt('Allow a special discount on the whole invoice', 'পুরো ইনভয়েসে বিশেষ ছাড় দেওয়া যাবে')))
     + row(pt('Default for new invoice', 'নতুন ইনভয়েসে ডিফল্ট'), '<select id="irType" disabled style="max-width:130px"><option value="fixed">' + esc(pt('Amount', 'টাকা')) + '</option><option value="percent">%</option></select> ' + num('irDef', '0'))
@@ -2688,9 +2692,8 @@ function invRulesCard() {
     + row(pt('Highest allowed (amount)', 'সর্বোচ্চ অনুমোদিত (টাকা)'), num('irMaxAmt', pt('0 = no limit', '0 = সীমা নেই')))
     + row(pt('Rounding', 'রাউন্ডিং'), chk('irRnd', pt('Round the net payable to a whole taka', 'নেট প্রদেয় পূর্ণ টাকায় রাউন্ড করুন')) + '<div style="margin-top:6px">' + esc(pt('Round up when the fraction is at least', 'ভগ্নাংশ কমপক্ষে এত হলে উপরে উঠবে')) + ' ' + num('irAt', '0.5') + '</div>')
     + row(pt('Total savings', 'মোট সাশ্রয়'), chk('irSav', pt('Show the Total Savings line above the invoice footer', 'ইনভয়েস ফুটারের উপরে মোট সাশ্রয় লাইন দেখান')))
-    + row(pt('Action', 'কাজ'), '<button class="btn btn-sm btn-primary" id="irSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button>')
-    + row(pt('Result', 'ফলাফল'), '<div class="msg" id="irMsg" role="status"></div>')
-    + '</tbody></table></div></div>');
+    + '<div class="cbtns"><button class="btn btn-sm btn-primary" id="irSave" type="button" disabled>' + esc(pt('Save', 'সংরক্ষণ')) + '</button></div>'
+    + '<div class="msg" id="irMsg" role="status"></div></div>');
   const ids = ['irItem', 'irSp', 'irType', 'irDef', 'irMaxPct', 'irMaxAmt', 'irRnd', 'irAt', 'irSav', 'irSave'];
   const lock = v => ids.forEach(i => { $('#' + i).disabled = v; });
   const n = (id, d) => { const v = Number($('#' + id).value); return isFinite(v) && v >= 0 ? v : d; };
@@ -2717,17 +2720,15 @@ function invRulesCard() {
 }
 
 async function tabDue() {
-  const dr = (k, v) => '<tr><td class="k">' + esc(k) + '</td><td>' + v + '</td></tr>';
+  const dr = (k, v) => '<div class="crow"><div class="ck">' + esc(k) + '</div><div class="cv">' + v + '</div></div>';
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('dueH')) + '</h2><p class="muted">' + esc(t('dueNote')) + '</p>'
-    + '<div class="ctlwrap"><table class="wd ctl"><thead><tr><th>' + esc(pt('Setting', 'সেটিং')) + '</th><th>' + esc(pt('Value', 'মান')) + '</th></tr></thead><tbody>'
     + dr(t('dueState'), '<span class="pill" id="dState">…</span>')
     + dr(t('dueCount'), '<span class="big" id="dCount">…</span>')
     + dr(t('dueAt'), '<span id="dAt">…</span>')
     + dr(pt('Action', 'কাজ'), '<button class="btn btn-sm" id="dRef">' + esc(t('dueRefresh')) + '</button><button class="btn btn-sm" id="dSwitch" disabled>…</button>')
     + dr(pt('Result', 'ফলাফল'), '<div class="msg" id="dMsg" role="status"></div>')
     + dr(t('dueRules'), '<button class="btn btn-sm" id="dShowRules" type="button" aria-expanded="false" aria-controls="dRulesRow">' + ico('eye') + '<span id="dShowTxt">' + esc(pt('Show rules', 'রুলস দেখান')) + '</span></button>')
-    + '<tr id="dRulesRow" hidden><td colspan="2" class="ed"><label for="dRules" class="elbl">' + esc(t('dueRules')) + '</label><textarea class="rules" id="dRules" readonly></textarea><div style="margin-top:6px"><button class="btn btn-sm" id="dCopy" type="button">' + esc(t('dueCopy')) + '</button></div></td></tr>'
-    + '</tbody></table></div></div>';
+    + '<div class="fg" id="dRulesRow" hidden style="margin-top:10px"><label for="dRules">' + esc(t('dueRules')) + '</label><textarea class="rules" id="dRules" readonly></textarea><div style="margin-top:6px"><button class="btn btn-sm" id="dCopy" type="button">' + esc(t('dueCopy')) + '</button></div></div></div>';
   $('#dRules').value = RULES_TEXT;
   $('#dShowRules').addEventListener('click', () => { const r = $('#dRulesRow'), open = r.hidden; r.hidden = !open; $('#dShowRules').setAttribute('aria-expanded', String(open)); $('#dShowTxt').textContent = open ? pt('Hide rules', 'রুলস লুকান') : pt('Show rules', 'রুলস দেখান'); });
   mntCard();
