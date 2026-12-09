@@ -174,6 +174,18 @@ body:not(.side-open) .sb-user{margin:0 10px 10px;padding:6px;justify-content:cen
 .nav:hover{background:var(--bg)}
 .nav.on{background:rgba(31,78,121,.1);background:color-mix(in srgb,var(--primary) 13%,transparent);color:var(--primary);font-weight:600}
 .nav.on svg{color:var(--primary)}
+.nav-wrap{display:flex;align-items:center;gap:2px}
+.nav-wrap .nav{flex:1;min-width:0;width:auto}
+.chev{flex:none;width:34px;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.chev:hover{background:var(--bg)}
+.chev:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.chev svg{transition:transform .2s}
+.chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.chev svg{transition:none}}
+body:not(.side-open) .side .chev{display:none}
+body:not(.side-open) .side .sub-grp[hidden]{display:block}
+body.side-open .side nav .nav.sub{margin-left:20px;width:calc(100% - 20px);padding:7px 12px;font-size:13.5px;box-shadow:inset 1px 0 0 rgba(128,128,128,.35)}
+body.side-open .side nav .nav.sub.on{box-shadow:inset 3px 0 0 var(--primary)}
 .sb-sep{height:1px;background:var(--border);margin:10px 16px;margin-top:auto}
 .sb-foot{display:flex;flex-direction:column;gap:2px;padding:0 10px 14px}
 .nav.danger,.nav.danger svg{color:var(--danger)}
@@ -445,8 +457,8 @@ const fmtDate = d => { if (!d) return ''; const p = String(d).split('-'); if (p.
 let user = null, tab = 'overview', booted = false;
 /* One clean address per section: .../rgce-admin/customers, .../rgce-admin/public-due ... (no # and no ?).
    GitHub Pages has no rewrites, so a tiny 404.html hands deep links back to this page (see 404.html). */
-const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', lists: 'address-source', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing' };
-const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', lists: 'tLists', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose' };
+const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', lists: 'address-source', access: 'add-customer-access', mainctl: 'main-app-control', regdesign: 'register-design', invrules: 'invoice-rules', shopnote: 'shop-notice', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing' };
+const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', lists: 'tLists', access: 'tAccess', mainctl: 'tMainCtl', regdesign: 'tRegDesign', invrules: 'tInvRules', shopnote: 'tShopNote', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose' };
 const BASE = (() => {
   const seg = location.pathname.split('/'); const last = seg[seg.length - 1];
   if (Object.values(ROUTE).includes(last.toLowerCase()) || last.indexOf('.') > -1) seg.pop();
@@ -1017,17 +1029,26 @@ const ICON = {
   x: '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>'
 };
 const ico = k => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
+/* Site controls is a collapsible parent: its sub items (Address & Source, Add Customer access) stay closed until the arrow is used; opening one of them opens the group */
+const SIDE_SUBS = ['mainctl', 'regdesign', 'invrules', 'shopnote', 'lists', 'access'];
+let sideSub = false, sideTab = '';
 function renderSide() {
   const s = $('#side'); if (!s) return;
+  if (SIDE_SUBS.indexOf(tab) > -1 && sideTab !== tab) sideSub = true;
+  sideTab = tab;
   if (!user) { s.innerHTML = ''; return; }
-  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'due', 'lists']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
-  const navLink = k => { return '<a class="nav' + (tab === k ? ' on' : '') + '" href="' + BASE + ROUTE[k] + '" title="' + esc(t(LABEL[k])) + '" data-tab="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + esc(t(LABEL[k])) + '</span></a>'; };
+  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'due', 'mainctl', 'regdesign', 'invrules', 'shopnote', 'lists', 'access']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
+  const navLink = k => { return '<a class="nav' + (SIDE_SUBS.indexOf(k) > -1 ? ' sub' : '') + (tab === k ? ' on' : '') + '" href="' + BASE + ROUTE[k] + '" title="' + esc(t(LABEL[k])) + '" data-tab="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + esc(t(LABEL[k])) + '</span></a>'; };
+  const gItems = keys => keys.filter(k => SIDE_SUBS.indexOf(k) < 0).map(k => k === 'due'
+    ? '<div class="nav-wrap">' + navLink(k) + '<button class="chev" type="button" data-a="subtoggle" aria-expanded="' + (sideSub ? 'true' : 'false') + '" aria-controls="subGrp" title="' + esc(pt('Show / hide sub items', 'সাব-আইটেম দেখান / লুকান')) + '" aria-label="' + esc(pt('Show / hide sub items', 'সাব-আইটেম দেখান / লুকান')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></div>'
+      + '<div class="sub-grp" id="subGrp"' + (sideSub ? '' : ' hidden') + '>' + SIDE_SUBS.map(navLink).join('') + '</div>'
+    : navLink(k)).join('');
   const mail = user.email || '', isBn = lang() === 'bn';
   const item = (a, k, label, cls) => '<button class="nav' + (cls ? ' ' + cls : '') + '" type="button" data-a="' + a + '" title="' + esc(label) + '">' + ico(k) + '<span>' + esc(label) + '</span></button>';
   s.innerHTML = '<div class="sb-head"><button class="burger" id="menuBtn" type="button" data-a="menu" aria-label="Menu" aria-controls="side" aria-expanded="' + (document.body.classList.contains('side-open') ? 'true' : 'false') + '"><span></span><span></span><span></span></button>'
     + '<img class="sb-logo" src="' + ICON_UI + '" alt="Roza" width="38" height="38"><div class="sb-title">' + esc(t('title')) + '</div></div>'
     + '<div class="sb-user"><div class="sb-av" aria-hidden="true">' + esc(mail.charAt(0) || 'A') + '</div><div class="sb-mail" title="' + esc(mail) + '">' + esc(mail) + '</div></div>'
-    + '<nav aria-label="' + esc(t('menu')) + '">' + groups.map(g => '<div class="sb-grp">' + esc(t(g[0])) + '</div>' + g[1].map(navLink).join('')).join('') + '</nav>'
+    + '<nav aria-label="' + esc(t('menu')) + '">' + groups.map(g => '<div class="sb-grp">' + esc(t(g[0])) + '</div>' + gItems(g[1])).join('') + '</nav>'
     + '<div class="sb-sep"></div><div class="sb-foot">'
     + item('theme', 'theme', t('dark')) + item('lang', 'lang', isBn ? 'English' : '\u09AC\u09BE\u0982\u09B2\u09BE')
     + '<a class="nav" href="' + esc(MAIN_APP_URL) + '" title="' + esc(t('mainApp')) + '">' + ico('back') + '<span>' + esc(t('mainApp')) + '</span></a>'
@@ -1045,6 +1066,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-a]'); if (!b) return;
   const a = b.getAttribute('data-a');
   if (a === 'menu') setMenu(!document.body.classList.contains('side-open'));
+  else if (a === 'subtoggle') { sideSub = !sideSub; const g = $('#subGrp'); if (g) g.hidden = !sideSub; b.setAttribute('aria-expanded', sideSub ? 'true' : 'false'); }
   else if (a === 'lang') { try { localStorage.setItem('rgce_lang', lang() === 'bn' ? 'en' : 'bn'); } catch (x) {} render(); }
   else if (a === 'theme') {
     const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -1200,7 +1222,7 @@ function renderPanel() {
   if (location.pathname !== want || location.search || location.hash) { try { history.replaceState(null, '', want); } catch (e) {} }
   document.title = t(LABEL[tab]) + ' - ' + t('title');
   app.innerHTML = '<div id="tabBody"></div>';
-  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, lists: tabLists, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing })[tab]();
+  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, shopnote: tabShopNote, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing })[tab]();
 }
 
 /* ---------- tab: products (images + products.json live in a GitHub repo folder; no Firebase Storage) ---------- */
@@ -1620,8 +1642,26 @@ function flDraw() {
 }
 ICON.lists = '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>';
 T.en.tLists = 'Address & Source'; T.bn.tLists = 'ঠিকানা ও সোর্স';
+ICON.mainctl = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>';
+ICON.regdesign = '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>';
+ICON.invrules = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>';
+ICON.shopnote = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
+T.en.tMainCtl = 'Main app control'; T.bn.tMainCtl = 'মূল অ্যাপ নিয়ন্ত্রণ';
+T.en.tRegDesign = 'Register design'; T.bn.tRegDesign = 'রেজিস্টার ডিজাইন';
+T.en.tInvRules = 'Invoice rules'; T.bn.tInvRules = 'ইনভয়েস নিয়ম';
+T.en.tShopNote = 'Shop notice'; T.bn.tShopNote = 'শপ বার্তা';
+/* Sub pages of Site controls. Each one shows the original card unchanged (same design, same settings), moved out of the Site controls page. */
+function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody').firstElementChild; if (c) c.style.marginTop = '0'; }
+function tabMainCtl() { subPage(mainCtlCard); }
+function tabRegDesign() { subPage(regStyleCard); }
+function tabInvRules() { subPage(invRulesCard); }
+function tabShopNote() { subPage(() => {
+  mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
+    lang() === 'bn' ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
+                    : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
+}); }
 /* sidebar page: Address & Source lists (route /address-source, a normal page of the app, no popup) */
-function tabLists() { $('#tabBody').innerHTML = ''; flCard(); }
+function tabLists() { subPage(flCard); }
 function flCard() {
   if ($('#flCard')) return;
   const col = (k, id, title, ph) => '<div style="flex:1 1 280px;min-width:0"><h3 style="margin:0 0 6px;font-size:15px">' + esc(title) + '</h3><div id="' + id + 'L"></div>'
@@ -1677,6 +1717,76 @@ function flCard() {
       setMsg('flMsg', pt('Could not save (' + ((x && x.code) || 'error') + '). Check your internet and try again.', 'সংরক্ষণ হয়নি (' + ((x && x.code) || 'error') + ')। ইন্টারনেট দেখে আবার চেষ্টা করুন।'));
     } finally { FL.busy = false; flDraw(); }
   });
+}
+
+ICON.access = '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+T.en.tAccess = 'Add Customer access'; T.bn.tAccess = 'অ্যাড-কাস্টমার অ্যাক্সেস';
+/* Feature access of the Add Customer site. Saved in the public doc site_public/access-add-customer ({ master: { off, msg }, f: { key: false } });
+   a missing key means allowed. The site reads it live. This hides and blocks features in the site; the real data protection is still the Firestore rules. */
+const AX_DEF = {
+  pages: [['add', 'Add Customer page', 'অ্যাড কাস্টমার পেজ'], ['reg', 'Customer Register page', 'কাস্টমার রেজিস্টার পেজ'], ['bak', 'Backup / Restore page', 'ব্যাকআপ / রিস্টোর পেজ']],
+  acts: [['save', 'Save new customer', 'নতুন কাস্টমার সেভ করা'], ['edit', 'Edit customer', 'কাস্টমার এডিট করা'], ['del', 'Delete customer', 'কাস্টমার মুছে ফেলা'], ['dl', 'Download backup (JSON)', 'ব্যাকআপ ডাউনলোড (JSON)'], ['pdf', 'Download PDF report', 'PDF রিপোর্ট ডাউনলোড'], ['drive', 'Open Drive backup link', 'ড্রাইভ ব্যাকআপ লিংক খোলা'], ['restore', 'Restore from backup file', 'ব্যাকআপ ফাইল থেকে রিস্টোর'], ['install', 'Install App button', 'অ্যাপ ইনস্টল বাটন'], ['out', 'Sign out button', 'সাইন আউট বাটন']]
+};
+async function tabAccess() {
+  const body = $('#tabBody'), ref = doc(db, 'site_public', 'access-add-customer');
+  body.innerHTML = '<div class="card"><h2>' + esc(t('tAccess')) + '</h2><p class="muted">' + esc(pt('Loading...', 'লোড হচ্ছে...')) + '</p></div>';
+  let d = {}, failed = false;
+  try { const sn = await getFresh(ref); if (sn.exists()) d = sn.data() || {}; } catch (e) { console.warn('access', e); failed = true; }
+  const keys = AX_DEF.pages.concat(AX_DEF.acts).map(x => x[0]);
+  const st = { on: !(d.master && d.master.off), msg: (d.master && d.master.msg) || '', f: {} };
+  keys.forEach(k => { st.f[k] = !(d.f && d.f[k] === false); });
+  const saved = JSON.stringify(st);
+  const when = d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toLocaleString() : '';
+  const sw = (id, k, label, on) => '<label style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25);cursor:pointer">'
+    + '<input type="checkbox" role="switch" id="' + id + '" data-k="' + k + '"' + (on ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--primary);flex:none">'
+    + '<span style="flex:1">' + esc(label) + '</span><b class="axs" data-for="' + id + '" style="font-size:12.5px"></b></label>';
+  const rows = list => list.map(x => sw('ax_' + x[0], x[0], pt(x[1], x[2]), st.f[x[0]])).join('');
+  body.innerHTML = '<div class="card" id="axCard"><h2>' + esc(t('tAccess')) + '</h2>'
+    + '<p class="muted" style="margin-top:0">' + esc(pt('Choose what the Add Customer site (farhanshiyam.github.io/add-customer) allows. Turned-off features are hidden and blocked there within a few seconds.', 'অ্যাড-কাস্টমার সাইটে (farhanshiyam.github.io/add-customer) কী কী চলবে তা এখান থেকে ঠিক করুন। বন্ধ করা ফিচার কয়েক সেকেন্ডের মধ্যে সেখানে লুকিয়ে যাবে ও কাজ করবে না।')) + '</p>'
+    + (failed ? '<div class="msg" role="alert" style="display:block">' + esc(pt('Could not read the saved settings. Check your internet, then reopen this page before saving.', 'সেভ করা সেটিংস পড়া যায়নি। ইন্টারনেট দেখে পেজটা আবার খুলুন, তারপর সেভ করুন।')) + '</div>' : '')
+    + '<h3 style="margin:14px 0 4px;font-size:15px">' + esc(pt('Whole site', 'পুরো সাইট')) + '</h3>'
+    + sw('axOn', 'on', pt('Site is open for use', 'সাইট চালু আছে'), st.on)
+    + '<div id="axTxtBox" style="margin-top:8px"><label for="axTxt" class="muted" style="display:block;margin-bottom:4px">' + esc(pt('Message shown when the site is closed', 'সাইট বন্ধ থাকলে যে বার্তা দেখাবে')) + '</label>'
+    + '<textarea id="axTxt" rows="2" maxlength="200" style="width:100%" placeholder="' + esc(pt('This app is temporarily closed by the admin.', 'অ্যাডমিন সাময়িকভাবে অ্যাপটি বন্ধ রেখেছে।')) + '">' + esc(st.msg) + '</textarea></div>'
+    + '<h3 style="margin:16px 0 4px;font-size:15px">' + esc(pt('Pages (menu)', 'পেজ (মেনু)')) + '</h3>' + rows(AX_DEF.pages)
+    + '<h3 style="margin:16px 0 4px;font-size:15px">' + esc(pt('Features', 'ফিচার')) + '</h3>' + rows(AX_DEF.acts)
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="axSave" type="button">' + esc(pt('Save changes', 'পরিবর্তন সেভ করুন')) + '</button>'
+    + '<button class="btn btn-sm" id="axAll" type="button">' + esc(pt('Allow everything', 'সবকিছু চালু করুন')) + '</button></div>'
+    + '<div class="msg" id="axMsg" role="status"></div>'
+    + (when ? '<p class="muted" style="margin:8px 0 0;font-size:13px">' + esc(pt('Last saved: ', 'সর্বশেষ সেভ: ') + when) + '</p>' : '') + '</div>';
+  const card = $('#axCard');
+  const paint = () => {
+    card.querySelectorAll('.axs').forEach(b => {
+      const k = b.getAttribute('data-for') === 'axOn' ? 'on' : b.getAttribute('data-for').slice(3), on = k === 'on' ? st.on : st.f[k];
+      b.textContent = on ? pt('Allowed', 'চালু') : pt('Blocked', 'বন্ধ'); b.style.color = on ? 'var(--ok,#1a7f37)' : 'var(--danger)';
+    });
+    $('#axTxtBox').style.display = st.on ? 'none' : 'block';
+    if (JSON.stringify(st) !== saved) setMsg('axMsg', pt('Unsaved changes. Press "Save changes".', 'সেভ করা হয়নি। "পরিবর্তন সেভ করুন" চাপুন।'), 'warn');
+  };
+  card.addEventListener('change', e => {
+    const k = e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return;
+    if (k === 'on') st.on = e.target.checked; else st.f[k] = e.target.checked;
+    paint();
+  });
+  card.addEventListener('input', e => { if (e.target.id === 'axTxt') { st.msg = e.target.value; paint(); } });
+  $('#axAll').addEventListener('click', () => {
+    st.on = true; keys.forEach(k => { st.f[k] = true; });
+    card.querySelectorAll('input[data-k]').forEach(i => { i.checked = true; }); paint();
+  });
+  $('#axSave').addEventListener('click', async () => {
+    const b = $('#axSave'); if (b.disabled) return;
+    const live = [['add', 'reg', 'bak'].every(k => !st.f[k]) ? pt('All three pages are blocked, so the site will show the closed message.', 'তিনটা পেজই বন্ধ, তাই সাইটে বন্ধের বার্তা দেখাবে।') : ''][0];
+    b.disabled = true; setMsg('axMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn');
+    try {
+      await withTimeout(setDoc(ref, { ownerUid: user.uid, shopName: SHOP_NAME, master: { off: !st.on, msg: st.msg.trim().slice(0, 200) }, f: st.f, updatedAt: serverTimestamp() }), 15000);
+      setMsg('axMsg', pt('Saved. The site will follow within a few seconds.', 'সেভ হয়েছে। কয়েক সেকেন্ডের মধ্যে সাইটে কার্যকর হবে।') + (live ? ' ' + live : ''), 'ok');
+      try { logAct && logAct('access', 'Add Customer access changed'); } catch (e) {}
+    } catch (x) {
+      console.warn('access save', x);
+      setMsg('axMsg', pt('Could not save (' + ((x && x.code) || 'error') + '). Check your internet and try again.', 'সংরক্ষণ হয়নি (' + ((x && x.code) || 'error') + ')। ইন্টারনেট দেখে আবার চেষ্টা করুন।'));
+    } finally { b.disabled = false; }
+  });
+  paint(); setMsg('axMsg', '');
 }
 
 async function tabCustomers() {
@@ -2560,12 +2670,6 @@ async function tabDue() {
   $('#dRules').value = RULES_TEXT;
   $('#dShowRules').addEventListener('click', () => { const r = $('#dRulesRow'), open = r.hidden; r.hidden = !open; $('#dShowRules').setAttribute('aria-expanded', String(open)); $('#dShowTxt').textContent = open ? pt('Hide rules', 'রুলস লুকান') : pt('Show rules', 'রুলস দেখান'); });
   mntCard();
-  mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
-    lang() === 'bn' ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
-                    : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
-  regStyleCard();
-  mainCtlCard();
-  invRulesCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
