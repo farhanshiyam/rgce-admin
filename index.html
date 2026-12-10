@@ -1745,7 +1745,7 @@ T.en.tAccess = 'Add Customer access'; T.bn.tAccess = 'অ্যাড-কাস�
 /* Feature access of the Add Customer site. Saved in the public doc site_public/access-add-customer ({ master: { off, msg }, f: { key: false } });
    a missing key means allowed. The site reads it live. This hides and blocks features in the site; the real data protection is still the Firestore rules. */
 const AX_DEF = {
-  pages: [['add', 'Add Customer page', 'অ্যাড কাস্টমার পেজ'], ['reg', 'Customer Register page', 'কাস্টমার রেজিস্টার পেজ'], ['bak', 'Backup / Restore page', 'ব্যাকআপ / রিস্টোর পেজ']],
+  pages: [['add', 'Add Customer page', 'অ্যাড কাস্টমার পেজ'], ['reg', 'Customer Register page', 'কাস্টমার রেজিস্টার পেজ'], ['rpt', 'Report page', 'রিপোর্ট পেজ'], ['bak', 'Backup / Restore page', 'ব্যাকআপ / রিস্টোর পেজ']],
   acts: [['save', 'Save new customer', 'নতুন কাস্টমার সেভ করা'], ['edit', 'Edit customer', 'কাস্টমার এডিট করা'], ['del', 'Delete customer', 'কাস্টমার মুছে ফেলা'], ['dl', 'Download backup (JSON)', 'ব্যাকআপ ডাউনলোড (JSON)'], ['pdf', 'Download PDF report', 'PDF রিপোর্ট ডাউনলোড'], ['drive', 'Open Drive backup link', 'ড্রাইভ ব্যাকআপ লিংক খোলা'], ['restore', 'Restore from backup file', 'ব্যাকআপ ফাইল থেকে রিস্টোর'], ['install', 'Install App button', 'অ্যাপ ইনস্টল বাটন'], ['out', 'Sign out button', 'সাইন আউট বাটন']]
 };
 async function tabAccess() {
