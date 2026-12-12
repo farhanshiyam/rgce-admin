@@ -266,6 +266,27 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
   .card.leaving,#tabBody.leaving,.top.leaving,.side.leaving,.btn,.fg input,.keytbl input{transition:none}
 }
 </style>
+<style id="rz-mdl-app">
+.mdl.mdl-app{border-radius:12px;overflow:hidden}
+.mdl-app .mdl-h{background:var(--primary);color:#fff;padding:14px 18px;border-bottom:3px solid var(--gold)}
+.mdl-app .mdl-h h2{color:#fff;font-size:14px;font-weight:700}
+.mdl-app .sb-close{color:#fff}.mdl-app .sb-close:hover{background:rgba(255,255,255,.18);color:#fff}
+.mdl-app .mdl-b{padding:18px 20px}
+.mdl-app .mdl-f{padding:14px 18px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);background:var(--bg)}
+.pay-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.pay-sum-item{display:flex;flex-direction:column;gap:4px;padding:10px 6px;text-align:center;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.pay-sum-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--muted)}
+.pay-sum-val{font-size:17px}.pay-sum-val.neg{color:var(--danger)}.pay-sum-val.pos{color:var(--success)}
+.pay-tabs{display:flex;gap:6px;margin-bottom:12px}
+.pay-tab{flex:1;padding:9px 8px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.pay-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.pay-panel{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.pay-hint{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.pay-amount-row{display:flex;gap:8px}.pay-amount-row input{flex:1;min-width:0}
+.pay-chip{flex:none;padding:0 14px;border:1px solid var(--primary);color:var(--primary);background:transparent;border-radius:8px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.form-grid-a{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.form-grid-a .full-w{grid-column:1/-1}
+@media(max-width:520px){.form-grid-a{grid-template-columns:1fr}.pay-sum-val{font-size:15px}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -471,6 +492,7 @@ const DEV_NAME = (() => {
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   return 'Admin Panel – ' + br + ' on ' + os + ' #' + id;
 })();
+const WHO = 'Admin app \u00b7 ' + DEV_NAME.replace(/^Admin Panel [^A-Za-z]+/, '');
 const money = n => Math.round(n).toLocaleString('en-US');   // BDT amounts, shown without a currency icon
 const fmtDate = d => { if (!d) return ''; const p = String(d).split('-'); if (p.length !== 3) return d; return (+p[2]) + ' ' + t('mon')[+p[1] - 1] + ' ' + p[0]; };
 
@@ -514,10 +536,10 @@ const cfgRef = () => doc(db, 'private_config', user.uid);
 let mdlClose = null;
 function closeModal() { if (mdlClose) mdlClose(); }
 document.addEventListener('click', e => { if (mdlClose && e.target.closest && e.target.closest('#side') && !e.target.closest('#menuBtn')) closeModal(); });
-function openModal(title, html) {
+function openModal(title, html, footer) {
   closeModal();
   const back = document.createElement('div'); back.className = 'mdl-back';
-  back.innerHTML = '<div class="mdl" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="mdl-h"><h2>' + esc(title) + '</h2><button type="button" class="sb-close" id="mdlX" aria-label="' + esc(t('mdlClose')) + '">' + ico('x') + '</button></div><div class="mdl-b" id="mdlB">' + html + '</div></div>';
+  back.innerHTML = '<div class="mdl' + (footer ? ' mdl-app' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="mdl-h"><h2>' + esc(title) + '</h2><button type="button" class="sb-close" id="mdlX" aria-label="' + esc(t('mdlClose')) + '">' + ico('x') + '</button></div><div class="mdl-b" id="mdlB">' + html + '</div>' + (footer ? '<div class="mdl-f" id="mdlF">' + footer + '</div>' : '') + '</div>';
   document.body.appendChild(back);
   const prev = document.activeElement;
   const onKey = e => { if (e.key === 'Escape') closeModal(); };
@@ -1638,7 +1660,7 @@ async function flChangeCust(k, from, to) {
   await withTimeout(SDK.runTransaction(db, async tx => {
     const snap = await tx.get(ref), d = snap.exists() ? (snap.data() || {}) : {}, arr = Array.isArray(d.customers) ? d.customers : [];
     n = 0;
-    const out = arr.map(c => { if (c && String(c[f] == null ? '' : c[f]).trim() === from) { n++; const u = Object.assign({}, c); u[f] = to; u.modifiedAt = Date.now(); return u; } return c; });
+    const out = arr.map(c => { if (c && String(c[f] == null ? '' : c[f]).trim() === from) { n++; const u = Object.assign({}, c); u[f] = to; u.modifiedAt = Date.now(); u.editedBy = WHO; u.editedAt = u.modifiedAt; return u; } return c; });
     if (n) tx.update(ref, { customers: out, customerCount: out.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
   }), 25000);
   return n;
@@ -1900,7 +1922,7 @@ async function tabCustomers() {
     const due0 = Math.max(0, Math.round(Number(g('acD'))) || 0), paid0 = Math.max(0, Math.round(Number(g('acPd'))) || 0);
     if (paid0 > due0) { setMsg('acMsg', pt('Paid amount cannot be more than the total due.', 'পরিশোধ মোট বাকির চেয়ে বেশি হতে পারবে না।')); return; }
     const d = new Date(), pad = n => String(n).padStart(2, '0');
-    const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: g('acA'), due: due0, paid: paid0, source: g('acS'), note: '', transactionHistory: [], modifiedAt: Date.now() };
+    const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: g('acA'), due: due0, paid: paid0, source: g('acS'), note: '', transactionHistory: [], addedBy: WHO, modifiedAt: Date.now() };
     if (due0 > 0 || paid0 > 0) c.transactionHistory.push({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: due0 > 0 ? 'Due Added' : 'Payment Received', amount: due0 > 0 ? due0 : paid0, note: 'Initial record created (Admin panel)' });
     btn.disabled = true; setMsg('acMsg', pt('Saving...', '\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09B9\u099A\u09CD\u099B\u09C7...'), 'warn');
     try {
@@ -1939,7 +1961,7 @@ async function tabCustomers() {
       if (i < 0) throw { code: 'customer-not-found' };
       const c = JSON.parse(JSON.stringify(arr[i]));
       mutate(c);
-      c.modifiedAt = Date.now();
+      c.modifiedAt = Date.now(); c.editedBy = WHO; c.editedAt = c.modifiedAt;
       arr[i] = c; saved = c;
       tx.update(ref, { customers: arr, customerCount: arr.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
     }), 20000);
@@ -1957,15 +1979,18 @@ async function tabCustomers() {
   /* ---- edit a customer: all fields, including total due and paid amount ---- */
   const editCust = c => {
     openModal(pt('Edit customer', 'কাস্টমার এডিট') + ' – ' + (c.name || ''),
-      '<div class="fg"><label for="ecN">' + esc(pt('Name', 'নাম')) + ' *</label><input id="ecN" maxlength="80" autocomplete="off" value="' + esc(c.name || '') + '"></div>'
+      '<div class="form-grid-a">'
+      + '<div class="fg"><label for="ecN">' + esc(pt('Name', 'নাম')) + ' *</label><input id="ecN" maxlength="80" autocomplete="off" value="' + esc(c.name || '') + '"></div>'
       + '<div class="fg"><label for="ecP">' + esc(pt('Phone', 'ফোন')) + '</label><input id="ecP" type="tel" inputmode="tel" maxlength="16" autocomplete="off" value="' + esc(c.phone || '') + '"></div>'
       + '<div class="fg"><label for="ecA">' + esc(pt('Address', 'ঠিকানা')) + '</label><input id="ecA" list="acAl" maxlength="80" autocomplete="off" value="' + esc(c.address || '') + '"></div>'
       + '<div class="fg"><label for="ecS">' + esc(pt('Source', 'সোর্স')) + '</label><input id="ecS" list="acSl" maxlength="30" autocomplete="off" value="' + esc(c.source == null ? '' : c.source) + '"></div>'
       + '<div class="fg"><label for="ecD">' + esc(pt('Total due', 'মোট বাকি')) + '</label><input id="ecD" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.due) + '"></div>'
       + '<div class="fg"><label for="ecPd">' + esc(pt('Paid amount', 'পরিশোধ')) + '</label><input id="ecPd" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.paid) + '"></div>'
-      + '<p id="ecBal" style="margin:0 0 12px"></p>'
-      + '<div class="fg"><label for="ecNote">' + esc(pt('Note', 'নোট')) + '</label><textarea id="ecNote" rows="3">' + esc(c.note || '') + '</textarea></div>'
-      + '<button class="btn" id="ecSave" type="button">' + esc(pt('Save changes', 'পরিবর্তন সংরক্ষণ')) + '</button><div class="msg" id="ecMsg" role="status"></div>');
+      + '<div class="pay-hint full-w" id="ecBal"></div>'
+      + '<div class="fg full-w"><label for="ecNote">' + esc(pt('Note', 'নোট')) + '</label><textarea id="ecNote" rows="3">' + esc(c.note || '') + '</textarea></div>'
+      + '</div><div class="msg" id="ecMsg" role="status"></div>',
+      '<button class="btn" id="ecCancel" type="button">' + esc(pt('Cancel', 'বাতিল')) + '</button><button class="btn btn-primary" id="ecSave" type="button">' + esc(pt('Save changes', 'পরিবর্তন সংরক্ষণ')) + '</button>');
+    $('#ecCancel').addEventListener('click', closeModal);
     const bal = () => { const d = num($('#ecD').value), p = num($('#ecPd').value); $('#ecBal').innerHTML = esc(pt('Current due', 'বর্তমান বাকি')) + ': <b>' + esc(money(Math.max(0, d - p))) + '</b>'; };
     $('#ecD').addEventListener('input', bal); $('#ecPd').addEventListener('input', bal); bal();
     $('#ecSave').addEventListener('click', async () => {
@@ -1992,23 +2017,31 @@ async function tabCustomers() {
 
   /* ---- add a due amount, or receive a payment, for an existing customer ---- */
   const moneyCust = c => {
-    openModal(pt('Add due / Receive payment', 'বাকি যোগ / পেমেন্ট গ্রহণ') + ' – ' + (c.name || ''),
-      '<p id="pmNow" style="margin-top:0"></p>'
-      + '<div class="fg"><label><input type="radio" name="pmT" value="pay" checked> ' + esc(pt('Receive payment', 'পেমেন্ট গ্রহণ')) + '</label> &nbsp; '
-      + '<label><input type="radio" name="pmT" value="due"> ' + esc(pt('Add due', 'বাকি যোগ')) + '</label></div>'
-      + '<div class="fg"><label for="pmA">' + esc(pt('Amount', 'টাকার পরিমাণ')) + '</label><input id="pmA" type="number" inputmode="numeric" min="1" step="1" autocomplete="off"></div>'
-      + '<div class="fg"><label for="pmN">' + esc(pt('Note (optional)', 'নোট (ঐচ্ছিক)')) + '</label><input id="pmN" maxlength="120" autocomplete="off"></div>'
-      + '<p id="pmAfter"></p>'
-      + '<button class="btn" id="pmSave" type="button">' + esc(pt('Save', 'সংরক্ষণ')) + '</button><div class="msg" id="pmMsg" role="status"></div>');
-    const typ = () => document.querySelector('input[name="pmT"]:checked').value;
+    openModal(pt('Payment', 'পেমেন্ট') + ' – ' + (c.name || ''),
+      '<div class="pay-summary">'
+      + '<div class="pay-sum-item"><span class="pay-sum-label">' + esc(pt('Current due', 'বর্তমান বাকি')) + '</span><strong class="pay-sum-val neg" id="pmCur"></strong></div>'
+      + '<div class="pay-sum-item"><span class="pay-sum-label">' + esc(pt('Paid amount', 'পরিশোধ')) + '</span><strong class="pay-sum-val pos" id="pmPaid"></strong></div>'
+      + '<div class="pay-sum-item"><span class="pay-sum-label">' + esc(pt('After this entry', 'এই এন্ট্রির পরে')) + '</span><strong class="pay-sum-val" id="pmAfter">—</strong></div></div>'
+      + '<div class="pay-tabs" role="tablist"><button type="button" class="pay-tab active" data-pt="pay" role="tab" aria-selected="true">' + esc(pt('Receive Payment', 'পেমেন্ট গ্রহণ')) + '</button>'
+      + '<button type="button" class="pay-tab" data-pt="due" role="tab" aria-selected="false">' + esc(pt('Due Added', 'বাকি যোগ')) + '</button></div>'
+      + '<div class="pay-panel"><div class="pay-hint" id="pmHint"></div>'
+      + '<div class="fg"><label for="pmA" id="pmAL"></label><div class="pay-amount-row"><input id="pmA" type="number" inputmode="numeric" min="1" step="1" autocomplete="off" placeholder="' + esc(pt('Enter amount', 'টাকার পরিমাণ লিখুন')) + '"><button type="button" class="pay-chip" id="pmFull">' + esc(pt('Full Due', 'সম্পূর্ণ বাকি')) + '</button></div></div>'
+      + '<div class="fg" style="margin-bottom:0"><label for="pmN">' + esc(pt('Payment Note', 'নোট')) + '</label><textarea id="pmN" rows="2" maxlength="120"></textarea></div></div>'
+      + '<div class="msg" id="pmMsg" role="status"></div>',
+      '<button class="btn" id="pmCancel" type="button">' + esc(pt('Cancel', 'বাতিল')) + '</button><button class="btn btn-primary" id="pmSave" type="button">' + esc(pt('Save Payment', 'সংরক্ষণ')) + '</button>');
+    $('#pmCancel').addEventListener('click', closeModal);
+    let ptype = 'pay';
+    const TXT = { pay: [pt('Amount Received', 'গ্রহণ করা টাকা'), pt('Customer paid money now. It reduces the current due.', 'কাস্টমার এখন টাকা দিয়েছে। এতে বর্তমান বাকি কমবে।')], due: [pt('Due Amount to Add', 'যোগ করার বাকি'), pt('Add extra due to this customer (for example new goods taken on credit).', 'এই কাস্টমারের বাকি বাড়ান (যেমন বাকিতে নতুন পণ্য নিলে)।')] };
+    const typ = () => ptype;
     const show = () => {
       const due = num(c.due), paid = num(c.paid), cur = Math.max(0, due - paid), a = num($('#pmA').value);
-      $('#pmNow').innerHTML = esc(pt('Total due', 'মোট বাকি')) + ': <b>' + esc(money(due)) + '</b> &nbsp;|&nbsp; ' + esc(pt('Paid amount', 'পরিশোধ')) + ': <b>' + esc(money(paid)) + '</b> &nbsp;|&nbsp; ' + esc(pt('Current due', 'বর্তমান বাকি')) + ': <b>' + esc(money(cur)) + '</b>';
-      let nd = due, np = paid;
-      if (typ() === 'pay') np = paid + Math.min(a, cur); else nd = due + a;
-      $('#pmAfter').innerHTML = a ? (esc(pt('After saving', 'সংরক্ষণের পরে')) + ': ' + esc(pt('Total due', 'মোট বাকি')) + ' <b>' + esc(money(nd)) + '</b>, ' + esc(pt('Paid amount', 'পরিশোধ')) + ' <b>' + esc(money(np)) + '</b>, ' + esc(pt('Current due', 'বর্তমান বাকি')) + ' <b>' + esc(money(Math.max(0, nd - np))) + '</b>') : '';
+      $('#pmCur').textContent = money(cur); $('#pmPaid').textContent = money(paid);
+      $('#pmAL').textContent = TXT[ptype][0]; $('#pmHint').textContent = TXT[ptype][1]; $('#pmFull').style.display = ptype === 'pay' ? '' : 'none';
+      $('#pmAfter').textContent = a ? money(ptype === 'pay' ? Math.max(0, cur - Math.min(a, cur)) : cur + a) : '—';
     };
-    $('#pmA').addEventListener('input', show); document.querySelectorAll('input[name="pmT"]').forEach(r => r.addEventListener('change', show)); show(); $('#pmA').focus();
+    document.querySelectorAll('.pay-tab').forEach(b => b.addEventListener('click', () => { ptype = b.getAttribute('data-pt'); document.querySelectorAll('.pay-tab').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); }); show(); }));
+    $('#pmFull').addEventListener('click', () => { $('#pmA').value = Math.max(0, num(c.due) - num(c.paid)) || ''; show(); });
+    $('#pmA').addEventListener('input', show); show(); $('#pmA').focus();
     $('#pmSave').addEventListener('click', async () => {
       const btn = $('#pmSave'), amt = num($('#pmA').value), note = $('#pmN').value.trim(), type = typ();
       if (amt <= 0) { setMsg('pmMsg', pt('Please enter a valid amount.', 'সঠিক টাকার পরিমাণ দিন।')); return; }
