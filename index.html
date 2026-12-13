@@ -293,6 +293,7 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 .rz-det-btn{background:none;border:0;padding:2px 0;font:600 12px inherit;font-family:inherit;color:var(--primary);text-decoration:underline;cursor:pointer}
 .rz-det{margin-top:8px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;line-height:1.5;display:grid;gap:3px;color:var(--text)}
 .rz-det[hidden]{display:none}
+#rzTsBanner{position:sticky;top:0;z-index:5000;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 14px;background:#fff3d6;color:#5a3b00;border-bottom:2px solid #e0a800;font-size:13.5px;font-weight:600;line-height:1.45}#rzTsBanner .tsx{flex:none;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}[data-theme="dark"] #rzTsBanner{background:#3a2a08;color:#ffd98a;border-bottom-color:#b88a1a}.ts-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.ts-row input,.ts-row select{flex:1;min-width:120px}.ts-lock{padding:9px 12px;border:1px dashed var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
 </style>
 </head>
 <body>
@@ -1712,7 +1713,70 @@ function tabShopNote() { subPage(() => {
                     : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
 }); }
 /* sidebar page: Address & Source lists (route /address-source, a normal page of the app, no popup) */
-function tabLists() { subPage(flCard); }
+/* ===== TIMED AUTO-SOURCE (Address & Source tab) =====
+   Saved in this browser with an expiry time. While active, the Source field of the Add customer form is hidden and every new customer gets this source.
+   When it expires it is cleared by itself and a banner stays at the top until it is dismissed, a source is typed by hand in Add customer, or a new timed source is set. */
+const TS_KEY = 'rz_timed_source', TSB_KEY = 'rz_timed_source_banner';
+const tsBn = () => lang() === 'bn';
+const tsD = v => tsBn() ? String(v).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(v);
+const tsRead = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+function tsGet() { const o = tsRead(TS_KEY); return o && o.source && o.exp > Date.now() ? o : null; }
+function tsClock(ms) { const d = new Date(ms); let h = d.getHours(); const pm = h >= 12; h = h % 12 || 12; return tsD(h + ':' + ('0' + d.getMinutes()).slice(-2)) + ' ' + (pm ? pt('PM', 'অপরাহ্ণ') : pt('AM', 'পূর্বাহ্ণ')); }
+function tsLeft(ms) { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? tsD(Math.floor(m / 60)) + pt('h ', ' ঘ ') + tsD(m % 60) + pt('m', ' মি') : tsD(m) + pt(' min', ' মিনিট'); }
+function tsDismissBanner() { try { localStorage.removeItem(TSB_KEY); } catch (e) {} tsRefresh(); }
+function tsSave(src, min) { try { localStorage.setItem(TS_KEY, JSON.stringify({ source: src, min: min, exp: Date.now() + min * 60000 })); localStorage.removeItem(TSB_KEY); } catch (e) {} tsRefresh(); }
+function tsClear() { try { localStorage.removeItem(TS_KEY); } catch (e) {} tsRefresh(); }
+function tsTick() {
+  const o = tsRead(TS_KEY);
+  if (o && !(o.exp > Date.now())) { try { localStorage.removeItem(TS_KEY); localStorage.setItem(TSB_KEY, JSON.stringify({ source: o.source || '', at: o.exp || Date.now() })); } catch (e) {} }
+  tsRefresh();
+}
+function tsRefresh() {
+  const a = tsGet(), fld = document.getElementById('acS'), grp = fld && fld.closest('.fg');
+  if (grp) {
+    grp.style.display = a ? 'none' : '';
+    let note = document.getElementById('tsLockNote');
+    if (a) {
+      if (!note) { note = document.createElement('div'); note.id = 'tsLockNote'; note.className = 'fg'; grp.parentNode.insertBefore(note, grp.nextSibling); }
+      note.innerHTML = '<label>' + esc(pt('Source', 'সোর্স')) + '</label><div class="ts-lock"><b></b> <span></span></div>';
+      note.querySelector('b').textContent = '🔒 ' + tsD(a.source);
+      note.querySelector('span').textContent = '· ' + pt('auto until ', 'অটো, ') + tsClock(a.exp) + (tsBn() ? ' পর্যন্ত' : '');
+    } else if (note) note.remove();
+  }
+  let bar = document.getElementById('rzTsBanner'); const b = tsRead(TSB_KEY);
+  if (b && !a) {
+    if (!bar) { bar = document.createElement('div'); bar.id = 'rzTsBanner'; bar.setAttribute('role', 'alert'); document.body.insertBefore(bar, document.body.firstChild); }
+    const msg = pt('Timed source expired' + (b.source ? ' (source ' + b.source + ')' : '') + '. New customers no longer get it automatically. Choose a source yourself or set a new timed source in Address & Source.',
+                   'টাইমড সোর্সের সময় শেষ' + (b.source ? ' (সোর্স ' + tsD(b.source) + ')' : '') + '। নতুন কাস্টমারে আর নিজে থেকে বসবে না। নিজে সোর্স বাছুন, অথবা ঠিকানা ও সোর্স ট্যাবে নতুন টাইমড সোর্স দিন।');
+    if (bar.getAttribute('data-m') !== msg) { bar.setAttribute('data-m', msg); bar.innerHTML = '<span class="tsm"></span><button type="button" class="tsx" aria-label="' + esc(pt('Dismiss', 'বন্ধ করুন')) + '">✕</button>'; bar.querySelector('.tsm').textContent = msg; bar.querySelector('.tsx').addEventListener('click', tsDismissBanner); }
+  } else if (bar) bar.remove();
+  const st = document.getElementById('tsStatus');
+  if (st) st.textContent = a ? pt('Active: source ', 'চালু: সোর্স ') + tsD(a.source) + ' · ' + pt('until ', '') + tsClock(a.exp) + (tsBn() ? ' পর্যন্ত' : '') + ' (' + tsLeft(a.exp - Date.now()) + (tsBn() ? ' বাকি' : ' left') + ')' : pt('Not active. New customers use the normal Source field.', 'চালু নেই। নতুন কাস্টমারে সাধারণ সোর্স ঘরই কাজ করবে।');
+}
+function tsCard() {
+  if ($('#tsCard')) return;
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" id="tsCard" style="margin-top:14px"><h2>' + esc(pt('Timed Auto-Source', 'টাইমড অটো-সোর্স')) + '</h2>'
+    + '<p class="muted" style="margin-top:0">' + esc(pt('While active, the Source field in Add customer is hidden and every new customer gets this source automatically.', 'চালু থাকলে Add customer-এর সোর্স ঘর লুকানো থাকবে, আর প্রতিটি নতুন কাস্টমারে এই সোর্স নিজে থেকে বসবে।')) + '</p>'
+    + '<div class="ts-row"><input id="tsS" list="tsSl" maxlength="30" autocomplete="off" placeholder="' + esc(pt('Source', 'সোর্স')) + '"><datalist id="tsSl"></datalist>'
+    + '<select id="tsDur" aria-label="' + esc(pt('Duration', 'সময়')) + '"><option value="15">15 ' + esc(pt('min', 'মিনিট')) + '</option><option value="30">30 ' + esc(pt('min', 'মিনিট')) + '</option><option value="60">1 ' + esc(pt('hour', 'ঘণ্টা')) + '</option><option value="120">2 ' + esc(pt('hours', 'ঘণ্টা')) + '</option></select></div>'
+    + '<div class="ts-row"><button class="btn btn-primary" type="button" id="tsSave">' + esc(pt('Save', 'সেভ')) + '</button><button class="btn" type="button" id="tsClear">' + esc(pt('Clear', 'মুছুন')) + '</button></div>'
+    + '<div class="muted" id="tsStatus" role="status" aria-live="polite"></div><div class="msg" id="tsMsg" role="status"></div></div>');
+  const fill = () => { $('#tsSl').innerHTML = (FL.src || []).map(x => '<option value="' + esc(x) + '">').join(''); };
+  fill(); $('#tsS').addEventListener('focus', fill);
+  const a = tsGet(); if (a) { $('#tsS').value = a.source; $('#tsDur').value = String(a.min || 15); }
+  $('#tsSave').addEventListener('click', () => {
+    const v = $('#tsS').value.trim();
+    if (!v) { setMsg('tsMsg', pt('Choose or type a source first.', 'আগে একটি সোর্স বাছুন বা লিখুন।'), 'warn'); return; }
+    tsSave(v, Number($('#tsDur').value) || 15); setMsg('tsMsg', pt('Timed source saved.', 'টাইমড সোর্স সেভ হয়েছে।'), 'ok');
+  });
+  $('#tsClear').addEventListener('click', () => { tsClear(); $('#tsS').value = ''; setMsg('tsMsg', pt('Timed source cleared.', 'টাইমড সোর্স মুছে গেছে।'), 'ok'); });
+  tsRefresh();
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'acS' && e.target.value.trim()) tsDismissBanner(); });
+document.addEventListener('visibilitychange', tsTick); window.addEventListener('focus', tsTick); window.addEventListener('storage', tsTick);
+setInterval(tsTick, 1000); setTimeout(tsTick, 0);
+
+function tabLists() { subPage(flCard); tsCard(); }
 function flCard() {
   if ($('#flCard')) return;
   const col = (k, id, title, ph) => '<div style="flex:1 1 280px;min-width:0"><h3 style="margin:0 0 6px;font-size:15px">' + esc(title) + '</h3><div id="' + id + 'L"></div>'
@@ -1918,6 +1982,7 @@ async function tabCustomers() {
     + '<div class="fg"><label for="acPd">' + esc(pt('Paid amount', 'পরিশোধ (টাকা)')) + '</label><input id="acPd" type="number" inputmode="numeric" min="0" step="1" placeholder="0" autocomplete="off"></div>'
     + '<button class="btn" id="acSave" type="button">' + esc(pt('Save customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3')) + '</button><div class="msg" id="acMsg" role="status"></div>'
     + '<p class="muted" style="margin:0">' + esc(pt('It appears in the main app within a few seconds (or press Refresh Data there).', '\u09AE\u09C7\u0987\u09A8 \u0985\u09CD\u09AF\u09BE\u09AA\u09C7 \u0995\u09BF\u099B\u09C1 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7\u09B0 \u09AE\u09A7\u09CD\u09AF\u09C7 \u09A6\u09C7\u0996\u09BE \u09AF\u09BE\u09AC\u09C7 (\u0985\u09A5\u09AC\u09BE \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 Refresh Data \u09A6\u09BF\u09A8)\u0964')) + '</p></div>');
+  tsRefresh();
   $('#acSave').addEventListener('click', async () => {
     const btn = $('#acSave'), g = id => $('#' + id).value.trim();
     const digitsOnly = v => v.replace(/[\u09E6-\u09EF]/g, d => String(d.charCodeAt(0) - 0x09E6)).replace(/[\s-]/g, '');
@@ -1930,7 +1995,7 @@ async function tabCustomers() {
     const due0 = Math.max(0, Math.round(Number(g('acD'))) || 0), paid0 = Math.max(0, Math.round(Number(g('acPd'))) || 0);
     if (paid0 > due0) { setMsg('acMsg', pt('Paid amount cannot be more than the total due.', 'পরিশোধ মোট বাকির চেয়ে বেশি হতে পারবে না।')); return; }
     const d = new Date(), pad = n => String(n).padStart(2, '0');
-    const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: g('acA'), due: due0, paid: paid0, source: g('acS'), note: '', transactionHistory: [], addedBy: WHO, addedAt: Date.now(), modifiedAt: Date.now() };
+    const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: g('acA'), due: due0, paid: paid0, source: tsGet() ? tsGet().source : g('acS'), note: '', transactionHistory: [], addedBy: WHO, addedAt: Date.now(), modifiedAt: Date.now() };
     if (due0 > 0 || paid0 > 0) c.transactionHistory.push({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: due0 > 0 ? 'Due Added' : 'Payment Received', amount: due0 > 0 ? due0 : paid0, note: 'Initial record created (Admin panel)' });
     btn.disabled = true; setMsg('acMsg', pt('Saving...', '\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09B9\u099A\u09CD\u099B\u09C7...'), 'warn');
     try {
