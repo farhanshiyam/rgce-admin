@@ -304,6 +304,8 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 .cu2 .sb{--c1:#a78bfa;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap}
 .cu2 .sb svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .cu2 .sb:hover{color:var(--c1)}.cu2 .sb:active{transform:translateY(1px)}
+.cu2 tbody tr{cursor:pointer}.cu2 tbody tr:hover td{background:rgba(127,127,127,.10)}.cu2 tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.mv-q{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .pager{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.pager span:last-child{display:flex;gap:8px;align-items:center}
 :root[data-theme="dark"] .cu2{background:#1e1e1e;color:#e8e8e8}:root[data-theme="dark"] .cu2 th{background:#2b2b2b;color:#e8e8e8}:root[data-theme="dark"] .cu2 td small{color:#b8c4d1}:root[data-theme="dark"] .cu2 tfoot td{background:#262626}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .cu2{background:#1e1e1e;color:#e8e8e8}:root:not([data-theme="light"]) .cu2 th{background:#2b2b2b;color:#e8e8e8}:root:not([data-theme="light"]) .cu2 td small{color:#b8c4d1}:root:not([data-theme="light"]) .cu2 tfoot td{background:#262626}}
@@ -414,7 +416,7 @@ const fbApp = initializeApp(firebaseConfig, 'rgce-admin');
 const auth = initializeAuth(fbApp, { persistence: browserSessionPersistence });
 const db = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true });   // no offline cache; falls back to long-polling on networks that block streaming
 
-const RULES_TEXT = "match /site_public/{id} {\n  allow get: if true;\n  allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;\n  allow update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;\n}\nmatch /public_dues/{id} {\n  allow get: if true;\n  allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;\n  allow update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;\n}";
+const RULES_TEXT = "// Uses isOwner() that is already defined at the top of your rules (request.auth.uid == YOUR owner UID).\nmatch /site_public/{id} {\n  allow get: if true;\n  allow list: if false;\n  allow create: if isOwner() && request.resource.data.ownerUid == request.auth.uid;\n  allow update: if isOwner()\n                && resource.data.ownerUid == request.auth.uid\n                && request.resource.data.ownerUid == request.auth.uid;\n  allow delete: if isOwner() && resource.data.ownerUid == request.auth.uid;\n}\n\nmatch /public_dues/{id} {\n  allow get, list: if isOwner();\n  allow create: if isOwner() && request.resource.data.ownerUid == request.auth.uid;\n  allow update: if isOwner()\n                && resource.data.ownerUid == request.auth.uid\n                && request.resource.data.ownerUid == request.auth.uid;\n  allow delete: if isOwner() && resource.data.ownerUid == request.auth.uid;\n}";
 
 /* ============ copy protection: text can only be selected / copied inside input boxes ============ */
 (function protect() {
@@ -1101,7 +1103,7 @@ const ICON = {
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
   dl: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  move: '<polyline points="7 9 12 4 17 9"/><polyline points="7 15 12 20 17 15"/>',
   x: '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>'
 };
 const ico = k => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
@@ -1908,7 +1910,7 @@ T.en.tAccess = 'Add Customer access'; T.bn.tAccess = 'অ্যাড-কাস�
    a missing key means allowed. The site reads it live. This hides and blocks features in the site; the real data protection is still the Firestore rules. */
 const AX_DEF = {
   pages: [['add', 'Add Customer page', 'অ্যাড কাস্টমার পেজ'], ['reg', 'Customer Register page', 'কাস্টমার রেজিস্টার পেজ'], ['rpt', 'Report page', 'রিপোর্ট পেজ'], ['bak', 'Backup / Restore page', 'ব্যাকআপ / রিস্টোর পেজ']],
-  acts: [['save', 'Save new customer', 'নতুন কাস্টমার সেভ করা'], ['edit', 'Edit customer', 'কাস্টমার এডিট করা'], ['del', 'Delete customer', 'কাস্টমার মুছে ফেলা'], ['dl', 'Download backup (JSON)', 'ব্যাকআপ ডাউনলোড (JSON)'], ['pdf', 'Download PDF report', 'PDF রিপোর্ট ডাউনলোড'], ['drive', 'Open Drive backup link', 'ড্রাইভ ব্যাকআপ লিংক খোলা'], ['restore', 'Restore from backup file', 'ব্যাকআপ ফাইল থেকে রিস্টোর'], ['install', 'Install App button', 'অ্যাপ ইনস্টল বাটন'], ['out', 'Sign out button', 'সাইন আউট বাটন']]
+  acts: [['save', 'Save new customer', 'নতুন কাস্টমার সেভ করা'], ['edit', 'Edit customer', 'কাস্টমার এডিট করা'], ['del', 'Delete customer', 'কাস্টমার মুছে ফেলা'], ['dl', 'Download backup (JSON)', 'ব্যাকআপ ডাউনলোড (JSON)'], ['pdf', 'Download PDF report', 'PDF রিপোর্ট ডাউনলোড'], ['drive', 'Open Drive backup link', 'ড্রাইভ ব্যাকআপ লিংক খোলা'], ['restore', 'Restore from backup file', 'ব্যাকআপ ফাইল থেকে রিস্টোর'], ['install', 'Install App button', 'অ্যাপ ইনস্টল বাটন'], ['out', 'Sign out button', 'সাইন আউট বাটন'], ['move', 'Move customer button', 'কাস্টমার মুভ বাটন']]
 };
 async function tabAccess() {
   const body = $('#tabBody'), ref = doc(db, 'site_public', 'access-add-customer');
@@ -2233,6 +2235,48 @@ async function tabCustomers() {
   }
   
 
+  /* ---- move a customer to another serial (SL): reorders shops/<uid>.customers in one transaction, so other changes are never overwritten ---- */
+  const moveCust = c => {
+    const N = custList ? custList.length : 0, sl = custList ? custList.findIndex(x => x && String(x.id) === String(c.id)) + 1 : 0;
+    if (!sl) { adminToast(pt('Customer not found. Press Refresh.', 'কাস্টমার পাওয়া যায়নি। Refresh চাপুন।')); return; }
+    openModal(pt('Move customer', 'কাস্টমার মুভ') + ' – ' + (c.name || ''),
+      '<div class="pay-hint">' + esc(pt('Current serial: SL ' + sl + ' of ' + N + '. Customers in between shift by one place.', 'বর্তমান সিরিয়াল: SL ' + sl + ' (মোট ' + N + ' জনের মধ্যে)। মাঝের কাস্টমাররা এক ঘর করে সরে যাবে।')) + '</div>'
+      + '<div class="fg"><label for="mvTo">' + esc(pt('New serial (SL)', 'নতুন সিরিয়াল (SL)')) + '</label><input id="mvTo" type="number" inputmode="numeric" min="1" max="' + N + '" step="1" value="' + sl + '"></div>'
+      + '<div class="mv-q"><button type="button" class="btn btn-sm" data-q="top">' + esc(pt('Top', 'সবার উপরে')) + '</button><button type="button" class="btn btn-sm" data-q="up">' + esc(pt('Up', 'উপরে')) + '</button><button type="button" class="btn btn-sm" data-q="down">' + esc(pt('Down', 'নিচে')) + '</button><button type="button" class="btn btn-sm" data-q="bottom">' + esc(pt('Bottom', 'সবার নিচে')) + '</button></div>'
+      + '<div class="msg" id="mvMsg" role="status"></div>',
+      '<button class="btn" id="mvCancel" type="button">' + esc(pt('Cancel', 'বাতিল')) + '</button><button class="btn btn-primary" id="mvGo" type="button">' + esc(pt('Move & Save', 'মুভ ও সংরক্ষণ')) + '</button>');
+    $('#mvCancel').addEventListener('click', closeModal);
+    const inp = $('#mvTo'); inp.focus(); inp.select();
+    document.querySelectorAll('.mv-q [data-q]').forEach(b => b.addEventListener('click', () => {
+      const cur = Math.round(Number(inp.value)) || sl, k = b.getAttribute('data-q');
+      inp.value = k === 'top' ? 1 : k === 'bottom' ? N : k === 'up' ? Math.max(1, cur - 1) : Math.min(N, cur + 1);
+    }));
+    $('#mvGo').addEventListener('click', async () => {
+      const btn = $('#mvGo'), to = Math.round(Number(inp.value));
+      if (!(to >= 1)) { setMsg('mvMsg', pt('Enter a serial number (1 or more).', 'সিরিয়াল নম্বর দিন (১ বা তার বেশি)।')); return; }
+      btn.disabled = true; setMsg('mvMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn');
+      let newSl = to, same = false;
+      try {
+        const ref = doc(db, 'shops', user.uid);
+        await withTimeout(SDK.runTransaction(db, async tx => {
+          const snap = await tx.get(ref), d = snap.exists() ? (snap.data() || {}) : {};
+          const arr = Array.isArray(d.customers) ? d.customers.slice() : [];
+          const i = arr.findIndex(x => x && String(x.id) === String(c.id));
+          if (i < 0) throw { code: 'customer-not-found' };
+          const j = Math.min(Math.max(to, 1), arr.length) - 1; newSl = j + 1; same = i === j;
+          if (same) return;
+          const it = arr.splice(i, 1)[0]; arr.splice(j, 0, it);
+          tx.update(ref, { customers: arr, customerCount: arr.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
+        }), 20000);
+        if (same) { setMsg('mvMsg', pt('Already at this serial.', 'আগে থেকেই এই সিরিয়ালে আছে।'), 'ok'); btn.disabled = false; return; }
+        if (custList) { const li = custList.findIndex(x => x && String(x.id) === String(c.id)); if (li >= 0) { const it = custList.splice(li, 1)[0]; custList.splice(Math.min(newSl - 1, custList.length), 0, it); } }
+        cuSort = 'sl'; cuDir = 1; if (!q.value.trim()) cuPage = Math.ceil(newSl / 30);
+        closeModal(); draw();
+        adminToast(pt('Moved to SL ' + newSl + '.', 'SL ' + newSl + '-এ সরানো হয়েছে।'));
+      } catch (e) { console.warn('move customer', e); setMsg('mvMsg', errText(e)); btn.disabled = false; }
+    });
+  };
+
   /* read-only customer card: same layout idea as the main app's view, with the added time and the Details (who added / who edited) */
   const infoCust = c => {
     const bn = lang() === 'bn', due = num(c.due), paid = num(c.paid), cur = Math.max(0, due - paid), addedTxt = rzAddedText(c, bn);
@@ -2269,13 +2313,18 @@ async function tabCustomers() {
     const H = [['sl', 'SL', 'ক্রম'], ['name', 'Customer Name', 'কাস্টমারের নাম'], ['address', 'Address', 'ঠিকানা'], ['source', 'Source', 'সোর্স'], ['status', 'Status', 'অবস্থা'], ['due', 'Total Due', 'মোট বাকি'], ['paid', 'Total Paid', 'মোট পরিশোধ'], ['cur', 'Current Due', 'বর্তমান বাকি']];
     const btn = (k, i, en, bnT, ic) => '<button type="button" class="sb" data-' + k + '="' + i + '" title="' + esc(pt(en, bnT)) + '" aria-label="' + esc(pt(en, bnT) + ': ' + (shown[i].name || '')) + '">' + ico(ic) + esc(pt(en, bnT)) + '</button>';
     box.innerHTML = '<table class="cu2"><thead><tr>' + H.map(h => '<th data-s="' + h[0] + '">' + esc(bn ? h[2] : h[1]) + (h[0] === cuSort ? (cuDir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th>' + esc(pt('Actions', 'অ্যাকশন')) + '</th></tr></thead><tbody>'
-      + shown.map((r, i) => '<tr><td>' + r.sl + '</td><td>' + esc(r.name || '-') + (r.c.phone ? '<small>' + esc(r.c.phone) + '</small>' : '') + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.source) + '</td><td>' + esc(bn ? stBn[r.status] : r.status) + '</td><td>' + num0(r.due) + '</td><td>' + num0(r.paid) + '</td><td>' + num0(r.cur) + '</td>'
-        + '<td><div class="acts">' + btn('ed', i, 'Edit', 'এডিট', 'pen') + btn('iv', i, 'Details', 'বিস্তারিত', 'info') + btn('pm', i, 'Pay', 'পেমেন্ট', 'coin') + btn('sv', i, 'Slip', 'স্লিপ', 'doc') + '</div></td></tr>').join('')
+      + shown.map((r, i) => '<tr data-ro="' + i + '" tabindex="0"><td>' + r.sl + '</td><td>' + esc(r.name || '-') + (r.c.phone ? '<small>' + esc(r.c.phone) + '</small>' : '') + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.source) + '</td><td>' + esc(bn ? stBn[r.status] : r.status) + '</td><td>' + num0(r.due) + '</td><td>' + num0(r.paid) + '</td><td>' + num0(r.cur) + '</td>'
+        + '<td><div class="acts">' + btn('ed', i, 'Edit', 'এডিট', 'pen') + btn('pm', i, 'Pay', 'পেমেন্ট', 'coin') + btn('mv', i, 'Move', 'মুভ', 'move') + btn('sv', i, 'Slip', 'স্লিপ', 'doc') + '</div></td></tr>').join('')
       + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td>' + num0(tb) + '</td><td>' + num0(tp) + '</td><td>' + num0(tc) + '</td><td></td></tr></tfoot></table>'
       + '<div class="pager"><span>' + esc(pt('Showing ' + (start + 1) + ' to ' + (start + shown.length) + ' of ' + hit.length + ' customers', hit.length + ' জনের মধ্যে ' + (start + 1) + ' থেকে ' + (start + shown.length) + ' দেখানো হচ্ছে')) + '</span><span><button type="button" class="btn btn-sm" id="cuPrev"' + (cuPage <= 1 ? ' disabled' : '') + '>' + esc(pt('Previous', 'আগের')) + '</button><span>' + cuPage + ' / ' + pages + '</span><button type="button" class="btn btn-sm" id="cuNext"' + (cuPage >= pages ? ' disabled' : '') + '>' + esc(pt('Next', 'পরের')) + '</button></span></div>';
     box.querySelectorAll('th[data-s]').forEach(h => h.addEventListener('click', () => { const k = h.getAttribute('data-s'); cuDir = k === cuSort ? -cuDir : 1; cuSort = k; cuPage = 1; draw(); }));
     box.querySelectorAll('[data-sv]').forEach(b => b.addEventListener('click', () => showSlip(shown[+b.getAttribute('data-sv')].c)));
-    box.querySelectorAll('[data-iv]').forEach(b => b.addEventListener('click', () => infoCust(shown[+b.getAttribute('data-iv')].c)));
+    box.querySelectorAll('tr[data-ro]').forEach(tr => {
+      const open = () => infoCust(shown[+tr.getAttribute('data-ro')].c);
+      tr.addEventListener('click', e => { if (!e.target.closest('.acts')) open(); });
+      tr.addEventListener('keydown', e => { if (e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
+    });
+    box.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => moveCust(shown[+b.getAttribute('data-mv')].c)));
     box.querySelectorAll('[data-ed]').forEach(b => b.addEventListener('click', () => editCust(shown[+b.getAttribute('data-ed')].c)));
     box.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => moneyCust(shown[+b.getAttribute('data-pm')].c)));
     $('#cuPrev').addEventListener('click', () => { cuPage--; draw(); }); $('#cuNext').addEventListener('click', () => { cuPage++; draw(); });
@@ -3004,7 +3053,14 @@ async function tabDue() {
       else {
         if (!confirm(t('dueOffAsk'))) { sw.disabled = false; return; }
         await setDoc(cfgRef(), { dcuDueOff: true }, { merge: true });          // set the stop flag first so the main app cannot republish
-        for (let k = 0; k < dueIds.length; k += 400) { const b = writeBatch(db); dueIds.slice(k, k + 400).forEach(id => b.delete(doc(db, 'public_dues', id))); await b.commit(); }
+        for (let k = 0; k < dueIds.length; k += 400) {
+          const part = dueIds.slice(k, k + 400);
+          try { const b = writeBatch(db); part.forEach(id => b.delete(doc(db, 'public_dues', id))); await b.commit(); }
+          catch (e) {
+            if (!e || e.code !== 'permission-denied') throw e;   /* a record that is already gone makes the delete rule fail for the whole batch: delete one by one, only the ones that still exist */
+            for (const id of part) { const r = doc(db, 'public_dues', id); const sn = await getDoc(r); if (sn.exists()) await SDK.deleteDoc(r); }
+          }
+        }
         await setDoc(cfgRef(), { dcuDueIds: [] }, { merge: true });
         setMsg('dMsg', t('dueOffDone'), 'ok');
       }
@@ -3285,7 +3341,7 @@ async function purge(doDelete) {
 }
 
 /* ============ POLLS: create / edit / publish / close / delete polls, see who took part, print or save the result report ============ */
-const POLL_RULES = "match /polls/{pollId} {\n  allow get, list: if request.auth != null || resource.data.status in ['published', 'closed'];\n  allow create, update, delete: if request.auth != null;\n\n  match /votes/{voteId} {\n    allow read, update, delete: if request.auth != null;\n\n    allow create: if request.auth != null || (\n      get(/databases/$(database)/documents/polls/$(pollId)).data.status == 'published'\n      && request.resource.data.keys().hasOnly(['kind','name','contact','choices','at','dev','ip'])\n      && request.resource.data.keys().hasAll(['kind','name','contact','choices','at','dev'])\n      && request.resource.data.kind in ['named','anon','walkin']\n      && request.resource.data.name is string && request.resource.data.name.size() <= 80\n      && request.resource.data.contact is string && request.resource.data.contact.size() <= 30\n      && request.resource.data.dev is string && request.resource.data.dev.size() <= 24\n      && request.resource.data.get('ip', '') is string && request.resource.data.get('ip', '').size() <= 45\n      && request.resource.data.choices is list\n      && request.resource.data.choices.size() >= 1 && request.resource.data.choices.size() <= 20\n      && request.resource.data.at is timestamp\n      && request.resource.data.at > request.time - duration.value(24, 'h')\n      && request.resource.data.at < request.time + duration.value(24, 'h')\n      && (\n        (request.resource.data.kind == 'named'\n          && voteId.matches('^c[0-9a-f]{40}$')\n          && request.resource.data.name.size() >= 2\n          && request.resource.data.contact.matches('^01[0-9]{9}$'))\n        ||\n        (request.resource.data.kind in ['anon','walkin']\n          && voteId.matches('^a[0-9a-z]{24}$'))\n      )\n    );\n  }\n}";
+const POLL_RULES = "// Uses isOwner() that is already defined at the top of your rules (request.auth.uid == YOUR owner UID).\nmatch /polls/{pollId} {\n  allow get, list: if isOwner() || resource.data.status in ['published', 'closed'];\n  allow create, update, delete: if isOwner();\n\n  match /votes/{voteId} {\n    allow read, update, delete: if isOwner();\n\n    allow create: if isOwner() || (\n      get(/databases/$(database)/documents/polls/$(pollId)).data.status == 'published'\n      && request.resource.data.keys().hasOnly(['kind','name','contact','choices','at','dev','ip'])\n      && request.resource.data.keys().hasAll(['kind','name','contact','choices','at','dev'])\n      && request.resource.data.kind in ['named','anon','walkin']\n      && request.resource.data.name is string && request.resource.data.name.size() <= 80\n      && request.resource.data.contact is string && request.resource.data.contact.size() <= 30\n      && request.resource.data.dev is string && request.resource.data.dev.size() <= 24\n      && request.resource.data.get('ip', '') is string && request.resource.data.get('ip', '').size() <= 45\n      && request.resource.data.choices is list\n      && request.resource.data.choices.size() >= 1 && request.resource.data.choices.size() <= 20\n      && request.resource.data.at is timestamp\n      && request.resource.data.at > request.time - duration.value(24, 'h')\n      && request.resource.data.at < request.time + duration.value(24, 'h')\n      && (\n        (request.resource.data.kind == 'named'\n          && voteId.matches('^c[0-9a-f]{40}$')\n          && request.resource.data.name.size() >= 2\n          && request.resource.data.contact.matches('^01[0-9]{9}$'))\n        ||\n        (request.resource.data.kind in ['anon','walkin']\n          && voteId.matches('^a[0-9a-z]{24}$'))\n      )\n    );\n  }\n}";
 const PLT = {
   en: {
     h: 'Polls', sub: 'Create polls for your customers, see who took part, and print the result report.', nw: 'New poll', rules: 'Firestore rules',
@@ -3634,33 +3690,7 @@ function plPrint(withList) {
    Firestore:  payment_settings/main  (methods + options, public read)   payments/{id}  (customer submissions, public create) */
 T.en.tPay = 'Payments'; T.bn.tPay = 'পেমেন্ট';
 ICON.pay = '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>';
-const PAY_RULES = `match /payment_settings/{docId} {
-  allow get: if true;
-  allow list, create, update, delete: if request.auth != null;
-}
-
-match /payments/{payId} {
-  allow get: if true;
-  allow list, update, delete: if request.auth != null;
-
-  allow create: if request.auth != null || (
-    request.resource.data.keys().hasOnly(['name','phone','amount','method','methodLabel','trxId','sender','note','status','at','dev'])
-    && request.resource.data.keys().hasAll(['name','phone','amount','method','trxId','status','at','dev'])
-    && request.resource.data.status == 'pending'
-    && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 80
-    && request.resource.data.phone is string && request.resource.data.phone.matches('^01[0-9]{9}$')
-    && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
-    && request.resource.data.method is string && request.resource.data.method.size() <= 24
-    && request.resource.data.get('methodLabel', '') is string && request.resource.data.get('methodLabel', '').size() <= 60
-    && request.resource.data.trxId is string && request.resource.data.trxId.size() >= 6 && request.resource.data.trxId.size() <= 30
-    && request.resource.data.get('sender', '') is string && request.resource.data.get('sender', '').size() <= 30
-    && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 200
-    && request.resource.data.dev is string && request.resource.data.dev.size() <= 24
-    && request.resource.data.at is timestamp
-    && request.resource.data.at > request.time - duration.value(24, 'h')
-    && request.resource.data.at < request.time + duration.value(24, 'h')
-  );
-}`;
+const PAY_RULES = "// Uses isOwner() that is already defined at the top of your rules (request.auth.uid == YOUR owner UID).\nmatch /payment_settings/{docId} {\n  allow get: if true;\n  allow list: if isOwner();\n  allow create, update, delete: if isOwner();\n}\n\nmatch /payments/{payId} {\n  allow get: if true;\n  allow list, update, delete: if isOwner();\n\n  allow create: if isOwner() || (\n    request.resource.data.keys().hasOnly(['name','phone','amount','method','methodLabel','trxId','sender','note','status','at','dev'])\n    && request.resource.data.keys().hasAll(['name','phone','amount','method','trxId','status','at','dev'])\n    && request.resource.data.status == 'pending'\n    && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 80\n    && request.resource.data.phone is string && request.resource.data.phone.matches('^01[0-9]{9}$')\n    && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000\n    && request.resource.data.method is string && request.resource.data.method.size() <= 24\n    && request.resource.data.get('methodLabel', '') is string && request.resource.data.get('methodLabel', '').size() <= 60\n    && request.resource.data.trxId is string && request.resource.data.trxId.size() >= 6 && request.resource.data.trxId.size() <= 30\n    && request.resource.data.get('sender', '') is string && request.resource.data.get('sender', '').size() <= 30\n    && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 200\n    && request.resource.data.dev is string && request.resource.data.dev.size() <= 24\n    && request.resource.data.at is timestamp\n    && request.resource.data.at > request.time - duration.value(24, 'h')\n    && request.resource.data.at < request.time + duration.value(24, 'h')\n  );\n}";
 const PY_T = { bkash: { l: 'bKash', c: '#e2136e' }, nagad: { l: 'Nagad', c: '#f6921e' }, rocket: { l: 'Rocket', c: '#8c3494' }, upay: { l: 'Upay', c: '#d9a400' }, bank: { l: 'Bank account', c: '#1f4e79' }, other: { l: 'Other', c: '#546e7a' } };
 const PY_KINDS = ['Personal', 'Agent', 'Merchant', 'Payment'];
 const pyKindL = k => ({ Personal: pt('Personal', 'পার্সোনাল'), Agent: pt('Agent', 'এজেন্ট'), Merchant: pt('Merchant', 'মার্চেন্ট'), Payment: pt('Payment', 'পেমেন্ট') })[k] || k;
