@@ -2034,6 +2034,7 @@ async function tabDlLog() {
 }
 
 async function tabCustomers() {
+  let acOpen = false;   /* must be declared before first use (was below -> blank page) */
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('cuH')) + '</h2>'
     + '<div class="fg" style="margin-top:12px"><input id="cuQ" type="search" placeholder="' + esc(t('cuPh')) + '" autocomplete="off" aria-label="' + esc(t('cuH')) + '"></div>'
     + '<div class="msg" id="cuMsg" role="status"></div><p class="muted" id="cuInfo"></p>'
@@ -2079,7 +2080,7 @@ async function tabCustomers() {
     btn.disabled = false;
   });
   const q = $('#cuQ');
-  let cuPage = 1, cuSort = 'sl', cuDir = 1, cuUnsub = null, acOpen = false;
+  let cuPage = 1, cuSort = 'sl', cuDir = 1, cuUnsub = null;
   const num = v => Math.max(0, Math.round(Number(v)) || 0);
   const normPhone = v => {
     let p = String(v || '').replace(/[\u09E6-\u09EF]/g, d => String(d.charCodeAt(0) - 0x09E6)).replace(/[\s-]/g, '');
