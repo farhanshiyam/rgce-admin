@@ -1032,6 +1032,105 @@ async function getFresh(ref) {
   try { return await withTimeout(getDocFromServer(ref), 10000); }
   catch (e) { if (e && e.code === 'permission-denied') throw e; return await withTimeout(getDoc(ref), 8000); }
 }
+/* ===== Google Sheet sync: every customer change made here also updates the Google Sheet by itself (same rows and same Apps Script as the Add Customer and main apps) =====
+   A change marks the sheet as "pending", a moment later the whole sheet is rewritten from the server copy; if that fails (offline, script error) the mark stays and it is retried
+   when the internet is back and every minute, so nothing is lost. */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbw_7U4RMPHBxJIDxayIjzSwDT5tIJbFRVW1Uzx8qmkbKTxEOfu39Mptw1c-FFqhrUkAPg/exec';
+const SHEET_ID = '1LA-AbQ24BmmTqOk9We4zTC_RdsgX4oZCct-_nu8b1j8', SHEET_PEND = 'rgce_adm_sheet';
+let shBusy = false, shAgain = false, shTimer = null, shWarned = false, shLast = null;
+const shTitle = v => String(v || '').replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
+const shPending = () => { try { return localStorage.getItem(SHEET_PEND) === '1'; } catch (e) { return false; } };
+function sheetQueue(ms) {
+  try { localStorage.setItem(SHEET_PEND, '1'); } catch (e) {}
+  clearTimeout(shTimer); shTimer = setTimeout(sheetSync, ms == null ? 1500 : ms);
+}
+async function sheetSync() {
+  if (!user) return;
+  if (shBusy) { shAgain = true; return false; }
+  shBusy = true; let okRun = false;
+  try {
+    const snap = await getFresh(doc(db, 'shops', user.uid));
+    const list = snap.exists() && Array.isArray((snap.data() || {}).customers) ? snap.data().customers : [];
+    if (!list.length) { try { localStorage.removeItem(SHEET_PEND); } catch (e) {} return; }   /* never wipe the sheet from an empty list (the main app refuses the same way) */
+    const today = new Date().toLocaleDateString('en-GB'), now = new Date().toLocaleString('en-GB');
+    const data = list.map((c, i) => {
+      const due = +c.due || 0, paid = +c.paid || 0, cur = Math.max(0, due - paid);
+      return { ID: c.id || 'CUST-' + (i + 1), Date: c.dateAdded || today, Name: shTitle(c.name) || 'Unnamed', Phone: c.phone || 'N/A', Address: shTitle(c.address) || 'N/A', Due: due, Paid: paid, 'Current Due': cur,
+        Status: !due && !paid ? 'Hidden Due' : cur > 0 ? (paid ? 'Partial Paid' : 'Due') : 'Paid', Source: c.source || 'N/A', Notes: (c.note || '').substring(0, 200), 'Last Sync': now };
+    });
+    const idToken = await (auth.currentUser || user).getIdToken();
+    const res = await withTimeout(fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'updateSheet', spreadsheetId: SHEET_ID, sheetName: 'Sheet1', data: data, idToken: idToken }) }), 40000);
+    const j = await res.json();
+    if (!j.success) throw new Error(j.error || 'Sheet update failed');
+    try { localStorage.removeItem(SHEET_PEND); } catch (e) {}
+    shWarned = false; okRun = true; shLast = { ok: true, at: Date.now(), n: data.length };
+    adminToast(pt('Google Sheet updated.', 'Google Sheet আপডেট হয়েছে।'));
+  } catch (e) {
+    console.warn('sheet sync', e);
+    const why = String((e && (e.message || e.code)) || e || 'error').slice(0, 140);
+    shLast = { ok: false, at: Date.now(), msg: why };
+    if (!shWarned) { shWarned = true; adminToast(pt('Saved, but the Google Sheet was not updated yet (' + why + '). It will retry by itself.', 'সেভ হয়েছে, কিন্তু Google Sheet এখনো আপডেট হয়নি (' + why + ')। নিজে থেকে আবার চেষ্টা করবে।')); }
+  } finally {
+    shBusy = false;
+    if (shAgain) { shAgain = false; sheetQueue(800); }
+  }
+  return okRun;
+}
+addEventListener('online', () => { if (shPending() && user) setTimeout(sheetSync, 1500); });
+setInterval(() => { if (shPending() && user && navigator.onLine && !shBusy) sheetSync(); }, 60000);
+setTimeout(() => { if (shPending() && user) sheetSync(); }, 10000);
+
+/* ===== Transaction ledger sheet: every payment / due / edit entry made here is also added to the ledger sheet, same columns as the main app and the Add Customer site =====
+   Entries wait in a small queue on this device and are sent one by one; if sending fails they stay and are retried. */
+const TXN_URL = 'https://script.google.com/macros/s/AKfycbyjSmRW5d9oPxWij-aRYZvz_7_RATW6AN2TRp5FvvdCYg7AWdc5jHlEJ-NdMZwnNyhAOQ/exec';
+const TXN_SHEET_ID = '1ZqqRi3j32fdBdT8nQ35OnnFWYNMThfjM_nHB95BSBeQ', TXN_Q = 'rgce_adm_txn';
+let txBusy = false, txAgain = false, txTimer = null, txWarned = false, txLast = null;
+const txKey = t => [t && t.ts, t && t.type, t && t.amount, t && t.note].join('|');
+const txQ = () => { try { const a = JSON.parse(localStorage.getItem(TXN_Q) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const txSet = a => { try { localStorage.setItem(TXN_Q, JSON.stringify(a.slice(-300))); } catch (e) {} };
+const txHash = str => { let x = 2166136261; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; };
+function txnEnqueue(c, list) {
+  if (!c || !list || !list.length) return;
+  const q = txQ();
+  list.forEach(t => {
+    const ts = Number(t.ts) || Date.now();
+    q.push({ TxnID: 'TXN-' + ts + '-' + (txHash(String(c.id) + '|' + t.type + '|' + t.amount) % 10000), Timestamp: new Date(ts).toISOString(), CustomerID: c.id || '', CustomerName: c.name || '', CustomerPhone: c.phone || '', CustomerAddress: c.address || '',
+      Type: t.type || '', Amount: Number(t.amount) || 0, Note: (t.note ? t.note + ' \u00b7 ' : '') + 'by ' + DEV_NAME });
+  });
+  txSet(q);
+  clearTimeout(txTimer); txTimer = setTimeout(txnFlush, 1000);
+}
+async function txnFlush() {
+  if (!user) return false;
+  if (txBusy) { txAgain = true; return false; }
+  if (!txQ().length) return true;
+  txBusy = true; let ok = false, sent = 0;
+  try {
+    const idToken = await (auth.currentUser || user).getIdToken();
+    let r;
+    while ((r = txQ()[0])) {
+      const res = await withTimeout(fetch(TXN_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addTxn', spreadsheetId: TXN_SHEET_ID, record: r, idToken: idToken }) }), 30000);
+      const j = await res.json();
+      if (!j.success) throw new Error(j.error || 'Transaction sheet failed');
+      txSet(txQ().filter(x => x.TxnID !== r.TxnID)); sent++;
+    }
+    ok = true; txWarned = false; txLast = { ok: true, at: Date.now(), n: sent };
+    if (sent) adminToast(pt('Transaction sheet updated.', 'Transaction Sheet আপডেট হয়েছে।'));
+  } catch (e) {
+    console.warn('txn sheet', e);
+    const why = String((e && (e.message || e.code)) || e || 'error').slice(0, 140);
+    txLast = { ok: false, at: Date.now(), msg: why };
+    if (!txWarned) { txWarned = true; adminToast(pt('Saved, but the transaction sheet was not updated yet (' + why + '). It will retry by itself.', 'সেভ হয়েছে, কিন্তু Transaction Sheet এখনো আপডেট হয়নি (' + why + ')। নিজে থেকে আবার চেষ্টা করবে।')); }
+  } finally {
+    txBusy = false;
+    if (txAgain) { txAgain = false; clearTimeout(txTimer); txTimer = setTimeout(txnFlush, 800); }
+  }
+  return ok;
+}
+addEventListener('online', () => { if (txQ().length && user) setTimeout(txnFlush, 1800); });
+setInterval(() => { if (txQ().length && user && navigator.onLine && !txBusy) txnFlush(); }, 60000);
+setTimeout(() => { if (txQ().length && user) txnFlush(); }, 12000);
+
 async function changePassword(role, pw) {
   const data = { updatedAt: serverTimestamp() }; data[role] = await makeEntry(pw);
   await setDoc(cfgRef(), data, { merge: true });
@@ -1698,6 +1797,7 @@ async function flChangeCust(k, from, to) {
     const out = arr.map(c => { if (c && String(c[f] == null ? '' : c[f]).trim() === from) { n++; const u = Object.assign({}, c); u[f] = to; u.modifiedAt = Date.now(); u.editedBy = WHO; u.editedAt = u.modifiedAt; return u; } return c; });
     if (n) tx.update(ref, { customers: out, customerCount: out.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
   }), 25000);
+  if (n) sheetQueue();
   return n;
 }
 FL.ui = null;   /* the row being renamed / removed: { k, i, mode: 'ren' | 'del', n (customers using it), val } */
@@ -1729,6 +1829,38 @@ T.en.tRegDesign = 'Register design'; T.bn.tRegDesign = 'রেজিস্টা
 T.en.tInvRules = 'Invoice rules'; T.bn.tInvRules = 'ইনভয়েস নিয়ম';
 T.en.tShopNote = 'Shop notice'; T.bn.tShopNote = 'শপ বার্তা';
 /* Sub pages of Site controls. Each one shows the original card unchanged (same design, same settings), moved out of the Site controls page. */
+/* Customers table > Move button is a control: hidden by default, switched on/off in Site controls (kept on this device only) */
+const MV_KEY = 'rgce_adm_move';
+const mvOn = () => { try { return localStorage.getItem(MV_KEY) === '1'; } catch (e) { return false; } };
+function mvCard() {
+  const on = mvOn();
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Customers table: Move option', 'কাস্টমার টেবিল: Move অপশন')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Moving a customer to another SL is rarely needed, so the Move button stays hidden in the Customers table. Turn this on only when you need it, then turn it off again. Saved on this device only.', 'কাস্টমারকে অন্য SL-এ সরানোর দরকার কম হয়, তাই Customers টেবিলে Move বাটন লুকানো থাকে। দরকার হলে এটা চালু করুন, কাজ শেষে আবার বন্ধ করুন। শুধু এই ডিভাইসে সেভ থাকে।')) + '</p>'
+    + '<label style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"><input type="checkbox" role="switch" id="mvSw"' + (on ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--primary);flex:none">'
+    + '<span style="flex:1">' + esc(pt('Show Move button in Customers table', 'Customers টেবিলে Move বাটন দেখান')) + '</span><b id="mvSt" style="font-size:12.5px"></b></label></div>');
+  const paint = () => { const b = $('#mvSt'), v = $('#mvSw').checked; b.textContent = v ? pt('Shown', 'দেখানো হচ্ছে') : pt('Hidden', 'লুকানো'); b.style.color = v ? 'var(--ok,#1a7f37)' : 'var(--danger)'; };
+  $('#mvSw').addEventListener('change', e => { try { if (e.target.checked) localStorage.setItem(MV_KEY, '1'); else localStorage.removeItem(MV_KEY); } catch (x) {} paint(); });
+  paint();
+}
+function gsCard() {
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Google Sheet', 'Google Sheet')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Every customer change made in this admin app updates the customer sheet by itself, and every payment / due / edit entry is added to the transaction ledger sheet. Use the button to send everything right now and to see the exact result.', 'অ্যাডমিন অ্যাপে কাস্টমারের যেকোনো পরিবর্তনে Customer Sheet নিজে থেকে আপডেট হয়, আর প্রতিটি পেমেন্ট / বাকি / এডিটের এন্ট্রি Transaction Sheet-এও যোগ হয়। সব এখনই পাঠাতে এবং ঠিক কী ফল হলো দেখতে বাটন চাপুন।')) + '</p>'
+    + '<div class="cbtns" style="margin-top:0"><button class="btn btn-sm btn-primary" id="gsNow" type="button">' + esc(pt('Update both sheets now', 'এখনই দুটো শীটই আপডেট করুন')) + '</button></div>'
+    + '<div class="msg" id="gsMsg" role="status"></div></div>');
+  const show = () => {
+    const tm = x => new Date(x.at).toLocaleTimeString(), left = txQ().length;
+    const a = !shLast ? (shPending() ? pt('Customer sheet: waiting to send', 'Customer Sheet: পাঠানোর অপেক্ষায়') : '') : shLast.ok ? pt('Customer sheet: updated at ' + tm(shLast) + ' (' + shLast.n + ' customers)', 'Customer Sheet: ' + tm(shLast) + '-এ আপডেট (' + shLast.n + ' জন)') : pt('Customer sheet: FAILED at ' + tm(shLast) + ' - ' + shLast.msg, 'Customer Sheet: ' + tm(shLast) + '-এ ব্যর্থ - ' + shLast.msg);
+    const b = !txLast ? (left ? pt('Transaction sheet: ' + left + ' waiting to send', 'Transaction Sheet: ' + left + 'টি পাঠানোর অপেক্ষায়') : '') : txLast.ok ? pt('Transaction sheet: OK at ' + tm(txLast) + (left ? ' (' + left + ' waiting)' : ''), 'Transaction Sheet: ' + tm(txLast) + '-এ ঠিক আছে' + (left ? ' (' + left + 'টি বাকি)' : '')) : pt('Transaction sheet: FAILED at ' + tm(txLast) + ' - ' + txLast.msg + ' (' + left + ' waiting)', 'Transaction Sheet: ' + tm(txLast) + '-এ ব্যর্থ - ' + txLast.msg + ' (' + left + 'টি বাকি)');
+    const bad = (shLast && !shLast.ok) || (txLast && !txLast.ok);
+    setMsg('gsMsg', [a, b].filter(Boolean).join('  |  '), bad ? undefined : (a || b) ? 'ok' : 'warn');
+  };
+  show();
+  $('#gsNow').addEventListener('click', async () => {
+    const b = $('#gsNow'); if (b.disabled) return; b.disabled = true; setMsg('gsMsg', pt('Updating...', 'আপডেট হচ্ছে...'), 'warn');
+    try { await sheetSync(); await txnFlush(); } finally { b.disabled = false; }
+    show();
+  });
+}
 function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody').firstElementChild; if (c) c.style.marginTop = '0'; }
 function tabMainCtl() { subPage(mainCtlCard); }
 function tabRegDesign() { subPage(regStyleCard); }
@@ -2073,6 +2205,8 @@ async function tabCustomers() {
     try {
       await withTimeout(SDK.updateDoc(doc(db, 'shops', user.uid), { customers: SDK.arrayUnion(c), updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } }), 15000);   // atomic append: never rewrites the other customers
       if (custList) custList.push(c);
+      try { txnEnqueue(c, c.transactionHistory || []); } catch (e) { console.warn(e); }
+      sheetQueue();
       ['acN', 'acP', 'acD', 'acPd'].forEach(id => { $('#' + id).value = ''; }); ddClear('acA'); ddClear('acS');
       setMsg('acMsg', pt('Customer added: ', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09AF\u09CB\u0997 \u09B9\u09DF\u09C7\u099B\u09C7: ') + name, 'ok'); $('#acN').focus();
     } catch (e) {
@@ -2097,7 +2231,7 @@ async function tabCustomers() {
   /* Changes ONE customer inside shops/<uid>.customers as a transaction: the newest data is read first, so changes made
      meanwhile in the main app (or on another device) are never overwritten. Returns the saved customer. */
   const changeCust = async (id, mutate) => {
-    const ref = doc(db, 'shops', user.uid); let saved = null;
+    const ref = doc(db, 'shops', user.uid); let saved = null, before = null;
     await withTimeout(SDK.runTransaction(db, async tx => {
       const snap = await tx.get(ref);
       const d = snap.exists() ? (snap.data() || {}) : {};
@@ -2105,11 +2239,14 @@ async function tabCustomers() {
       const i = arr.findIndex(x => x && String(x.id) === String(id));
       if (i < 0) throw { code: 'customer-not-found' };
       const c = JSON.parse(JSON.stringify(arr[i]));
+      before = new Set((Array.isArray(c.transactionHistory) ? c.transactionHistory : []).map(txKey));
       mutate(c);
       c.modifiedAt = Date.now(); c.editedBy = WHO; c.editedAt = c.modifiedAt;
       arr[i] = c; saved = c;
       tx.update(ref, { customers: arr, customerCount: arr.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
     }), 20000);
+    try { if (saved && before) txnEnqueue(saved, (saved.transactionHistory || []).filter(t => !before.has(txKey(t)))); } catch (e) { console.warn(e); }
+    sheetQueue();
     return saved;
   };
   const errText = e => {
@@ -2268,6 +2405,7 @@ async function tabCustomers() {
           const it = arr.splice(i, 1)[0]; arr.splice(j, 0, it);
           tx.update(ref, { customers: arr, customerCount: arr.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
         }), 20000);
+        if (!same) sheetQueue();
         if (same) { setMsg('mvMsg', pt('Already at this serial.', 'আগে থেকেই এই সিরিয়ালে আছে।'), 'ok'); btn.disabled = false; return; }
         if (custList) { const li = custList.findIndex(x => x && String(x.id) === String(c.id)); if (li >= 0) { const it = custList.splice(li, 1)[0]; custList.splice(Math.min(newSl - 1, custList.length), 0, it); } }
         cuSort = 'sl'; cuDir = 1; if (!q.value.trim()) cuPage = Math.ceil(newSl / 30);
@@ -2314,7 +2452,7 @@ async function tabCustomers() {
     const btn = (k, i, en, bnT, ic) => '<button type="button" class="sb" data-' + k + '="' + i + '" title="' + esc(pt(en, bnT)) + '" aria-label="' + esc(pt(en, bnT) + ': ' + (shown[i].name || '')) + '">' + ico(ic) + esc(pt(en, bnT)) + '</button>';
     box.innerHTML = '<table class="cu2"><thead><tr>' + H.map(h => '<th data-s="' + h[0] + '">' + esc(bn ? h[2] : h[1]) + (h[0] === cuSort ? (cuDir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th>' + esc(pt('Actions', 'অ্যাকশন')) + '</th></tr></thead><tbody>'
       + shown.map((r, i) => '<tr data-ro="' + i + '" tabindex="0"><td>' + r.sl + '</td><td>' + esc(r.name || '-') + (r.c.phone ? '<small>' + esc(r.c.phone) + '</small>' : '') + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.source) + '</td><td>' + esc(bn ? stBn[r.status] : r.status) + '</td><td>' + num0(r.due) + '</td><td>' + num0(r.paid) + '</td><td>' + num0(r.cur) + '</td>'
-        + '<td><div class="acts">' + btn('ed', i, 'Edit', 'এডিট', 'pen') + btn('pm', i, 'Pay', 'পেমেন্ট', 'coin') + btn('mv', i, 'Move', 'মুভ', 'move') + btn('sv', i, 'Slip', 'স্লিপ', 'doc') + '</div></td></tr>').join('')
+        + '<td><div class="acts">' + btn('ed', i, 'Edit', 'এডিট', 'pen') + btn('pm', i, 'Pay', 'পেমেন্ট', 'coin') + (mvOn() ? btn('mv', i, 'Move', 'মুভ', 'move') : '') + btn('sv', i, 'Slip', 'স্লিপ', 'doc') + '</div></td></tr>').join('')
       + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td>' + num0(tb) + '</td><td>' + num0(tp) + '</td><td>' + num0(tc) + '</td><td></td></tr></tfoot></table>'
       + '<div class="pager"><span>' + esc(pt('Showing ' + (start + 1) + ' to ' + (start + shown.length) + ' of ' + hit.length + ' customers', hit.length + ' জনের মধ্যে ' + (start + 1) + ' থেকে ' + (start + shown.length) + ' দেখানো হচ্ছে')) + '</span><span><button type="button" class="btn btn-sm" id="cuPrev"' + (cuPage <= 1 ? ' disabled' : '') + '>' + esc(pt('Previous', 'আগের')) + '</button><span>' + cuPage + ' / ' + pages + '</span><button type="button" class="btn btn-sm" id="cuNext"' + (cuPage >= pages ? ' disabled' : '') + '>' + esc(pt('Next', 'পরের')) + '</button></span></div>';
     box.querySelectorAll('th[data-s]').forEach(h => h.addEventListener('click', () => { const k = h.getAttribute('data-s'); cuDir = k === cuSort ? -cuDir : 1; cuSort = k; cuPage = 1; draw(); }));
@@ -2781,6 +2919,7 @@ function openClear(kind) {
         const res = caApply(kind, sel, cur); changed = res.n;
         tx.update(ref, { customers: res.out, customerCount: res.out.length, updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } });
       }), 20000);
+      if (changed) sheetQueue();
       logAct('clear', kind + ': ' + changed + ' customers'); flushLog();
       closeModal();
       setMsg('caCardMsg', pt('Done: ' + K.en + ' (' + changed + ' customers). Keep the backup file safe.', 'সম্পন্ন: ' + K.bn + ' (' + changed + ' জন কাস্টমার)। ব্যাকআপ ফাইলটা সাবধানে রাখুন।'), 'ok');
@@ -3029,6 +3168,8 @@ async function tabDue() {
   $('#dRules').value = RULES_TEXT;
   $('#dShowRules').addEventListener('click', () => { const r = $('#dRulesRow'), open = r.hidden; r.hidden = !open; $('#dShowRules').setAttribute('aria-expanded', String(open)); $('#dShowTxt').textContent = open ? pt('Hide rules', 'রুলস লুকান') : pt('Show rules', 'রুলস দেখান'); });
   mntCard();
+  mvCard();
+  gsCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
