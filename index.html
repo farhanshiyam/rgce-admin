@@ -114,6 +114,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill{display:inline-block;padding:2px 12px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid var(--border)}
 .pill.on{color:var(--success);border-color:var(--success)}
 .pill.off{color:var(--danger);border-color:var(--danger)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
 .crow{padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25)}
 .crow.sw,.sw1{display:flex;align-items:center;gap:10px;cursor:pointer}
 .crow input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--primary);flex:none}
@@ -201,6 +202,9 @@ body:not(.side-open) .sb-user{margin:0 10px 10px;padding:6px;justify-content:cen
 .chev:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .chev svg{transition:transform .2s}
 .chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+.chev-nav svg:last-child{margin-left:auto;flex:none;transition:transform .2s}
+.chev-nav[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}
+body:not(.side-open) .side .chev-nav svg:last-child{display:none}
 @media(prefers-reduced-motion:reduce){.chev svg{transition:none}}
 body:not(.side-open) .side .chev{display:none}
 body:not(.side-open) .side .sub-grp[hidden]{display:block}
@@ -1209,17 +1213,20 @@ const ICON = {
 };
 const ico = k => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
 /* Site controls is a collapsible parent: its sub items (Address & Source, Add Customer access) stay closed until the arrow is used; opening one of them opens the group */
-const SIDE_SUBS = ['mainctl', 'regdesign', 'invrules', 'shopnote', 'lists', 'access', 'dllog'];
+const SIDE_SUBS = ['due', 'mainctl', 'regdesign', 'invrules', 'shopnote', 'lists', 'access', 'dllog', 'cmove', 'gsheet'];
+T.en.tDueChk = 'Due check'; T.bn.tDueChk = 'বাকি চেক'; T.en.tMove = 'Move option'; T.bn.tMove = 'Move অপশন'; T.en.tGSheet = 'Google Sheet'; T.bn.tGSheet = 'Google Sheet';
+ICON.cmove = ICON.move; ICON.gsheet = ICON.doc;
+ROUTE.cmove = 'move-option'; LABEL.cmove = 'tMove'; ROUTE.gsheet = 'google-sheet'; LABEL.gsheet = 'tGSheet'; LABEL.due = 'tDueChk';   /* "Site controls" itself has no page any more: it is only the heading that opens these sub pages */
 let sideSub = false, sideTab = '';
 function renderSide() {
   const s = $('#side'); if (!s) return;
   if (SIDE_SUBS.indexOf(tab) > -1 && sideTab !== tab) sideSub = true;
   sideTab = tab;
   if (!user) { s.innerHTML = ''; return; }
-  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'due', 'mainctl', 'regdesign', 'invrules', 'shopnote', 'lists', 'access', 'dllog']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
+  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'sitectl']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
   const navLink = k => { return '<a class="nav' + (SIDE_SUBS.indexOf(k) > -1 ? ' sub' : '') + (tab === k ? ' on' : '') + '" href="' + BASE + ROUTE[k] + '" title="' + esc(t(LABEL[k])) + '" data-tab="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + esc(t(LABEL[k])) + '</span></a>'; };
-  const gItems = keys => keys.filter(k => SIDE_SUBS.indexOf(k) < 0).map(k => k === 'due'
-    ? '<div class="nav-wrap">' + navLink(k) + '<button class="chev" type="button" data-a="subtoggle" aria-expanded="' + (sideSub ? 'true' : 'false') + '" aria-controls="subGrp" title="' + esc(pt('Show / hide sub items', 'সাব-আইটেম দেখান / লুকান')) + '" aria-label="' + esc(pt('Show / hide sub items', 'সাব-আইটেম দেখান / লুকান')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></div>'
+  const gItems = keys => keys.filter(k => SIDE_SUBS.indexOf(k) < 0).map(k => k === 'sitectl'
+    ? '<button class="nav chev-nav" type="button" data-a="subtoggle" aria-expanded="' + (sideSub ? 'true' : 'false') + '" aria-controls="subGrp" title="' + esc(t('tDue')) + '">' + ico('due') + '<span>' + esc(t('tDue')) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>'
       + '<div class="sub-grp" id="subGrp"' + (sideSub ? '' : ' hidden') + '>' + SIDE_SUBS.map(navLink).join('') + '</div>'
     : navLink(k)).join('');
   const mail = user.email || '', isBn = lang() === 'bn';
@@ -1401,7 +1408,7 @@ function renderPanel() {
   if (location.pathname !== want || location.search || location.hash) { try { history.replaceState(null, '', want); } catch (e) {} }
   document.title = t(LABEL[tab]) + ' - ' + t('title');
   app.innerHTML = '<div id="tabBody"></div>';
-  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, shopnote: tabShopNote, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing, dllog: tabDlLog })[tab]();
+  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, cmove: tabMove, gsheet: tabGSheet, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, shopnote: tabShopNote, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing, dllog: tabDlLog })[tab]();
 }
 
 /* ---------- tab: products (images + products.json live in a GitHub repo folder; no Firebase Storage) ---------- */
@@ -1845,30 +1852,97 @@ function mvCard() {
   paint();
 }
 function gsCard() {
-  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Google Sheet', 'Google Sheet')) + '</h2>'
-    + '<p class="muted">' + esc(pt('Every customer change made in this admin app updates the customer sheet by itself, and every payment / due / edit entry is added to the transaction ledger sheet. Use the two buttons to send each sheet right now and to see the exact result.', 'অ্যাডমিন অ্যাপে কাস্টমারের যেকোনো পরিবর্তনে Customer Sheet নিজে থেকে আপডেট হয়, আর প্রতিটি পেমেন্ট / বাকি / এডিটের এন্ট্রি Transaction Sheet-এও যোগ হয়। প্রতিটি শীট এখনই পাঠাতে এবং ঠিক কী ফল হলো দেখতে দুটো বাটনের একটি চাপুন।')) + '</p>'
-    + '<div class="cbtns" style="margin-top:0"><button class="btn btn-sm btn-primary" id="gsCust" type="button">' + esc(pt('Update Customer Sheet', 'Customer Sheet আপডেট করুন')) + '</button><button class="btn btn-sm btn-primary" id="gsTxn" type="button">' + esc(pt('Update Transaction Sheet', 'Transaction Sheet আপডেট করুন')) + '</button></div>'
-    + '<div class="msg" id="gsMsg" role="status"></div></div>');
-  const show = () => {
-    const tm = x => new Date(x.at).toLocaleTimeString(), left = txQ().length;
-    const a = !shLast ? (shPending() ? pt('Customer sheet: waiting to send', 'Customer Sheet: পাঠানোর অপেক্ষায়') : '') : shLast.ok ? pt('Customer sheet: updated at ' + tm(shLast) + ' (' + shLast.n + ' customers)', 'Customer Sheet: ' + tm(shLast) + '-এ আপডেট (' + shLast.n + ' জন)') : pt('Customer sheet: FAILED at ' + tm(shLast) + ' - ' + shLast.msg, 'Customer Sheet: ' + tm(shLast) + '-এ ব্যর্থ - ' + shLast.msg);
-    const b = !txLast ? (left ? pt('Transaction sheet: ' + left + ' waiting to send', 'Transaction Sheet: ' + left + 'টি পাঠানোর অপেক্ষায়') : '') : txLast.ok ? pt('Transaction sheet: OK at ' + tm(txLast) + (left ? ' (' + left + ' waiting)' : ''), 'Transaction Sheet: ' + tm(txLast) + '-এ ঠিক আছে' + (left ? ' (' + left + 'টি বাকি)' : '')) : pt('Transaction sheet: FAILED at ' + tm(txLast) + ' - ' + txLast.msg + ' (' + left + ' waiting)', 'Transaction Sheet: ' + tm(txLast) + '-এ ব্যর্থ - ' + txLast.msg + ' (' + left + 'টি বাকি)');
-    const bad = (shLast && !shLast.ok) || (txLast && !txLast.ok);
-    setMsg('gsMsg', [a, b].filter(Boolean).join('  |  '), bad ? undefined : (a || b) ? 'ok' : 'warn');
+  const K = (en, bn) => esc(pt(en, bn));
+  const row = (k, v) => '<div class="crow"><div class="ck">' + k + '</div><div class="cv">' + v + '</div></div>';
+  const tile = (l, v) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv" style="font-size:16px">' + v + '</div></div>';
+  const link = id => '<a class="btn btn-sm" href="https://docs.google.com/spreadsheets/d/' + id + '/edit" target="_blank" rel="noopener">' + K('Open spreadsheet', 'স্প্রেডশীট খুলুন') + '</a>';
+  $('#tabBody').insertAdjacentHTML('beforeend',
+    /* ---- overview ---- */
+    '<div class="card"><h2>' + K('Google Sheet sync', 'Google Sheet সিঙ্ক') + '</h2><p class="muted">'
+    + K('This admin panel keeps two Google Sheets up to date: the Customer Sheet (one row per customer) and the Transaction Sheet (one row per payment, due or edit entry). Both update by themselves after every change. Use the buttons below only to send right now or to see the exact result. The status refreshes automatically.',
+        'এই অ্যাডমিন প্যানেল দুটো Google Sheet আপ টু ডেট রাখে: Customer Sheet (প্রতি কাস্টমারের একটি সারি) আর Transaction Sheet (প্রতিটি পেমেন্ট, বাকি বা এডিটের একটি সারি)। প্রতিটি পরিবর্তনের পর দুটোই নিজে থেকে আপডেট হয়। এখনই পাঠাতে বা ঠিক কী ফল হলো দেখতে নিচের বাটন ব্যবহার করুন। স্ট্যাটাস নিজে থেকে নতুন হয়।')
+    + '</p></div>'
+    /* ---- customer sheet ---- */
+    + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Customer Sheet', 'Customer Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Sheet tab: Sheet1', 'শীট ট্যাব: Sheet1') + '</div></div><span class="pill" id="gcPill">…</span></div>'
+    + '<p class="muted">' + K('One row per customer: ID, date, name, phone, address, due, paid, current due, status, source and notes. The whole sheet is rewritten from the server copy, so it always matches the real data.',
+        'প্রতি কাস্টমারের একটি সারি: ID, তারিখ, নাম, ফোন, ঠিকানা, বাকি, পরিশোধ, বর্তমান বাকি, স্ট্যাটাস, সোর্স ও নোট। সার্ভারের কপি থেকে পুরো শীট নতুন করে লেখা হয়, তাই সবসময় আসল ডেটার সাথে মিলে থাকে।') + '</p>'
+    + '<div class="tiles">' + tile(K('Last update', 'সর্বশেষ আপডেট'), '<span id="gcWhen">—</span>') + tile(K('Customers sent', 'পাঠানো কাস্টমার'), '<span class="big" id="gcN">—</span>') + '</div>'
+    + '<div class="msg" id="gcErr" role="alert" hidden></div>'
+    + row(K('Updates when', 'কখন আপডেট হয়'), K('A customer is added, edited, paid, moved or cleared from this panel.', 'এই প্যানেল থেকে কাস্টমার যোগ, এডিট, Pay, Move বা Clear করলে।'))
+    + row(K('If it fails', 'ব্যর্থ হলে'), K('The change stays marked as waiting and is retried when the internet is back, every minute, and when this panel is opened.', 'পরিবর্তনটি "অপেক্ষায়" চিহ্নিত থাকে এবং নেট ফিরলে, প্রতি মিনিটে আর প্যানেল খুললে আবার চেষ্টা হয়।'))
+    + row(K('Safety', 'সুরক্ষা'), K('An empty customer list never wipes the sheet.', 'কাস্টমার তালিকা খালি থাকলে শীট কখনো মোছা হয় না।'))
+    + row(K('Spreadsheet', 'স্প্রেডশীট'), link(SHEET_ID))
+    + '<div class="cbtns"><button class="btn btn-primary" id="gsCust" type="button">' + K('Update Customer Sheet now', 'এখনই Customer Sheet আপডেট করুন') + '</button></div>'
+    + '<div class="msg" id="gcMsg" role="status"></div></div>'
+    /* ---- transaction sheet ---- */
+    + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Transaction Sheet', 'Transaction Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Ledger: rows are only added, old rows are never changed', 'লেজার: শুধু নতুন সারি যোগ হয়, পুরনো সারি বদলায় না') + '</div></div><span class="pill" id="gtPill">…</span></div>'
+    + '<p class="muted">' + K('One row per entry: transaction ID, time, customer ID, name, phone, address, type, amount and note (with the device that made it).',
+        'প্রতিটি এন্ট্রির একটি সারি: লেনদেন ID, সময়, কাস্টমার ID, নাম, ফোন, ঠিকানা, ধরন, পরিমাণ ও নোট (কোন ডিভাইস থেকে হয়েছে সহ)।') + '</p>'
+    + '<div class="tiles">' + tile(K('Last send', 'সর্বশেষ পাঠানো'), '<span id="gtWhen">—</span>') + tile(K('Waiting to send', 'পাঠানোর অপেক্ষায়'), '<span class="big" id="gtN">0</span>') + '</div>'
+    + '<div class="msg" id="gtErr" role="alert" hidden></div>'
+    + '<div class="tbl-wrap" id="gtList" style="margin:0 0 10px"></div>'
+    + row(K('Updates when', 'কখন আপডেট হয়'), K('Payment received, due added, a customer edit, or a new customer with an opening amount.', 'পেমেন্ট নেওয়া, বাকি যোগ, কাস্টমার এডিট, অথবা শুরুর অঙ্কসহ নতুন কাস্টমার যোগ করলে।'))
+    + row(K('Amount on edits', 'এডিটে পরিমাণ'), K('Shows the change of the customer\'s current due (+ increased, − decreased). Tick "Count as a real payment / new due" in Edit to record it as Payment Received / Due Added.', 'কাস্টমারের বর্তমান বাকির পরিবর্তন দেখায় (+ বেড়েছে, − কমেছে)। Edit-এ "আসল পেমেন্ট / নতুন বাকি হিসেবে গণনা করুন" টিক দিলে Payment Received / Due Added হিসেবে যায়।'))
+    + row(K('If it fails', 'ব্যর্থ হলে'), K('Entries wait in a queue on this device and are sent one by one when possible. Nothing is lost.', 'এন্ট্রিগুলো এই ডিভাইসের কিউতে জমা থাকে এবং সম্ভব হলে একটি একটি করে যায়। কিছু হারায় না।'))
+    + row(K('Spreadsheet', 'স্প্রেডশীট'), link(TXN_SHEET_ID))
+    + '<div class="cbtns"><button class="btn btn-primary" id="gsTxn" type="button">' + K('Send waiting entries now', 'অপেক্ষারত এন্ট্রি এখনই পাঠান') + '</button></div>'
+    + '<div class="msg" id="gtMsg" role="status"></div></div>');
+
+  const fmt = x => x ? new Date(x).toLocaleString() : '—';
+  const pill = (id, cls, text) => { const p = $('#' + id); p.className = 'pill' + (cls ? ' ' + cls : ''); p.textContent = text; };
+  const err = (id, m) => { const e = $('#' + id); e.hidden = !m; e.textContent = m ? pt('Last error: ', 'সর্বশেষ এরর: ') + m : ''; };
+  const paint = () => {
+    if (!$('#gcPill')) return;
+    /* customer sheet */
+    if (shBusy) pill('gcPill', 'warn', pt('Updating…', 'আপডেট হচ্ছে…'));
+    else if (shLast && !shLast.ok) pill('gcPill', 'off', pt('Failed', 'ব্যর্থ'));
+    else if (shPending()) pill('gcPill', 'warn', pt('Waiting to send', 'পাঠানোর অপেক্ষায়'));
+    else if (shLast && shLast.ok) pill('gcPill', 'on', pt('Up to date', 'আপ টু ডেট'));
+    else pill('gcPill', '', pt('Nothing waiting', 'কিছু অপেক্ষায় নেই'));
+    $('#gcWhen').textContent = shLast ? fmt(shLast.at) : '—';
+    $('#gcN').textContent = shLast && shLast.ok ? shLast.n : '—';
+    err('gcErr', shLast && !shLast.ok ? shLast.msg : '');
+    /* transaction sheet */
+    const q = txQ();
+    if (txBusy) pill('gtPill', 'warn', pt('Sending…', 'পাঠানো হচ্ছে…'));
+    else if (txLast && !txLast.ok) pill('gtPill', 'off', pt('Failed', 'ব্যর্থ'));
+    else if (q.length) pill('gtPill', 'warn', pt('Waiting to send', 'পাঠানোর অপেক্ষায়'));
+    else if (txLast && txLast.ok) pill('gtPill', 'on', pt('All sent', 'সব পাঠানো হয়েছে'));
+    else pill('gtPill', '', pt('Nothing waiting', 'কিছু অপেক্ষায় নেই'));
+    $('#gtWhen').textContent = txLast ? fmt(txLast.at) : '—';
+    $('#gtN').textContent = q.length;
+    err('gtErr', txLast && !txLast.ok ? txLast.msg : '');
+    $('#gtList').innerHTML = q.length ? '<table class="tbl" style="min-width:420px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Customer', 'কাস্টমার') + '</th><th>' + K('Type', 'ধরন') + '</th><th style="text-align:right">' + K('Amount', 'পরিমাণ') + '</th></tr></thead><tbody>'
+      + q.slice(0, 8).map(r => '<tr><td>' + esc(new Date(r.Timestamp).toLocaleString()) + '</td><td>' + esc(r.CustomerName || '') + '</td><td>' + esc(r.Type || '') + '</td><td style="text-align:right">' + esc(Number(r.Amount || 0).toLocaleString()) + '</td></tr>').join('')
+      + (q.length > 8 ? '<tr><td colspan="4" class="muted">' + esc(pt('+ ' + (q.length - 8) + ' more waiting', '+ আরও ' + (q.length - 8) + 'টি অপেক্ষায়')) + '</td></tr>' : '') + '</tbody></table>' : '';
   };
-  show();
-  const run = (id, work) => $('#' + id).addEventListener('click', async () => {
-    const bs = ['gsCust', 'gsTxn'].map(k => $('#' + k)); if (bs[0].disabled) return; bs.forEach(x => x.disabled = true);
-    setMsg('gsMsg', pt('Updating...', 'আপডেট হচ্ছে...'), 'warn');
-    try { await work(); } finally { bs.forEach(x => x.disabled = false); }
-    show();
+  const lock = on => ['gsCust', 'gsTxn'].forEach(k => { const b = $('#' + k); if (b) b.disabled = on; });
+  $('#gsCust').addEventListener('click', async () => {
+    if ($('#gsCust').disabled) return; lock(true); setMsg('gcMsg', pt('Updating…', 'আপডেট হচ্ছে…'), 'warn'); paint();
+    try { await sheetSync(); } finally { lock(false); }
+    paint();
+    if (shLast && shLast.ok) setMsg('gcMsg', pt('Customer Sheet updated (' + shLast.n + ' customers).', 'Customer Sheet আপডেট হয়েছে (' + shLast.n + ' জন কাস্টমার)।'), 'ok');
+    else if (shLast) setMsg('gcMsg', pt('Not updated. See the error above.', 'আপডেট হয়নি। উপরের এরর দেখুন।'));
+    else setMsg('gcMsg', pt('Nothing to send (the customer list is empty).', 'পাঠানোর কিছু নেই (কাস্টমার তালিকা খালি)।'), 'warn');
   });
-  run('gsCust', () => sheetSync());
-  run('gsTxn', async () => { if (!txQ().length && !txBusy) { txLast = { ok: true, at: Date.now(), n: 0 }; return; } await txnFlush(); });
+  $('#gsTxn').addEventListener('click', async () => {
+    if ($('#gsTxn').disabled) return;
+    if (!txQ().length && !txBusy) { setMsg('gtMsg', pt('Nothing is waiting. Every entry has already been sent.', 'কিছু অপেক্ষায় নেই। সব এন্ট্রি আগেই পাঠানো হয়েছে।'), 'ok'); return; }
+    lock(true); setMsg('gtMsg', pt('Sending…', 'পাঠানো হচ্ছে…'), 'warn'); paint();
+    try { await txnFlush(); } finally { lock(false); }
+    paint();
+    if (txLast && txLast.ok) setMsg('gtMsg', pt('All waiting entries were sent.', 'অপেক্ষারত সব এন্ট্রি পাঠানো হয়েছে।'), 'ok');
+    else setMsg('gtMsg', pt('Not all entries were sent. See the error above; they stay in the queue.', 'সব এন্ট্রি যায়নি। উপরের এরর দেখুন; এন্ট্রিগুলো কিউতে থাকছে।'));
+  });
+  paint();
+  if (window.__gsIv) clearInterval(window.__gsIv);
+  window.__gsIv = setInterval(() => { if (!$('#gcPill')) { clearInterval(window.__gsIv); window.__gsIv = null; return; } paint(); }, 3000);
 }
 
 function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody').firstElementChild; if (c) c.style.marginTop = '0'; }
 function tabMainCtl() { subPage(mainCtlCard); }
+function tabMove() { subPage(mvCard); }
+function tabGSheet() { subPage(gsCard); }
 function tabRegDesign() { subPage(regStyleCard); }
 function tabInvRules() { subPage(invRulesCard); }
 function tabShopNote() { subPage(() => {
@@ -3185,8 +3259,6 @@ async function tabDue() {
   $('#dRules').value = RULES_TEXT;
   $('#dShowRules').addEventListener('click', () => { const r = $('#dRulesRow'), open = r.hidden; r.hidden = !open; $('#dShowRules').setAttribute('aria-expanded', String(open)); $('#dShowTxt').textContent = open ? pt('Hide rules', 'রুলস লুকান') : pt('Show rules', 'রুলস দেখান'); });
   mntCard();
-  mvCard();
-  gsCard();
   $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(RULES_TEXT); } catch (e) { $('#dRules').select(); document.execCommand('copy'); } setMsg('dMsg', t('dueCopied'), 'ok'); });
   const load = async (keep) => {
     if (keep !== true) setMsg('dMsg', '');
