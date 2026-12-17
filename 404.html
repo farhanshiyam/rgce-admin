@@ -314,11 +314,20 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 .pager{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.pager span:last-child{display:flex;gap:8px;align-items:center}
 :root[data-theme="dark"] .cu2{background:#1e1e1e;color:#e8e8e8}:root[data-theme="dark"] .cu2 th{background:#2b2b2b;color:#e8e8e8}:root[data-theme="dark"] .cu2 td small{color:#b8c4d1}:root[data-theme="dark"] .cu2 tfoot td{background:#262626}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .cu2{background:#1e1e1e;color:#e8e8e8}:root:not([data-theme="light"]) .cu2 th{background:#2b2b2b;color:#e8e8e8}:root:not([data-theme="light"]) .cu2 td small{color:#b8c4d1}:root:not([data-theme="light"]) .cu2 tfoot td{background:#262626}}
-.ac-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
-.ac-t{font-size:18px;font-weight:700}
+.ac-card{padding:0;overflow:hidden}
+.ac-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px 20px;border:0;background:var(--bg);color:inherit;font:inherit;cursor:pointer;text-align:left}
+.ac-toggle[aria-expanded="true"]{border-bottom:1px solid var(--border)}
+.ac-t{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.ac-ico{width:20px;height:20px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ac-chev{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .ac-toggle[aria-expanded="true"] .ac-chev{transform:rotate(180deg)}
-#acBody{margin-top:12px}#acBody[hidden]{display:none}
+#acBody{padding:16px 20px 18px}#acBody[hidden]{display:none}
+.ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px}
+.ac-full{grid-column:1/-1}
+.ac-card em{color:var(--danger);font-style:normal}
+.ac-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.ac-card .fg textarea{resize:vertical;min-height:58px;font:inherit}
+@media(max-width:620px){.ac-grid{grid-template-columns:1fr}.ac-actions .btn{flex:1;justify-content:center}}
 html body select,html body .fg select,html body .ts-row select{min-height:42px;padding:9px 12px;border:1px solid var(--strong);border-radius:4px;font-size:14px;font-family:inherit;background:var(--input-bg);color:var(--text);outline:none}
 html body select:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(9,105,218,.15)}
 .dd-other{margin-top:8px}.dd-other[hidden]{display:none}
@@ -1043,7 +1052,31 @@ async function getFresh(ref) {
    when the internet is back and every minute, so nothing is lost. */
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbw_7U4RMPHBxJIDxayIjzSwDT5tIJbFRVW1Uzx8qmkbKTxEOfu39Mptw1c-FFqhrUkAPg/exec';
 const SHEET_ID = '1LA-AbQ24BmmTqOk9We4zTC_RdsgX4oZCct-_nu8b1j8', SHEET_PEND = 'rgce_adm_sheet';
-let shBusy = false, shAgain = false, shTimer = null, shWarned = false, shLast = null;
+const SH_LOG = 'rgce_adm_shlog', TX_LOG = 'rgce_adm_txlog';   /* last attempts, kept on this device so "last update" survives a reload */
+function logGet(k) { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function logAdd(k, e) { e.by = e.by || DEV_NAME; try { const a = logGet(k); a.unshift(e); localStorage.setItem(k, JSON.stringify(a.slice(0, 12))); } catch (x) {} ssPush(k === SH_LOG ? 'customer' : 'txn', e); }
+/* The same history is also kept on the server (app_settings/sheet_sync, owner only), so any device that signs in to the admin panel sees the same last update / last send. */
+let ssSrv = { customer: [], txn: [] }, ssErr = '';
+async function ssPush(kind, entry) {
+  if (!user) return;
+  try {
+    const ref = doc(db, 'app_settings', 'sheet_sync'), e = JSON.parse(JSON.stringify(entry));
+    await withTimeout(SDK.runTransaction(db, async tx => {
+      const sn = await tx.get(ref), d = sn.exists() ? sn.data() : {}, arr = Array.isArray(d[kind]) ? d[kind].slice() : [];
+      if (arr.some(x => x && x.at === e.at)) return;
+      arr.unshift(e); arr.sort((a, b) => (b.at || 0) - (a.at || 0));
+      const up = { updatedAt: serverTimestamp() }; up[kind] = arr.slice(0, 12);
+      tx.set(ref, up, { merge: true });
+    }), 12000);
+    ssErr = '';
+  } catch (er) { ssErr = (er && er.code) || 'error'; console.warn('sheet log (server)', er); }
+}
+function logAll(k) {   /* this device's history + the server's, newest first, without duplicates */
+  const srv = (ssSrv && ssSrv[k === SH_LOG ? 'customer' : 'txn']) || [], seen = {}, out = [];
+  logGet(k).concat(srv).forEach(e => { if (e && e.at && !seen[e.at]) { seen[e.at] = 1; out.push(e); } });
+  return out.sort((a, b) => b.at - a.at).slice(0, 12);
+}
+let shBusy = false, shAgain = false, shTimer = null, shWarned = false, shLast = logGet(SH_LOG)[0] || null;
 const shTitle = v => String(v || '').replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
 const shPending = () => { try { return localStorage.getItem(SHEET_PEND) === '1'; } catch (e) { return false; } };
 function sheetQueue(ms) {
@@ -1069,12 +1102,12 @@ async function sheetSync() {
     const j = await res.json();
     if (!j.success) throw new Error(j.error || 'Sheet update failed');
     try { localStorage.removeItem(SHEET_PEND); } catch (e) {}
-    shWarned = false; okRun = true; shLast = { ok: true, at: Date.now(), n: data.length };
+    shWarned = false; okRun = true; shLast = { ok: true, at: Date.now(), n: data.length }; logAdd(SH_LOG, shLast);
     adminToast(pt('Google Sheet updated.', 'Google Sheet আপডেট হয়েছে।'));
   } catch (e) {
     console.warn('sheet sync', e);
     const why = String((e && (e.message || e.code)) || e || 'error').slice(0, 140);
-    shLast = { ok: false, at: Date.now(), msg: why };
+    shLast = { ok: false, at: Date.now(), msg: why }; logAdd(SH_LOG, shLast);
     if (!shWarned) { shWarned = true; adminToast(pt('Saved, but the Google Sheet was not updated yet (' + why + '). It will retry by itself.', 'সেভ হয়েছে, কিন্তু Google Sheet এখনো আপডেট হয়নি (' + why + ')। নিজে থেকে আবার চেষ্টা করবে।')); }
   } finally {
     shBusy = false;
@@ -1090,7 +1123,7 @@ setTimeout(() => { if (shPending() && user) sheetSync(); }, 10000);
    Entries wait in a small queue on this device and are sent one by one; if sending fails they stay and are retried. */
 const TXN_URL = 'https://script.google.com/macros/s/AKfycbyjSmRW5d9oPxWij-aRYZvz_7_RATW6AN2TRp5FvvdCYg7AWdc5jHlEJ-NdMZwnNyhAOQ/exec';
 const TXN_SHEET_ID = '1ZqqRi3j32fdBdT8nQ35OnnFWYNMThfjM_nHB95BSBeQ', TXN_Q = 'rgce_adm_txn';
-let txBusy = false, txAgain = false, txTimer = null, txWarned = false, txLast = null;
+let txBusy = false, txAgain = false, txTimer = null, txWarned = false, txLast = logGet(TX_LOG)[0] || null;
 const txKey = t => [t && t.ts, t && t.type, t && t.amount, t && t.note].join('|');
 const txAmt = new Map();   /* ledger amount for entries whose own amount is 0 (edits): key -> signed change of the current due */
 const txQ = () => { try { const a = JSON.parse(localStorage.getItem(TXN_Q) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -1112,7 +1145,7 @@ async function txnFlush() {
   if (!user) return false;
   if (txBusy) { txAgain = true; return false; }
   if (!txQ().length) return true;
-  txBusy = true; let ok = false, sent = 0;
+  txBusy = true; let ok = false, sent = 0, items = [];
   try {
     const idToken = await (auth.currentUser || user).getIdToken();
     let r;
@@ -1120,14 +1153,14 @@ async function txnFlush() {
       const res = await withTimeout(fetch(TXN_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addTxn', spreadsheetId: TXN_SHEET_ID, record: r, idToken: idToken }) }), 30000);
       const j = await res.json();
       if (!j.success) throw new Error(j.error || 'Transaction sheet failed');
-      txSet(txQ().filter(x => x.TxnID !== r.TxnID)); sent++;
+      txSet(txQ().filter(x => x.TxnID !== r.TxnID)); sent++; if (items.length < 3) items.push({ c: r.CustomerName || '', t: r.Type || '', a: Number(r.Amount) || 0 });
     }
-    ok = true; txWarned = false; txLast = { ok: true, at: Date.now(), n: sent };
+    ok = true; txWarned = false; txLast = { ok: true, at: Date.now(), n: sent, items: items }; logAdd(TX_LOG, txLast);
     if (sent) adminToast(pt('Transaction sheet updated.', 'Transaction Sheet আপডেট হয়েছে।'));
   } catch (e) {
     console.warn('txn sheet', e);
     const why = String((e && (e.message || e.code)) || e || 'error').slice(0, 140);
-    txLast = { ok: false, at: Date.now(), msg: why };
+    txLast = { ok: false, at: Date.now(), msg: why, left: txQ().length }; logAdd(TX_LOG, txLast);
     if (!txWarned) { txWarned = true; adminToast(pt('Saved, but the transaction sheet was not updated yet (' + why + '). It will retry by itself.', 'সেভ হয়েছে, কিন্তু Transaction Sheet এখনো আপডেট হয়নি (' + why + ')। নিজে থেকে আবার চেষ্টা করবে।')); }
   } finally {
     txBusy = false;
@@ -1856,64 +1889,82 @@ function mvCard() {
 function gsCard() {
   const K = (en, bn) => esc(pt(en, bn));
   const row = (k, v) => '<div class="crow"><div class="ck">' + k + '</div><div class="cv">' + v + '</div></div>';
-  const tile = (l, v) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv" style="font-size:16px">' + v + '</div></div>';
+  const tile = (l, v) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv" style="font-size:15px;line-height:1.35">' + v + '</div></div>';
   const link = id => '<a class="btn btn-sm" href="https://docs.google.com/spreadsheets/d/' + id + '/edit" target="_blank" rel="noopener">' + K('Open spreadsheet', 'স্প্রেডশীট খুলুন') + '</a>';
+  const hist = id => '<div class="muted" style="font-weight:600;margin:12px 0 6px">' + K('Recent activity', 'সাম্প্রতিক কার্যকলাপ') + '</div><div class="tbl-wrap" id="' + id + '"></div>';
   $('#tabBody').insertAdjacentHTML('beforeend',
-    /* ---- overview ---- */
     '<div class="card"><h2>' + K('Google Sheet sync', 'Google Sheet সিঙ্ক') + '</h2><p class="muted">'
-    + K('This admin panel keeps two Google Sheets up to date: the Customer Sheet (one row per customer) and the Transaction Sheet (one row per payment, due or edit entry). Both update by themselves after every change. Use the buttons below only to send right now or to see the exact result. The status refreshes automatically.',
-        'এই অ্যাডমিন প্যানেল দুটো Google Sheet আপ টু ডেট রাখে: Customer Sheet (প্রতি কাস্টমারের একটি সারি) আর Transaction Sheet (প্রতিটি পেমেন্ট, বাকি বা এডিটের একটি সারি)। প্রতিটি পরিবর্তনের পর দুটোই নিজে থেকে আপডেট হয়। এখনই পাঠাতে বা ঠিক কী ফল হলো দেখতে নিচের বাটন ব্যবহার করুন। স্ট্যাটাস নিজে থেকে নতুন হয়।')
-    + '</p></div>'
-    /* ---- customer sheet ---- */
+    + K('This admin panel keeps two Google Sheets up to date: the Customer Sheet (one row per customer) and the Transaction Sheet (one row per payment, due or edit entry). Both update by themselves after every change. Use the buttons below only to send right now or to see the exact result. The status refreshes automatically, and the last updates are saved on the server, so every device that signs in to this admin panel sees the same.',
+        'এই অ্যাডমিন প্যানেল দুটো Google Sheet আপ টু ডেট রাখে: Customer Sheet (প্রতি কাস্টমারের একটি সারি) আর Transaction Sheet (প্রতিটি পেমেন্ট, বাকি বা এডিটের একটি সারি)। প্রতিটি পরিবর্তনের পর দুটোই নিজে থেকে আপডেট হয়। এখনই পাঠাতে বা ঠিক কী ফল হলো দেখতে নিচের বাটন ব্যবহার করুন। স্ট্যাটাস নিজে থেকে নতুন হয়, আর শেষ আপডেটগুলো সার্ভারে সেভ থাকে, তাই এই অ্যাডমিন প্যানেলে যেকোনো ডিভাইসে ঢুকলে একই তথ্য দেখা যায়।')
+    + '</p><div class="msg" id="ssErr" role="alert" hidden></div></div>'
     + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Customer Sheet', 'Customer Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Sheet tab: Sheet1', 'শীট ট্যাব: Sheet1') + '</div></div><span class="pill" id="gcPill">…</span></div>'
     + '<p class="muted">' + K('One row per customer: ID, date, name, phone, address, due, paid, current due, status, source and notes. The whole sheet is rewritten from the server copy, so it always matches the real data.',
         'প্রতি কাস্টমারের একটি সারি: ID, তারিখ, নাম, ফোন, ঠিকানা, বাকি, পরিশোধ, বর্তমান বাকি, স্ট্যাটাস, সোর্স ও নোট। সার্ভারের কপি থেকে পুরো শীট নতুন করে লেখা হয়, তাই সবসময় আসল ডেটার সাথে মিলে থাকে।') + '</p>'
-    + '<div class="tiles">' + tile(K('Last update', 'সর্বশেষ আপডেট'), '<span id="gcWhen">—</span>') + tile(K('Customers sent', 'পাঠানো কাস্টমার'), '<span class="big" id="gcN">—</span>') + '</div>'
+    + '<div class="tiles">' + tile(K('Last update', 'সর্বশেষ আপডেট'), '<span id="gcWhen">—</span>') + tile(K('Customers in the sheet', 'শীটে কাস্টমার'), '<span class="big" id="gcN">—</span>') + tile(K('Last attempt', 'সর্বশেষ চেষ্টা'), '<span id="gcAtt">—</span>') + '</div>'
     + '<div class="msg" id="gcErr" role="alert" hidden></div>'
     + row(K('Updates when', 'কখন আপডেট হয়'), K('A customer is added, edited, paid, moved or cleared from this panel.', 'এই প্যানেল থেকে কাস্টমার যোগ, এডিট, Pay, Move বা Clear করলে।'))
     + row(K('If it fails', 'ব্যর্থ হলে'), K('The change stays marked as waiting and is retried when the internet is back, every minute, and when this panel is opened.', 'পরিবর্তনটি "অপেক্ষায়" চিহ্নিত থাকে এবং নেট ফিরলে, প্রতি মিনিটে আর প্যানেল খুললে আবার চেষ্টা হয়।'))
     + row(K('Safety', 'সুরক্ষা'), K('An empty customer list never wipes the sheet.', 'কাস্টমার তালিকা খালি থাকলে শীট কখনো মোছা হয় না।'))
     + row(K('Spreadsheet', 'স্প্রেডশীট'), link(SHEET_ID))
+    + hist('gcHist')
     + '<div class="cbtns"><button class="btn btn-primary" id="gsCust" type="button">' + K('Update Customer Sheet now', 'এখনই Customer Sheet আপডেট করুন') + '</button></div>'
     + '<div class="msg" id="gcMsg" role="status"></div></div>'
-    /* ---- transaction sheet ---- */
     + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Transaction Sheet', 'Transaction Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Ledger: rows are only added, old rows are never changed', 'লেজার: শুধু নতুন সারি যোগ হয়, পুরনো সারি বদলায় না') + '</div></div><span class="pill" id="gtPill">…</span></div>'
     + '<p class="muted">' + K('One row per entry: transaction ID, time, customer ID, name, phone, address, type, amount and note (with the device that made it).',
         'প্রতিটি এন্ট্রির একটি সারি: লেনদেন ID, সময়, কাস্টমার ID, নাম, ফোন, ঠিকানা, ধরন, পরিমাণ ও নোট (কোন ডিভাইস থেকে হয়েছে সহ)।') + '</p>'
-    + '<div class="tiles">' + tile(K('Last send', 'সর্বশেষ পাঠানো'), '<span id="gtWhen">—</span>') + tile(K('Waiting to send', 'পাঠানোর অপেক্ষায়'), '<span class="big" id="gtN">0</span>') + '</div>'
+    + '<div class="tiles">' + tile(K('Last send', 'সর্বশেষ পাঠানো'), '<span id="gtWhen">—</span>') + tile(K('Last sent value', 'শেষবার যা গেছে'), '<span id="gtVal">—</span>') + tile(K('Waiting to send', 'পাঠানোর অপেক্ষায়'), '<span class="big" id="gtN">0</span>') + '</div>'
     + '<div class="msg" id="gtErr" role="alert" hidden></div>'
     + '<div class="tbl-wrap" id="gtList" style="margin:0 0 10px"></div>'
     + row(K('Updates when', 'কখন আপডেট হয়'), K('Payment received, due added, a customer edit, or a new customer with an opening amount.', 'পেমেন্ট নেওয়া, বাকি যোগ, কাস্টমার এডিট, অথবা শুরুর অঙ্কসহ নতুন কাস্টমার যোগ করলে।'))
     + row(K('Amount on edits', 'এডিটে পরিমাণ'), K('Shows the change of the customer\'s current due (+ increased, − decreased). Tick "Count as a real payment / new due" in Edit to record it as Payment Received / Due Added.', 'কাস্টমারের বর্তমান বাকির পরিবর্তন দেখায় (+ বেড়েছে, − কমেছে)। Edit-এ "আসল পেমেন্ট / নতুন বাকি হিসেবে গণনা করুন" টিক দিলে Payment Received / Due Added হিসেবে যায়।'))
     + row(K('If it fails', 'ব্যর্থ হলে'), K('Entries wait in a queue on this device and are sent one by one when possible. Nothing is lost.', 'এন্ট্রিগুলো এই ডিভাইসের কিউতে জমা থাকে এবং সম্ভব হলে একটি একটি করে যায়। কিছু হারায় না।'))
     + row(K('Spreadsheet', 'স্প্রেডশীট'), link(TXN_SHEET_ID))
+    + hist('gtHist')
     + '<div class="cbtns"><button class="btn btn-primary" id="gsTxn" type="button">' + K('Send waiting entries now', 'অপেক্ষারত এন্ট্রি এখনই পাঠান') + '</button></div>'
     + '<div class="msg" id="gtMsg" role="status"></div></div>');
 
-  const fmt = x => x ? new Date(x).toLocaleString() : '—';
+  const dt = x => new Date(x).toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const ago = x => { const m = Math.floor((Date.now() - x) / 60000); return m < 1 ? pt('just now', 'এইমাত্র') : m < 60 ? pt(m + ' min ago', m + ' মিনিট আগে') : m < 1440 ? pt(Math.floor(m / 60) + ' hr ago', Math.floor(m / 60) + ' ঘণ্টা আগে') : pt(Math.floor(m / 1440) + ' day(s) ago', Math.floor(m / 1440) + ' দিন আগে'); };
+  const when = e => e ? '<b>' + esc(dt(e.at)) + '</b><br><span class="muted" style="font-size:12.5px">' + esc(ago(e.at)) + (e.by ? ' · ' + esc(e.by) : '') + '</span>' : '—';
+  const okOf = k => logAll(k).filter(e => e.ok)[0] || null;
+  const latest = k => logAll(k)[0] || null;
+  const itemTxt = i => (i.c ? i.c + ' · ' : '') + i.t + ' · ' + Number(i.a || 0).toLocaleString();
   const pill = (id, cls, text) => { const p = $('#' + id); p.className = 'pill' + (cls ? ' ' + cls : ''); p.textContent = text; };
   const err = (id, m) => { const e = $('#' + id); e.hidden = !m; e.textContent = m ? pt('Last error: ', 'সর্বশেষ এরর: ') + m : ''; };
+  const histTbl = (id, key, val) => {
+    const a = logAll(key).slice(0, 8);
+    $('#' + id).innerHTML = a.length ? '<table class="tbl" style="min-width:380px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Result', 'ফল') + '</th><th>' + K('Value', 'মান') + '</th><th>' + K('Device', 'ডিভাইস') + '</th></tr></thead><tbody>'
+      + a.map(e => '<tr><td>' + esc(dt(e.at)) + '</td><td><span class="pill ' + (e.ok ? 'on' : 'off') + '">' + esc(e.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span></td><td>' + esc(val(e)) + '</td><td>' + esc(e.by || '—') + '</td></tr>').join('') + '</tbody></table>' : '';
+  };
   const paint = () => {
     if (!$('#gcPill')) return;
     /* customer sheet */
+    const cl = latest(SH_LOG), tl = latest(TX_LOG);
     if (shBusy) pill('gcPill', 'warn', pt('Updating…', 'আপডেট হচ্ছে…'));
-    else if (shLast && !shLast.ok) pill('gcPill', 'off', pt('Failed', 'ব্যর্থ'));
+    else if (cl && !cl.ok) pill('gcPill', 'off', pt('Failed', 'ব্যর্থ'));
     else if (shPending()) pill('gcPill', 'warn', pt('Waiting to send', 'পাঠানোর অপেক্ষায়'));
-    else if (shLast && shLast.ok) pill('gcPill', 'on', pt('Up to date', 'আপ টু ডেট'));
+    else if (cl && cl.ok) pill('gcPill', 'on', pt('Up to date', 'আপ টু ডেট'));
     else pill('gcPill', '', pt('Nothing waiting', 'কিছু অপেক্ষায় নেই'));
-    $('#gcWhen').textContent = shLast ? fmt(shLast.at) : '—';
-    $('#gcN').textContent = shLast && shLast.ok ? shLast.n : '—';
-    err('gcErr', shLast && !shLast.ok ? shLast.msg : '');
+    const co = okOf(SH_LOG);
+    $('#gcWhen').innerHTML = when(co);
+    $('#gcN').textContent = co ? co.n : '—';
+    $('#gcAtt').innerHTML = cl ? '<span class="pill ' + (cl.ok ? 'on' : 'off') + '">' + esc(cl.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span><br><span class="muted" style="font-size:12.5px">' + esc(dt(cl.at)) + '</span>' : '—';
+    err('gcErr', cl && !cl.ok ? cl.msg : '');
+    histTbl('gcHist', SH_LOG, e => e.ok ? pt(e.n + ' customers sent', e.n + ' জন কাস্টমার পাঠানো হয়েছে') : (e.msg || ''));
     /* transaction sheet */
     const q = txQ();
     if (txBusy) pill('gtPill', 'warn', pt('Sending…', 'পাঠানো হচ্ছে…'));
-    else if (txLast && !txLast.ok) pill('gtPill', 'off', pt('Failed', 'ব্যর্থ'));
+    else if (tl && !tl.ok) pill('gtPill', 'off', pt('Failed', 'ব্যর্থ'));
     else if (q.length) pill('gtPill', 'warn', pt('Waiting to send', 'পাঠানোর অপেক্ষায়'));
-    else if (txLast && txLast.ok) pill('gtPill', 'on', pt('All sent', 'সব পাঠানো হয়েছে'));
+    else if (tl && tl.ok) pill('gtPill', 'on', pt('All sent', 'সব পাঠানো হয়েছে'));
     else pill('gtPill', '', pt('Nothing waiting', 'কিছু অপেক্ষায় নেই'));
-    $('#gtWhen').textContent = txLast ? fmt(txLast.at) : '—';
+    const to = okOf(TX_LOG);
+    $('#gtWhen').innerHTML = when(to);
+    $('#gtVal').innerHTML = to ? '<b>' + esc(pt(to.n + ' entr' + (to.n === 1 ? 'y' : 'ies'), to.n + 'টি এন্ট্রি')) + '</b>' + (to.items && to.items[0] ? '<br><span class="muted" style="font-size:12.5px">' + esc(itemTxt(to.items[0])) + (to.n > 1 ? esc(' …') : '') + '</span>' : '') : '—';
     $('#gtN').textContent = q.length;
-    err('gtErr', txLast && !txLast.ok ? txLast.msg : '');
+    err('gtErr', tl && !tl.ok ? tl.msg : '');
+    const se = $('#ssErr'); if (se) { se.hidden = !ssErr; se.textContent = ssErr ? pt('Could not save the history on the server (' + ssErr + '). It is still kept on this device. If this says permission-denied, publish the latest Firestore rules (app_settings).', 'হিস্টোরি সার্ভারে সেভ করা যায়নি (' + ssErr + ')। এই ডিভাইসে তবুও থাকছে। permission-denied লেখা থাকলে সর্বশেষ Firestore রুলস (app_settings) Publish করুন।') : ''; }
+    histTbl('gtHist', TX_LOG, e => e.ok ? pt(e.n + ' entries sent', e.n + 'টি এন্ট্রি পাঠানো হয়েছে') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) + (e.n > 1 ? ' …' : '') : '') : (e.msg || '') + (e.left ? ' (' + e.left + ' ' + pt('waiting', 'বাকি') + ')' : ''));
     $('#gtList').innerHTML = q.length ? '<table class="tbl" style="min-width:420px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Customer', 'কাস্টমার') + '</th><th>' + K('Type', 'ধরন') + '</th><th style="text-align:right">' + K('Amount', 'পরিমাণ') + '</th></tr></thead><tbody>'
       + q.slice(0, 8).map(r => '<tr><td>' + esc(new Date(r.Timestamp).toLocaleString()) + '</td><td>' + esc(r.CustomerName || '') + '</td><td>' + esc(r.Type || '') + '</td><td style="text-align:right">' + esc(Number(r.Amount || 0).toLocaleString()) + '</td></tr>').join('')
       + (q.length > 8 ? '<tr><td colspan="4" class="muted">' + esc(pt('+ ' + (q.length - 8) + ' more waiting', '+ আরও ' + (q.length - 8) + 'টি অপেক্ষায়')) + '</td></tr>' : '') + '</tbody></table>' : '';
@@ -1921,11 +1972,12 @@ function gsCard() {
   const lock = on => ['gsCust', 'gsTxn'].forEach(k => { const b = $('#' + k); if (b) b.disabled = on; });
   $('#gsCust').addEventListener('click', async () => {
     if ($('#gsCust').disabled) return; lock(true); setMsg('gcMsg', pt('Updating…', 'আপডেট হচ্ছে…'), 'warn'); paint();
-    try { await sheetSync(); } finally { lock(false); }
+    const before = shLast; let ran = false;
+    try { ran = await sheetSync(); } finally { lock(false); }
     paint();
-    if (shLast && shLast.ok) setMsg('gcMsg', pt('Customer Sheet updated (' + shLast.n + ' customers).', 'Customer Sheet আপডেট হয়েছে (' + shLast.n + ' জন কাস্টমার)।'), 'ok');
-    else if (shLast) setMsg('gcMsg', pt('Not updated. See the error above.', 'আপডেট হয়নি। উপরের এরর দেখুন।'));
-    else setMsg('gcMsg', pt('Nothing to send (the customer list is empty).', 'পাঠানোর কিছু নেই (কাস্টমার তালিকা খালি)।'), 'warn');
+    if (shLast && shLast !== before && shLast.ok) setMsg('gcMsg', pt('Customer Sheet updated (' + shLast.n + ' customers).', 'Customer Sheet আপডেট হয়েছে (' + shLast.n + ' জন কাস্টমার)।'), 'ok');
+    else if (shLast && shLast !== before) setMsg('gcMsg', pt('Not updated. See the error above.', 'আপডেট হয়নি। উপরের এরর দেখুন।'));
+    else setMsg('gcMsg', ran ? '' : pt('Nothing to send (the customer list is empty).', 'পাঠানোর কিছু নেই (কাস্টমার তালিকা খালি)।'), 'warn');
   });
   $('#gsTxn').addEventListener('click', async () => {
     if ($('#gsTxn').disabled) return;
@@ -1937,8 +1989,18 @@ function gsCard() {
     else setMsg('gtMsg', pt('Not all entries were sent. See the error above; they stay in the queue.', 'সব এন্ট্রি যায়নি। উপরের এরর দেখুন; এন্ট্রিগুলো কিউতে থাকছে।'));
   });
   paint();
+  if (window.__gsUnsub) { try { window.__gsUnsub(); } catch (e) {} window.__gsUnsub = null; }
+  let bf = false;
+  try {
+    window.__gsUnsub = SDK.onSnapshot(doc(db, 'app_settings', 'sheet_sync'), sn => {
+      const d = sn.exists() ? sn.data() : {}; ssSrv = { customer: Array.isArray(d.customer) ? d.customer : [], txn: Array.isArray(d.txn) ? d.txn : [] };
+      ssErr = ''; paint();
+      if (!bf && !sn.metadata.fromCache) { bf = true;   /* push anything that happened on this device while the server copy was unreachable */
+        [['customer', SH_LOG], ['txn', TX_LOG]].forEach(p => logGet(p[1]).forEach(e => { if (e && e.at && !ssSrv[p[0]].some(x => x && x.at === e.at)) ssPush(p[0], e); })); }
+    }, e => { ssErr = (e && e.code) || 'error'; paint(); });
+  } catch (e) { ssErr = (e && e.code) || 'error'; }
   if (window.__gsIv) clearInterval(window.__gsIv);
-  window.__gsIv = setInterval(() => { if (!$('#gcPill')) { clearInterval(window.__gsIv); window.__gsIv = null; return; } paint(); }, 3000);
+  window.__gsIv = setInterval(() => { if (!$('#gcPill')) { clearInterval(window.__gsIv); window.__gsIv = null; if (window.__gsUnsub) { try { window.__gsUnsub(); } catch (e) {} window.__gsUnsub = null; } return; } paint(); }, 3000);
 }
 
 function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody').firstElementChild; if (c) c.style.marginTop = '0'; }
@@ -2258,42 +2320,50 @@ async function tabCustomers() {
     + '<div style="margin-top:10px"><button class="btn btn-sm" id="cuRef">' + esc(t('dueRefresh')) + '</button></div></div>';
   /* ---- add a customer record (same fields as the main app's Add Customer; saved straight into shops/<uid>.customers) ---- */
   await flLoad(true); const ADDR = FL.addr;
-  $('#tabBody').insertAdjacentHTML('afterbegin', '<div class="card ac-card" id="acCard"><button type="button" class="ac-toggle" id="acTog" aria-expanded="' + (acOpen ? 'true' : 'false') + '" aria-controls="acBody"><span class="ac-t">' + esc(pt('Add customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09AF\u09CB\u0997 \u0995\u09B0\u09C1\u09A8')) + '</span><svg class="ac-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div id="acBody"' + (acOpen ? '' : ' hidden') + '>'
-    + '<div class="fg"><label for="acN">' + esc(pt('Name', '\u09A8\u09BE\u09AE')) + ' *</label><input id="acN" maxlength="80" autocomplete="off"></div>'
-    + '<div class="fg"><label for="acP">' + esc(pt('Phone', '\u09AB\u09CB\u09A8')) + '</label><input id="acP" type="tel" inputmode="tel" maxlength="16" placeholder="01XXXXXXXXX" autocomplete="off"></div>'
-    + '<div class="fg"><label for="acA">' + esc(pt('Address', '\u09A0\u09BF\u0995\u09BE\u09A8\u09BE')) + '</label>' + ddHtml('acA', ADDR, '') + '</div>'
-    + '<div class="fg"><label for="acS">' + esc(pt('Source', '\u09B8\u09CB\u09B0\u09CD\u09B8')) + '</label>' + ddHtml('acS', FL.src, '') + '</div>'
-    + '<div class="fg"><label for="acD">' + esc(pt('Total due (amount)', 'মোট বাকি (টাকা)')) + '</label><input id="acD" type="number" inputmode="numeric" min="0" step="1" placeholder="0" autocomplete="off"></div>'
-    + '<div class="fg"><label for="acPd">' + esc(pt('Paid amount', 'পরিশোধ (টাকা)')) + '</label><input id="acPd" type="number" inputmode="numeric" min="0" step="1" placeholder="0" autocomplete="off"></div>'
-    + '<button class="btn" id="acSave" type="button">' + esc(pt('Save customer', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3')) + '</button><div class="msg" id="acMsg" role="status"></div>'
-    + '<p class="muted" style="margin:0">' + esc(pt('It appears in the main app within a few seconds (or press Refresh Data there).', '\u09AE\u09C7\u0987\u09A8 \u0985\u09CD\u09AF\u09BE\u09AA\u09C7 \u0995\u09BF\u099B\u09C1 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7\u09B0 \u09AE\u09A7\u09CD\u09AF\u09C7 \u09A6\u09C7\u0996\u09BE \u09AF\u09BE\u09AC\u09C7 (\u0985\u09A5\u09AC\u09BE \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 Refresh Data \u09A6\u09BF\u09A8)\u0964')) + '</p></div></div>');
+  $('#tabBody').insertAdjacentHTML('afterbegin', '<div class="card ac-card" id="acCard"><button type="button" class="ac-toggle" id="acTog" aria-expanded="' + (acOpen ? 'true' : 'false') + '" aria-controls="acBody"><span class="ac-t"><svg class="ac-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>' + esc(pt('Add New Customer', 'নতুন কাস্টমার যোগ করুন')) + '</span><svg class="ac-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div id="acBody"' + (acOpen ? '' : ' hidden') + '><div class="ac-grid">'
+    + '<div class="fg"><label for="acN">' + esc(pt('Customer Name', 'কাস্টমারের নাম')) + ' <em>*</em></label><input id="acN" maxlength="80" autocomplete="off" autocapitalize="words"></div>'
+    + '<div class="fg"><label for="acP">' + esc(pt('Phone Number', 'ফোন নম্বর')) + '</label><input id="acP" type="tel" inputmode="tel" maxlength="16" placeholder="01XXXXXXXXX" autocomplete="off"></div>'
+    + '<div class="fg"><label for="acA">' + esc(pt('Address', 'ঠিকানা')) + '</label>' + ddHtml('acA', ADDR, '') + '</div>'
+    + '<div class="fg"><label for="acS">' + esc(pt('Source', 'সোর্স')) + '</label>' + ddHtml('acS', FL.src, '') + '</div>'
+    + '<div class="fg"><label for="acD">' + esc(pt('Total Due Amount', 'মোট বাকির পরিমাণ')) + '</label><input id="acD" type="number" inputmode="numeric" min="0" step="1" autocomplete="off"></div>'
+    + '<div class="fg"><label for="acPd">' + esc(pt('Paid Amount', 'পরিশোধের পরিমাণ')) + '</label><input id="acPd" type="number" inputmode="numeric" min="0" step="1" autocomplete="off"></div>'
+    + '<div class="fg ac-full"><label for="acNote">' + esc(pt('Notes', 'নোট')) + '</label><textarea id="acNote" rows="2" maxlength="500"></textarea></div>'
+    + '</div><div class="ac-actions"><button class="btn" id="acCancel" type="button">' + esc(pt('Cancel', 'বাতিল')) + '</button><button class="btn btn-primary" id="acSave" type="button">' + esc(pt('Save Customer', 'কাস্টমার সেভ করুন')) + '</button></div>'
+    + '<div class="msg" id="acMsg" role="status"></div>'
+    + '<p class="muted" style="margin:8px 0 0">' + esc(pt('It appears in the main app and the Add Customer site within a few seconds, and the Google Sheets update by themselves.', 'মেইন অ্যাপ আর Add Customer সাইটে কয়েক সেকেন্ডের মধ্যে দেখা যাবে, আর Google Sheet নিজে থেকে আপডেট হবে।')) + '</p></div></div>');
   tsRefresh();
-  $('#acTog').addEventListener('click', () => { acOpen = !acOpen; $('#acBody').hidden = !acOpen; $('#acTog').setAttribute('aria-expanded', acOpen ? 'true' : 'false'); });
+  const acFields = ['acN', 'acP', 'acD', 'acPd', 'acNote'];
+  const acReset = () => { acFields.forEach(id => { $('#' + id).value = ''; }); ddClear('acA'); ddClear('acS'); setMsg('acMsg', ''); };
+  const acSet = open => { acOpen = open; $('#acBody').hidden = !open; $('#acTog').setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  $('#acTog').addEventListener('click', () => acSet(!acOpen));
+  $('#acCancel').addEventListener('click', () => { acReset(); acSet(false); });
+  $('#acBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.id !== 'acNote') { e.preventDefault(); $('#acSave').click(); } });
   $('#acSave').addEventListener('click', async () => {
     const btn = $('#acSave'), g = id => $('#' + id).value.trim();
     const digitsOnly = v => v.replace(/[\u09E6-\u09EF]/g, d => String(d.charCodeAt(0) - 0x09E6)).replace(/[\s-]/g, '');
     const name = g('acN').replace(/\s+/g, ' ').replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
     let phone = digitsOnly(g('acP'));
     if (phone.indexOf('+880') === 0) phone = '0' + phone.slice(4); else if (phone.indexOf('880') === 0 && phone.length === 13) phone = '0' + phone.slice(3);
-    if (!name) { setMsg('acMsg', pt('Customer name is required.', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0\u09C7\u09B0 \u09A8\u09BE\u09AE \u09A6\u09BF\u09A4\u09C7 \u09B9\u09AC\u09C7\u0964')); return; }
-    if (phone && !/^01[0-9]{9}$/.test(phone)) { setMsg('acMsg', pt('Phone must be 11 digits like 01712345678 (or leave it empty).', '\u09AB\u09CB\u09A8 \u09E7\u09E7 \u09B8\u0982\u0996\u09CD\u09AF\u09BE\u09B0 \u09B9\u09A4\u09C7 \u09B9\u09AC\u09C7 (\u09AF\u09C7\u09AE\u09A8 01712345678) \u09AC\u09BE \u0996\u09BE\u09B2\u09BF \u09B0\u09BE\u0996\u09C1\u09A8\u0964')); return; }
-    if (phone && custList && custList.some(c => String(c.phone || '').replace(/\D/g, '') === phone) && !confirm(pt('A customer with this phone number already exists. Add anyway?', '\u098F\u0987 \u09AB\u09CB\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0\u09C7\u09B0 \u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u0986\u0997\u09C7\u0987 \u0986\u099B\u09C7\u0964 \u09A4\u09AC\u09C1\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09AC\u09C7\u09A8?'))) return;
+    if (!name) { setMsg('acMsg', pt('Enter the customer name.', 'কাস্টমারের নাম দিন।')); $('#acN').focus(); return; }
+    if (phone && !/^01[0-9]{9}$/.test(phone)) { setMsg('acMsg', pt('Phone must be 11 digits like 01712345678 (or leave it empty).', 'ফোন ১১ সংখ্যার হতে হবে (যেমন 01712345678) বা খালি রাখুন।')); $('#acP').focus(); return; }
     const due0 = Math.max(0, Math.round(Number(g('acD'))) || 0), paid0 = Math.max(0, Math.round(Number(g('acPd'))) || 0);
-    if (paid0 > due0) { setMsg('acMsg', pt('Paid amount cannot be more than the total due.', 'পরিশোধ মোট বাকির চেয়ে বেশি হতে পারবে না।')); return; }
+    if (paid0 > due0) { setMsg('acMsg', pt('Paid amount cannot be more than the total due.', 'পরিশোধের পরিমাণ মোট বাকির চেয়ে বেশি হতে পারবে না।')); $('#acPd').focus(); return; }
+    const dup = phone && custList ? custList.find(c => String(c.phone || '').replace(/\D/g, '') === phone) : null;
+    if (dup && !confirm(pt('This phone number belongs to ' + (dup.name || 'another customer') + '. Save anyway?', 'এই ফোন নম্বরটি ' + (dup.name || 'আরেকজন কাস্টমার') + '-এর। তবুও সেভ করবেন?'))) return;
     const d = new Date(), pad = n => String(n).padStart(2, '0');
-    const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: ddVal('acA'), due: due0, paid: paid0, source: tsGet() ? tsGet().source : ddVal('acS'), note: '', transactionHistory: [], addedBy: WHO, addedAt: Date.now(), modifiedAt: Date.now() };
+    const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: ddVal('acA'), due: due0, paid: paid0, source: tsGet() ? tsGet().source : ddVal('acS'), note: g('acNote'), transactionHistory: [], addedBy: WHO, addedAt: Date.now(), modifiedAt: Date.now() };
     if (due0 > 0 || paid0 > 0) c.transactionHistory.push({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: due0 > 0 ? 'Due Added' : 'Payment Received', amount: due0 > 0 ? due0 : paid0, note: 'Initial record created (Admin panel)' });
-    btn.disabled = true; setMsg('acMsg', pt('Saving...', '\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09B9\u099A\u09CD\u099B\u09C7...'), 'warn');
+    btn.disabled = true; setMsg('acMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn');
     try {
       await withTimeout(SDK.updateDoc(doc(db, 'shops', user.uid), { customers: SDK.arrayUnion(c), updatedAt: serverTimestamp(), lastWriter: { id: 'ADMIN', name: DEV_NAME, at: Date.now() } }), 15000);   // atomic append: never rewrites the other customers
       if (custList) custList.push(c);
       try { txnEnqueue(c, c.transactionHistory || []); } catch (e) { console.warn(e); }
       sheetQueue();
-      ['acN', 'acP', 'acD', 'acPd'].forEach(id => { $('#' + id).value = ''; }); ddClear('acA'); ddClear('acS');
-      setMsg('acMsg', pt('Customer added: ', '\u0995\u09BE\u09B8\u09CD\u099F\u09AE\u09BE\u09B0 \u09AF\u09CB\u0997 \u09B9\u09DF\u09C7\u099B\u09C7: ') + name, 'ok'); $('#acN').focus();
+      acReset();
+      setMsg('acMsg', pt('Customer added: ', 'কাস্টমার যোগ হয়েছে: ') + name, 'ok'); adminToast(pt('Added: ', 'যোগ হয়েছে: ') + name); $('#acN').focus();
     } catch (e) {
       console.warn('add customer', e);
-      setMsg('acMsg', pt('Could not save (' + ((e && e.code) || 'error') + '). Check your internet and try again.', '\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09B9\u09DF\u09A8\u09BF (' + ((e && e.code) || 'error') + ')\u0964 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A6\u09C7\u0996\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964'));
+      setMsg('acMsg', pt('Could not save (' + ((e && e.code) || 'error') + '). Check your internet and try again.', 'সংরক্ষণ হয়নি (' + ((e && e.code) || 'error') + ')। ইন্টারনেট দেখে আবার চেষ্টা করুন।'));
     }
     btn.disabled = false;
   });
