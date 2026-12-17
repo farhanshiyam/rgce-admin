@@ -416,7 +416,7 @@ const fbApp = initializeApp(firebaseConfig, 'rgce-admin');
 const auth = initializeAuth(fbApp, { persistence: browserSessionPersistence });
 const db = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true });   // no offline cache; falls back to long-polling on networks that block streaming
 
-const RULES_TEXT = "// Uses isOwner() that is already defined at the top of your rules (request.auth.uid == YOUR owner UID).\nmatch /site_public/{id} {\n  allow get: if true;\n  allow list: if false;\n  allow create: if isOwner() && request.resource.data.ownerUid == request.auth.uid;\n  allow update: if isOwner()\n                && resource.data.ownerUid == request.auth.uid\n                && request.resource.data.ownerUid == request.auth.uid;\n  allow delete: if isOwner() && resource.data.ownerUid == request.auth.uid;\n}\n\nmatch /public_dues/{id} {\n  allow get, list: if isOwner();\n  allow create: if isOwner() && request.resource.data.ownerUid == request.auth.uid;\n  allow update: if isOwner()\n                && resource.data.ownerUid == request.auth.uid\n                && request.resource.data.ownerUid == request.auth.uid;\n  allow delete: if isOwner() && resource.data.ownerUid == request.auth.uid;\n}";
+const RULES_TEXT = "// Uses isOwner() that is already defined at the top of your rules (request.auth.uid == YOUR owner UID).\nmatch /site_public/{id} {\n  allow get: if true;\n  allow list: if false;\n  allow create: if isOwner() && request.resource.data.ownerUid == request.auth.uid;\n  allow update: if isOwner()\n                && resource.data.ownerUid == request.auth.uid\n                && request.resource.data.ownerUid == request.auth.uid;\n  allow delete: if isOwner() && resource.data.ownerUid == request.auth.uid;\n}\n\nmatch /public_dues/{id} {\n  allow get, list: if isOwner();\n  allow create: if isOwner() && request.resource.data.ownerUid == request.auth.uid;\n  allow update: if isOwner()\n                && resource.data.ownerUid == request.auth.uid\n                && request.resource.data.ownerUid == request.auth.uid;\n  allow delete: if isOwner() && resource.data.ownerUid == request.auth.uid;\n}\n\n// Shared settings (timed source) used by the main, admin and add-customer apps.\nmatch /app_settings/{id} {\n  allow get, list, create, update, delete: if isOwner();\n}\n\n// Download log written by the Add Customer site and read by the admin panel.\nmatch /download_logs/{id} {\n  allow create, get, list, delete: if isOwner();\n}";
 
 /* ============ copy protection: text can only be selected / copied inside input boxes ============ */
 (function protect() {
@@ -1086,6 +1086,7 @@ const TXN_URL = 'https://script.google.com/macros/s/AKfycbyjSmRW5d9oPxWij-aRYZvz
 const TXN_SHEET_ID = '1ZqqRi3j32fdBdT8nQ35OnnFWYNMThfjM_nHB95BSBeQ', TXN_Q = 'rgce_adm_txn';
 let txBusy = false, txAgain = false, txTimer = null, txWarned = false, txLast = null;
 const txKey = t => [t && t.ts, t && t.type, t && t.amount, t && t.note].join('|');
+const txAmt = new Map();   /* ledger amount for entries whose own amount is 0 (edits): key -> signed change of the current due */
 const txQ = () => { try { const a = JSON.parse(localStorage.getItem(TXN_Q) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 const txSet = a => { try { localStorage.setItem(TXN_Q, JSON.stringify(a.slice(-300))); } catch (e) {} };
 const txHash = str => { let x = 2166136261; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; };
@@ -1094,8 +1095,9 @@ function txnEnqueue(c, list) {
   const q = txQ();
   list.forEach(t => {
     const ts = Number(t.ts) || Date.now();
-    q.push({ TxnID: 'TXN-' + ts + '-' + (txHash(String(c.id) + '|' + t.type + '|' + t.amount) % 10000), Timestamp: new Date(ts).toISOString(), CustomerID: c.id || '', CustomerName: c.name || '', CustomerPhone: c.phone || '', CustomerAddress: c.address || '',
-      Type: t.type || '', Amount: Number(t.amount) || 0, Note: (t.note ? t.note + ' \u00b7 ' : '') + 'by ' + DEV_NAME });
+    const rec = { TxnID: 'TXN-' + ts + '-' + (txHash(String(c.id) + '|' + t.type + '|' + t.amount) % 10000), Timestamp: new Date(ts).toISOString(), CustomerID: c.id || '', CustomerName: c.name || '', CustomerPhone: c.phone || '', CustomerAddress: c.address || '',
+      Type: t.type || '', Amount: txAmt.has(txKey(t)) ? txAmt.get(txKey(t)) : (Number(t.amount) || 0), Note: (t.note ? t.note + ' \u00b7 ' : '') + 'by ' + DEV_NAME };
+    txAmt.delete(txKey(t)); q.push(rec);
   });
   txSet(q);
   clearTimeout(txTimer); txTimer = setTimeout(txnFlush, 1000);
@@ -1844,8 +1846,8 @@ function mvCard() {
 }
 function gsCard() {
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Google Sheet', 'Google Sheet')) + '</h2>'
-    + '<p class="muted">' + esc(pt('Every customer change made in this admin app updates the customer sheet by itself, and every payment / due / edit entry is added to the transaction ledger sheet. Use the button to send everything right now and to see the exact result.', 'অ্যাডমিন অ্যাপে কাস্টমারের যেকোনো পরিবর্তনে Customer Sheet নিজে থেকে আপডেট হয়, আর প্রতিটি পেমেন্ট / বাকি / এডিটের এন্ট্রি Transaction Sheet-এও যোগ হয়। সব এখনই পাঠাতে এবং ঠিক কী ফল হলো দেখতে বাটন চাপুন।')) + '</p>'
-    + '<div class="cbtns" style="margin-top:0"><button class="btn btn-sm btn-primary" id="gsNow" type="button">' + esc(pt('Update both sheets now', 'এখনই দুটো শীটই আপডেট করুন')) + '</button></div>'
+    + '<p class="muted">' + esc(pt('Every customer change made in this admin app updates the customer sheet by itself, and every payment / due / edit entry is added to the transaction ledger sheet. Use the two buttons to send each sheet right now and to see the exact result.', 'অ্যাডমিন অ্যাপে কাস্টমারের যেকোনো পরিবর্তনে Customer Sheet নিজে থেকে আপডেট হয়, আর প্রতিটি পেমেন্ট / বাকি / এডিটের এন্ট্রি Transaction Sheet-এও যোগ হয়। প্রতিটি শীট এখনই পাঠাতে এবং ঠিক কী ফল হলো দেখতে দুটো বাটনের একটি চাপুন।')) + '</p>'
+    + '<div class="cbtns" style="margin-top:0"><button class="btn btn-sm btn-primary" id="gsCust" type="button">' + esc(pt('Update Customer Sheet', 'Customer Sheet আপডেট করুন')) + '</button><button class="btn btn-sm btn-primary" id="gsTxn" type="button">' + esc(pt('Update Transaction Sheet', 'Transaction Sheet আপডেট করুন')) + '</button></div>'
     + '<div class="msg" id="gsMsg" role="status"></div></div>');
   const show = () => {
     const tm = x => new Date(x.at).toLocaleTimeString(), left = txQ().length;
@@ -1855,12 +1857,16 @@ function gsCard() {
     setMsg('gsMsg', [a, b].filter(Boolean).join('  |  '), bad ? undefined : (a || b) ? 'ok' : 'warn');
   };
   show();
-  $('#gsNow').addEventListener('click', async () => {
-    const b = $('#gsNow'); if (b.disabled) return; b.disabled = true; setMsg('gsMsg', pt('Updating...', 'আপডেট হচ্ছে...'), 'warn');
-    try { await sheetSync(); await txnFlush(); } finally { b.disabled = false; }
+  const run = (id, work) => $('#' + id).addEventListener('click', async () => {
+    const bs = ['gsCust', 'gsTxn'].map(k => $('#' + k)); if (bs[0].disabled) return; bs.forEach(x => x.disabled = true);
+    setMsg('gsMsg', pt('Updating...', 'আপডেট হচ্ছে...'), 'warn');
+    try { await work(); } finally { bs.forEach(x => x.disabled = false); }
     show();
   });
+  run('gsCust', () => sheetSync());
+  run('gsTxn', async () => { if (!txQ().length && !txBusy) { txLast = { ok: true, at: Date.now(), n: 0 }; return; } await txnFlush(); });
 }
+
 function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody').firstElementChild; if (c) c.style.marginTop = '0'; }
 function tabMainCtl() { subPage(mainCtlCard); }
 function tabRegDesign() { subPage(regStyleCard); }
@@ -1917,12 +1923,12 @@ function tsSync() {
   if (ok && !tsUnsub && Date.now() >= tsRetryAt) {
     try { tsUnsub = tsListen(snap => { if (snap.metadata.hasPendingWrites) return; TSX = snap.exists() ? tsNorm(snap.data()) : null; tsLive = !snap.metadata.fromCache; tsErr = ''; tsCache(); tsRefresh(); }, e => { console.warn('timed source listen', e && e.code); tsUnsub = null; tsRetryAt = Date.now() + 60000; tsErr = (e && e.code) || 'error'; tsLive = false; tsRefresh(); }); }
     catch (e) { tsUnsub = null; tsRetryAt = Date.now() + 60000; tsErr = (e && e.code) || 'error'; }
-  } else if (!ok && tsUnsub) { try { tsUnsub(); } catch (e) {} tsUnsub = null; }
+  } else if (!ok) { if (tsUnsub) { try { tsUnsub(); } catch (e) {} tsUnsub = null; } tsErr = ''; tsRetryAt = 0; tsLive = false; }   /* signed out: drop the old error */
 }
 function tsTick() { tsSync(); tsRefresh(); }
 function tsWarn() {
   let wb = document.getElementById('rzTsWarn');
-  if (tsErr) {
+  if (tsErr && tsReady()) {
     const m = pt('Timed source is not syncing with the other apps (' + tsErr + '). Publish the latest Firestore rules, upload all three latest files, then reload.', 'টাইমড সোর্স অন্য অ্যাপের সাথে সিঙ্ক হচ্ছে না (' + tsErr + ')। সর্বশেষ Firestore রুলস Publish করুন, তিনটা সর্বশেষ ফাইল আপলোড করুন, তারপর রিলোড দিন।');
     if (!wb) { wb = document.createElement('div'); wb.id = 'rzTsWarn'; wb.setAttribute('role', 'alert'); document.body.insertBefore(wb, document.body.firstChild); }
     if (wb.textContent !== m) wb.textContent = m;
@@ -2223,9 +2229,11 @@ async function tabCustomers() {
     if (p.indexOf('+880') === 0) p = '0' + p.slice(4); else if (p.indexOf('880') === 0 && p.length === 13) p = '0' + p.slice(3);
     return p;
   };
-  const addTxn = (c, type, amount, note) => {
+  const addTxn = (c, type, amount, note, ledgerAmt) => {
     c.transactionHistory = Array.isArray(c.transactionHistory) ? c.transactionHistory : [];
-    c.transactionHistory.unshift({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: type, amount: Number(amount) || 0, note: note || '' });
+    const en = { date: stamp12(), ts: Date.now(), device: DEV_NAME, type: type, amount: Number(amount) || 0, note: note || '' };
+    c.transactionHistory.unshift(en);
+    if (ledgerAmt != null) txAmt.set(txKey(en), ledgerAmt);
     if (c.transactionHistory.length > 50) c.transactionHistory.length = 50;
   };
   /* Changes ONE customer inside shops/<uid>.customers as a transaction: the newest data is read first, so changes made
@@ -2269,6 +2277,7 @@ async function tabCustomers() {
       + '<div class="fg"><label for="ecD">' + esc(pt('Total due', 'মোট বাকি')) + '</label><input id="ecD" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.due) + '"></div>'
       + '<div class="fg"><label for="ecPd">' + esc(pt('Paid amount', 'পরিশোধ')) + '</label><input id="ecPd" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.paid) + '"></div>'
       + '<div class="pay-hint full-w" id="ecBal"></div>'
+      + '<label class="full-w" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="ecCnt" style="width:18px;height:18px;margin-top:2px;flex:none"><span><b>' + esc(pt('Count as a real payment / new due', 'আসল পেমেন্ট / নতুন বাকি হিসেবে গণনা করুন')) + '</b><br><small class="muted">' + esc(pt('Paid increase = Payment Received, due increase = Due Added. Leave unchecked when you are only correcting a mistake.', 'Paid বাড়লে Payment Received, Due বাড়লে Due Added ধরা হবে। শুধু ভুল ঠিক করলে টিক দেবেন না।')) + '</small></span></label>'
       + '<div class="fg full-w"><label for="ecNote">' + esc(pt('Note', 'নোট')) + '</label><textarea id="ecNote" rows="3">' + esc(c.note || '') + '</textarea></div>'
       + '</div><div class="msg" id="ecMsg" role="status"></div>',
       '<button class="btn" id="ecCancel" type="button">' + esc(pt('Cancel', 'বাতিল')) + '</button><button class="btn btn-primary" id="ecSave" type="button">' + esc(pt('Save changes', 'পরিবর্তন সংরক্ষণ')) + '</button>');
@@ -2276,7 +2285,7 @@ async function tabCustomers() {
     const bal = () => { const d = num($('#ecD').value), p = num($('#ecPd').value); $('#ecBal').innerHTML = esc(pt('Current due', 'বর্তমান বাকি')) + ': <b>' + esc(money(Math.max(0, d - p))) + '</b>'; };
     $('#ecD').addEventListener('input', bal); $('#ecPd').addEventListener('input', bal); bal();
     $('#ecSave').addEventListener('click', async () => {
-      const btn = $('#ecSave'), v = id => $('#' + id).value;
+      const btn = $('#ecSave'), v = id => $('#' + id).value, cnt = $('#ecCnt').checked;
       const name = v('ecN').trim().replace(/\s+/g, ' ').replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
       const phone = normPhone(v('ecP').trim()), nd = num(v('ecD')), np = num(v('ecPd'));
       if (!name) { setMsg('ecMsg', pt('Customer name is required.', 'কাস্টমারের নাম দিতে হবে।')); return; }
@@ -2290,7 +2299,15 @@ async function tabCustomers() {
           if (np !== op) ch.push('Paid ' + (np > op ? 'increased' : 'decreased') + ' by ' + Math.abs(np - op));
           x.name = name; x.phone = phone; x.address = ddVal('ecA'); x.source = ddVal('ecS'); x.note = v('ecNote');
           x.due = nd; x.paid = np;
-          if (ch.length) { addTxn(x, 'Edit Adjustment', 0, 'Manual Edit (Admin panel): ' + ch.join(', ')); x.note = '[' + stamp12() + '] Edited: ' + ch.join(', ') + ' · by ' + DEV_NAME + '\n' + (x.note || ''); }
+          if (ch.length) {
+            const cur = (d, p) => Math.max(0, d - p);
+            /* "count as a real payment / new due": increases are recorded like the Pay window does; decreases stay a plain edit */
+            if (cnt && np > op) { addTxn(x, 'Payment Received', np - op, 'Manual Edit (Admin panel): Paid increased by ' + (np - op)); x.note = '[' + stamp12() + '] Payment Received: ' + (np - op) + ' · Manual Edit · by ' + DEV_NAME + '\n' + (x.note || ''); }
+            if (cnt && nd > od) { addTxn(x, 'Due Added', nd - od, 'Manual Edit (Admin panel): Due increased by ' + (nd - od)); x.note = '[' + stamp12() + '] Due Added: ' + (nd - od) + ' · Manual Edit · by ' + DEV_NAME + '\n' + (x.note || ''); }
+            const rem = cnt ? [nd < od ? 'Due decreased by ' + (od - nd) : '', np < op ? 'Paid decreased by ' + (op - np) : ''].filter(Boolean) : ch;
+            if (rem.length) addTxn(x, 'Edit Adjustment', cur(nd, np) - cur(cnt ? Math.max(od, nd) : od, cnt ? Math.max(op, np) : op), 'Manual Edit (Admin panel): ' + rem.join(', '));   /* amount = signed change of the current due */
+            x.note = '[' + stamp12() + '] Edited: ' + ch.join(', ') + ' · by ' + DEV_NAME + '\n' + (x.note || '');
+          }
         });
         putLocal(u); closeModal();
       } catch (e) { console.warn('edit customer', e); setMsg('ecMsg', errText(e)); btn.disabled = false; }
