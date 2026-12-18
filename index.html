@@ -1056,7 +1056,7 @@ const SH_LOG = 'rgce_adm_shlog', TX_LOG = 'rgce_adm_txlog';   /* last attempts, 
 function logGet(k) { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function logAdd(k, e) { e.by = e.by || DEV_NAME; try { const a = logGet(k); a.unshift(e); localStorage.setItem(k, JSON.stringify(a.slice(0, 12))); } catch (x) {} ssPush(k === SH_LOG ? 'customer' : 'txn', e); }
 /* The same history is also kept on the server (app_settings/sheet_sync, owner only), so any device that signs in to the admin panel sees the same last update / last send. */
-let ssSrv = { customer: [], txn: [] }, ssErr = '';
+let ssSrv = { customer: [], txn: [] }, ssErr = '', ssOth = { main: { customer: [], txn: [] }, add: { customer: [], txn: [] } };   /* ssOth: what the main app and the Add Customer site report about their own sheet updates */
 async function ssPush(kind, entry) {
   if (!user) return;
   try {
@@ -1897,6 +1897,10 @@ function gsCard() {
     + K('This admin panel keeps two Google Sheets up to date: the Customer Sheet (one row per customer) and the Transaction Sheet (one row per payment, due or edit entry). Both update by themselves after every change. Use the buttons below only to send right now or to see the exact result. The status refreshes automatically, and the last updates are saved on the server, so every device that signs in to this admin panel sees the same.',
         'এই অ্যাডমিন প্যানেল দুটো Google Sheet আপ টু ডেট রাখে: Customer Sheet (প্রতি কাস্টমারের একটি সারি) আর Transaction Sheet (প্রতিটি পেমেন্ট, বাকি বা এডিটের একটি সারি)। প্রতিটি পরিবর্তনের পর দুটোই নিজে থেকে আপডেট হয়। এখনই পাঠাতে বা ঠিক কী ফল হলো দেখতে নিচের বাটন ব্যবহার করুন। স্ট্যাটাস নিজে থেকে নতুন হয়, আর শেষ আপডেটগুলো সার্ভারে সেভ থাকে, তাই এই অ্যাডমিন প্যানেলে যেকোনো ডিভাইসে ঢুকলে একই তথ্য দেখা যায়।')
     + '</p><div class="msg" id="ssErr" role="alert" hidden></div></div>'
+    + '<div class="card"><h2>' + K('Last sync from each app', 'প্রতিটি অ্যাপ থেকে শেষ সিঙ্ক') + '</h2><p class="muted">'
+    + K('When each app last updated the two Google Sheets, as reported by that app itself. This is only for viewing. The main app and the Add Customer site start reporting after they are updated to their latest files.',
+        'প্রতিটি অ্যাপ শেষবার কখন দুটো Google Sheet আপডেট করেছে, সেই অ্যাপ নিজে যা জানিয়েছে তা এখানে। এটা শুধু দেখার জন্য। মেইন অ্যাপ আর Add Customer সাইট সর্বশেষ ফাইলে আপডেট করার পর থেকে এখানে জানাতে শুরু করবে।')
+    + '</p><div class="tbl-wrap" id="srcTbl"></div></div>'
     + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Customer Sheet', 'Customer Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Sheet tab: Sheet1', 'শীট ট্যাব: Sheet1') + '</div></div><span class="pill" id="gcPill">…</span></div>'
     + '<p class="muted">' + K('One row per customer: ID, date, name, phone, address, due, paid, current due, status, source and notes. The whole sheet is rewritten from the server copy, so it always matches the real data.',
         'প্রতি কাস্টমারের একটি সারি: ID, তারিখ, নাম, ফোন, ঠিকানা, বাকি, পরিশোধ, বর্তমান বাকি, স্ট্যাটাস, সোর্স ও নোট। সার্ভারের কপি থেকে পুরো শীট নতুন করে লেখা হয়, তাই সবসময় আসল ডেটার সাথে মিলে থাকে।') + '</p>'
@@ -1964,7 +1968,19 @@ function gsCard() {
     $('#gtN').textContent = q.length;
     err('gtErr', tl && !tl.ok ? tl.msg : '');
     const se = $('#ssErr'); if (se) { se.hidden = !ssErr; se.textContent = ssErr ? pt('Could not save the history on the server (' + ssErr + '). It is still kept on this device. If this says permission-denied, publish the latest Firestore rules (app_settings).', 'হিস্টোরি সার্ভারে সেভ করা যায়নি (' + ssErr + ')। এই ডিভাইসে তবুও থাকছে। permission-denied লেখা থাকলে সর্বশেষ Firestore রুলস (app_settings) Publish করুন।') : ''; }
-    histTbl('gtHist', TX_LOG, e => e.ok ? pt(e.n + ' entries sent', e.n + 'টি এন্ট্রি পাঠানো হয়েছে') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) + (e.n > 1 ? ' …' : '') : '') : (e.msg || '') + (e.left ? ' (' + e.left + ' ' + pt('waiting', 'বাকি') + ')' : ''));
+    histTbl('gtHist', TX_LOG, e => e.ok ? pt(e.n + (e.n === 1 ? ' entry sent' : ' entries sent'), e.n + 'টি এন্ট্রি পাঠানো হয়েছে') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) + (e.n > 1 ? ' …' : '') : '') : (e.msg || '') + (e.left ? ' (' + e.left + ' ' + pt('waiting', 'বাকি') + ')' : ''));
+    const cellOf = (list, valOf) => {
+      const l = list[0], ok = list.filter(e => e.ok)[0];
+      if (!l) return '<span class="muted">' + esc(pt('No record yet', 'এখনো কোনো রেকর্ড নেই')) + '</span>';
+      return '<span class="pill ' + (l.ok ? 'on' : 'off') + '">' + esc(l.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span>'
+        + (ok ? '<br><b>' + esc(dt(ok.at)) + '</b><br><span class="muted" style="font-size:12.5px">' + esc(ago(ok.at)) + ' · ' + esc(valOf(ok)) + (ok.by ? ' · ' + esc(ok.by) : '') + '</span>' : '')
+        + (!l.ok ? '<br><span style="font-size:12.5px;color:var(--danger)">' + esc(dt(l.at) + ' — ' + (l.msg || '')) + '</span>' : '');
+    };
+    const valC = e => pt((e.n || 0) + ' customers', (e.n || 0) + ' জন কাস্টমার');
+    const valT = e => pt((e.n || 0) + (e.n === 1 ? ' entry' : ' entries'), (e.n || 0) + 'টি এন্ট্রি') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) : '');
+    const srcRows = [[pt('Admin panel', 'অ্যাডমিন প্যানেল'), logAll(SH_LOG), logAll(TX_LOG)], [pt('Main app', 'মেইন অ্যাপ'), ssOth.main.customer, ssOth.main.txn], [pt('Add Customer site', 'Add Customer সাইট'), ssOth.add.customer, ssOth.add.txn]];
+    $('#srcTbl').innerHTML = '<table class="tbl" style="min-width:560px"><thead><tr><th>' + K('App', 'অ্যাপ') + '</th><th>' + K('Customer Sheet — last update', 'Customer Sheet — শেষ আপডেট') + '</th><th>' + K('Transaction Sheet — last send', 'Transaction Sheet — শেষ পাঠানো') + '</th></tr></thead><tbody>'
+      + srcRows.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + cellOf(r[1], valC) + '</td><td>' + cellOf(r[2], valT) + '</td></tr>').join('') + '</tbody></table>';
     $('#gtList').innerHTML = q.length ? '<table class="tbl" style="min-width:420px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Customer', 'কাস্টমার') + '</th><th>' + K('Type', 'ধরন') + '</th><th style="text-align:right">' + K('Amount', 'পরিমাণ') + '</th></tr></thead><tbody>'
       + q.slice(0, 8).map(r => '<tr><td>' + esc(new Date(r.Timestamp).toLocaleString()) + '</td><td>' + esc(r.CustomerName || '') + '</td><td>' + esc(r.Type || '') + '</td><td style="text-align:right">' + esc(Number(r.Amount || 0).toLocaleString()) + '</td></tr>').join('')
       + (q.length > 8 ? '<tr><td colspan="4" class="muted">' + esc(pt('+ ' + (q.length - 8) + ' more waiting', '+ আরও ' + (q.length - 8) + 'টি অপেক্ষায়')) + '</td></tr>' : '') + '</tbody></table>' : '';
@@ -1989,18 +2005,18 @@ function gsCard() {
     else setMsg('gtMsg', pt('Not all entries were sent. See the error above; they stay in the queue.', 'সব এন্ট্রি যায়নি। উপরের এরর দেখুন; এন্ট্রিগুলো কিউতে থাকছে।'));
   });
   paint();
-  if (window.__gsUnsub) { try { window.__gsUnsub(); } catch (e) {} window.__gsUnsub = null; }
+  (window.__gsUnsubs || []).forEach(f => { try { f(); } catch (e) {} }); window.__gsUnsubs = [];
   let bf = false;
-  try {
-    window.__gsUnsub = SDK.onSnapshot(doc(db, 'app_settings', 'sheet_sync'), sn => {
-      const d = sn.exists() ? sn.data() : {}; ssSrv = { customer: Array.isArray(d.customer) ? d.customer : [], txn: Array.isArray(d.txn) ? d.txn : [] };
-      ssErr = ''; paint();
-      if (!bf && !sn.metadata.fromCache) { bf = true;   /* push anything that happened on this device while the server copy was unreachable */
-        [['customer', SH_LOG], ['txn', TX_LOG]].forEach(p => logGet(p[1]).forEach(e => { if (e && e.at && !ssSrv[p[0]].some(x => x && x.at === e.at)) ssPush(p[0], e); })); }
-    }, e => { ssErr = (e && e.code) || 'error'; paint(); });
-  } catch (e) { ssErr = (e && e.code) || 'error'; }
+  const arr = v => Array.isArray(v) ? v : [];
+  const listen = (docId, apply, first) => { try {
+    window.__gsUnsubs.push(SDK.onSnapshot(doc(db, 'app_settings', docId), sn => { const d = sn.exists() ? sn.data() : {}; apply(d); paint(); if (first && !bf && !sn.metadata.fromCache) { bf = true; first(); } }, e => { ssErr = (e && e.code) || 'error'; paint(); }));
+  } catch (e) { ssErr = (e && e.code) || 'error'; } };
+  listen('sheet_sync', d => { ssSrv = { customer: arr(d.customer), txn: arr(d.txn) }; ssErr = ''; }, () => {   /* push anything that happened on this device while the server copy was unreachable */
+    [['customer', SH_LOG], ['txn', TX_LOG]].forEach(p => logGet(p[1]).forEach(e => { if (e && e.at && !ssSrv[p[0]].some(x => x && x.at === e.at)) ssPush(p[0], e); })); });
+  listen('sheet_sync_main', d => { ssOth.main = { customer: arr(d.customer), txn: arr(d.txn) }; });
+  listen('sheet_sync_add', d => { ssOth.add = { customer: arr(d.customer), txn: arr(d.txn) }; });
   if (window.__gsIv) clearInterval(window.__gsIv);
-  window.__gsIv = setInterval(() => { if (!$('#gcPill')) { clearInterval(window.__gsIv); window.__gsIv = null; if (window.__gsUnsub) { try { window.__gsUnsub(); } catch (e) {} window.__gsUnsub = null; } return; } paint(); }, 3000);
+  window.__gsIv = setInterval(() => { if (!$('#gcPill')) { clearInterval(window.__gsIv); window.__gsIv = null; (window.__gsUnsubs || []).forEach(f => { try { f(); } catch (e) {} }); window.__gsUnsubs = []; return; } paint(); }, 3000);
 }
 
 function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody').firstElementChild; if (c) c.style.marginTop = '0'; }
@@ -2661,8 +2677,15 @@ const RL = {
     
     ty_hugeDue: 'সবচেয়ে বেশি বাকি (বড় থেকে ছোট)', ty_oldDue: 'পুরোনো কাস্টমারের বাকি আগে', ty_newDue: 'নতুন কাস্টমারের বাকি আগে', ty_oldest: 'সব কাস্টমার: পুরোনো আগে', ty_newest: 'সব কাস্টমার: নতুন আগে', ty_byAddr: 'ঠিকানা অনুযায়ী বাকি (উপমোটসহ)', ty_bySrc: 'সোর্স অনুযায়ী বাকি (উপমোটসহ)', ty_smallDue: 'ছোট বাকি (ছোট থেকে বড়)', ty_allDue: 'সব বাকির তালিকা (নামের ক্রমে)', ty_partial: 'আংশিক পরিশোধ', ty_cleared: 'বাকি পরিশোধ হয়েছে', ty_overpaid: 'বেশি জমা (অগ্রিম)', ty_noPhone: 'ফোন নম্বর ছাড়া বাকি', ty_hidden: 'লুকানো বাকি', ty_az: 'সব কাস্টমার: নামের ক্রমে' }
 };
+Object.assign(RL.en, { ty_full: 'Full Report', ty_collection: 'Collection Sheet', ty_summary: 'Summary Report', rFilters: 'Filters', rStatus: 'Status', stAll: 'All', stDue: 'Has due', stPart: 'Partly paid', stPaid: 'Fully paid', stHid: 'Hidden due',
+  rSearch: 'Search (name / phone / address)', rSort: 'Sort by', soName: 'Name A → Z', soDueHi: 'Due: high to low', soDueLo: 'Due: low to high', soOld: 'Oldest first', soNew: 'Newest first', rGroup: 'Group by', gNone: 'No grouping', gAddr: 'Address', gSrc: 'Source',
+  cTotDue: 'Total Due', cPaidAmt: 'Paid Amount', cCurDue: 'Current Due', cCount: 'Customers', cTotal: 'Total', sBill: 'Total billed', sPaid: 'Total paid', sDue: 'Total due', sDueN: 'Customers with due', sPart: 'Partly paid', sPaidN: 'Fully paid', sHid: 'Hidden due', sByAddr: 'By address', sBySrc: 'By source' });
+Object.assign(RL.bn, { ty_full: 'পূর্ণ রিপোর্ট', ty_collection: 'কালেকশন শিট', ty_summary: 'সামারি রিপোর্ট', rFilters: 'ফিল্টার', rStatus: 'অবস্থা', stAll: 'সব', stDue: 'বাকি আছে', stPart: 'আংশিক পরিশোধ', stPaid: 'সম্পূর্ণ পরিশোধ', stHid: 'লুকানো বাকি',
+  rSearch: 'খুঁজুন (নাম / ফোন / ঠিকানা)', rSort: 'সাজানোর ক্রম', soName: 'নাম A → Z', soDueHi: 'বাকি: বেশি থেকে কম', soDueLo: 'বাকি: কম থেকে বেশি', soOld: 'পুরনো আগে', soNew: 'নতুন আগে', rGroup: 'গ্রুপ করুন', gNone: 'গ্রুপ ছাড়া', gAddr: 'ঠিকানা', gSrc: 'সোর্স',
+  cTotDue: 'মোট বাকি', cPaidAmt: 'পরিশোধ', cCurDue: 'বর্তমান বাকি', cCount: 'কাস্টমার', cTotal: 'মোট', sBill: 'মোট বিল', sPaid: 'মোট পরিশোধ', sDue: 'মোট বাকি', sDueN: 'বাকি আছে এমন কাস্টমার', sPart: 'আংশিক পরিশোধ', sPaidN: 'সম্পূর্ণ পরিশোধ', sHid: 'লুকানো বাকি', sByAddr: 'ঠিকানা অনুযায়ী', sBySrc: 'সোর্স অনুযায়ী' });
 const rl = k => (RL[lang()] && RL[lang()][k] != null) ? RL[lang()][k] : (RL.en[k] != null ? RL.en[k] : k);
-const FONT_CSS = "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:400;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-Regular.woff2') format('woff2')}" + "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:500;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-Medium.woff2') format('woff2')}" + "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:600;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-SemiBold.woff2') format('woff2')}" + "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:700;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-Bold.woff2') format('woff2')}";
+const ORB_FACE = "@font-face{font-family:'Orbitron';font-style:normal;font-weight:900;font-display:block;src:url(data:font/woff2;base64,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) format('woff2')}";   /* report title font, embedded so printing never depends on a file */
+const FONT_CSS = "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:400;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-Regular.woff2') format('woff2')}" + "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:500;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-Medium.woff2') format('woff2')}" + "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:600;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-SemiBold.woff2') format('woff2')}" + "@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:700;font-display:swap;src:url('/rgce-admin/fonts2/HindSiliguri-Bold.woff2') format('woff2')}" + ORB_FACE;
 const RCSS = ".rp{font:12px/1.45 'Hind Siliguri','Segoe UI',Arial,sans-serif;color:#1a2330;background:#fff;padding:20px 22px;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}"
   + ".rp *{box-sizing:border-box}.rp .lh{display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:2px solid #1f4e79;position:relative;margin-bottom:6px}.rp .lh:after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:2px;background:#c9a227}"
   + ".rp .lgi{width:60px;height:60px;flex:none;display:block}.rp .lg{width:54px;height:54px;flex:none;border-radius:12px;background:#1f4e79;color:#fff;display:none;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px}.rp .lh.nologo .lg{display:grid}.rp .nm{display:block}.rp .lt{flex:1;min-width:0}.rp .lt h1{margin:0;font-size:22px;line-height:1.2;color:#1f4e79}.rp .lt .tg{margin:2px 0;font-size:11px;font-weight:600;color:#8a6d00}.rp .lt p{margin:1px 0;font-size:11px;color:#4a5766}"
@@ -2675,34 +2698,58 @@ const RCSS = ".rp{font:12px/1.45 'Hind Siliguri','Segoe UI',Arial,sans-serif;col
   + ".rp tr.gh td,.rp tr.st td,.rp tr.gt td{font-weight:700;background:none;color:#000}"
   + ".rp .dt thead{display:table-header-group}.rp .dt tr{break-inside:avoid;page-break-inside:avoid}"
   + ".rp .ft{break-inside:avoid;page-break-inside:avoid;display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:8px;border-top:2px solid #c9a227;font-size:10px;color:#4a5766;text-align:left}.rp .qr{width:64px;height:64px;flex:none;padding:3px;border:1px solid #d5dce5;border-radius:4px;background:#fff}.rp .qr svg{width:100%;height:100%;display:block}"
-  + ".rp .ft .l{flex:1;min-width:0}.rp .ft a{color:#1f4e79;font-weight:600;word-break:break-all;text-decoration:none}.rp .ft .r{text-align:right;max-width:36%}.rp .ft b{color:#1a2330}" + ".rp .lh{gap:14px;border-bottom:2px solid #1a193b}.rp .lh:after{background:#ee6f78;height:3px;bottom:-7px}.rp .lt h1{color:#1a193b;font-size:23px;font-weight:800;letter-spacing:-.2px}.rp .lt .tg{color:#c2414d;font-weight:700;letter-spacing:.2px;margin:3px 0 2px}.rp .rn b{color:#1a193b;letter-spacing:3px;font-size:14px}";
+  + ".rp .ft .l{flex:1;min-width:0}.rp .ft a{color:#1f4e79;font-weight:600;word-break:break-all;text-decoration:none}.rp .ft .r{text-align:right;max-width:36%}.rp .ft b{color:#1a2330}" + ".rp .lh{gap:14px;border-bottom:2px solid #1a193b}.rp .lh:after{background:#ee6f78;height:3px;bottom:-7px}.rp .lt h1{color:#1a193b;font-size:23px;font-weight:800;letter-spacing:-.2px}.rp .lt .tg{color:#c2414d;font-weight:700;letter-spacing:.2px;margin:3px 0 2px}.rp .rn b{color:#1a193b;letter-spacing:3px;font-size:14px}"
+  + ".rp .rn b{font-family:'Orbitron','Hind Siliguri',Arial,sans-serif;font-weight:900;font-size:15px;letter-spacing:.12em;text-transform:uppercase;line-height:1.25;white-space:nowrap}"
+  + ".rp .dt td.bl{height:24px}.rp h3.sh{margin:16px 0 6px;font-size:13px;color:#1a193b}.rp .sum+.sum{margin-top:-4px}.rp .dt td.l{text-align:left}";
 const PCSS = '@page{size:A4;margin:11mm 11mm 14mm;@bottom-right{content:"Page " counter(page) " / " counter(pages);font:9px Arial,sans-serif;color:#667}}@media print{html,body{margin:0;background:#fff!important}.rp{padding:0!important}}';
 let qrP = null;
 const loadQR = () => qrP || (qrP = new Promise(res => { if (window.qrcode) return res(true); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = () => res(!!window.qrcode); s.onerror = () => { qrP = null; res(false); }; document.head.appendChild(s); }));
 const qrSvg = u => { try { const q = window.qrcode(0, 'M'); q.addData(u); q.make(); return q.createSvgTag(3, 0); } catch (e) { return ''; } };
 /* d = { typeId, g ('addr' | 'src' | ''), rows:[{name,phone,addr,src,due,paid,bal}], notes:[], gen, no, url, qr } */
+const typeTitle = id => RL.en['ty_' + id] || rl('ty_' + id);   // header title: always the English name (the Orbitron title font has no Bangla letters)
+const stOf = r => (!r.due && !r.paid) ? 'hid' : r.bal > 0 ? (r.paid ? 'part' : 'due') : 'paid';
 function reportHtml(d) {
-  const rows = d.rows; let sd = 0, sp = 0, sb = 0, n = 0; rows.forEach(r => { sd += r.due; sp += r.paid; sb += r.bal; });
-  const tr = r => '<tr><td class="sl">' + (++n) + '</td><td>' + esc(r.name || '-') + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.addr) + '</td><td>' + esc(r.src) + '</td><td class="n">' + money(r.due) + '</td><td class="n">' + money(r.paid) + '</td><td class="n d">' + money(r.bal) + '</td></tr>';
-  const sub = (cls, l, a, b, c) => '<tr class="' + cls + '"><td colspan="5">' + esc(l) + '</td><td class="n">' + money(a) + '</td><td class="n">' + money(b) + '</td><td class="n">' + money(c) + '</td></tr>';
-  let body = '';
-  if (d.g) {
-    const key = d.g, none = rl(key === 'addr' ? 'cNoAddr' : 'cNoSrc'), gs = {};
-    rows.forEach(r => { const k = r[key] || none; (gs[k] = gs[k] || []).push(r); });
-    Object.keys(gs).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).forEach(k => {
-      let a = 0, b = 0, c = 0; gs[k].forEach(r => { a += r.due; b += r.paid; c += r.bal; });
-      body += '<tr class="gh"><td colspan="8">' + esc(k) + ' (' + gs[k].length + ')</td></tr>' + gs[k].map(tr).join('') + sub('st', rl('cSub'), a, b, c);
-    });
-  } else body = rows.map(tr).join('');
-  if (d.gt !== false) body += sub('gt', rl('cTot'), sd, sp, sb);
+  const rows = d.rows, id = d.typeId; let sd = 0, sp = 0, sb = 0, n = 0; rows.forEach(r => { sd += r.due; sp += r.paid; sb += r.bal; });
+  const head = '<div class="rp"><div class="lh"><img class="lgi" src="' + esc(REPORT_ICON) + '" alt="' + esc(SHOP_NAME) + '" onerror="this.style.display=\'none\';this.parentNode.className+=\' nologo\'"><div class="lg">RGCE</div><div class="lt"><h1 class="nm">' + esc(SHOP_NAME) + '</h1><p class="tg">' + esc(SHOP_TAG) + '</p><p>' + esc(SHOP_ADDR) + ' \u2022 ' + esc(SHOP_PHONE) + '</p></div>'
+    + '<div class="rn"><b>' + esc(typeTitle(d.typeId)) + '</b><span>' + esc(rl('cNo')) + ': ' + esc(d.no) + '</span><span>' + esc(rl('cDate')) + ': ' + esc(d.gen) + '</span></div></div>';
+  const foot = '<div class="ft">' + (d.qr ? '<div class="qr">' + d.qr + '</div>' : '') + '<div class="l"><b>' + esc(rl('cOnline')) + '</b><br><a href="' + esc(d.url) + '">' + esc(d.url) + '</a><br>Powered by Farhan Tanzid Shiyam</div>'
+    + '<div class="r"><b>' + esc(SHOP_NAME) + '</b><br>' + esc(SHOP_ADDR) + '<br>' + esc(SHOP_PHONE) + '</div></div>';
   const th = (l, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + esc(rl(l)) + '</th>';
-  return '<div class="rp"><div class="lh"><img class="lgi" src="' + esc(REPORT_ICON) + '" alt="' + esc(SHOP_NAME) + '" onerror="this.style.display=\'none\';this.parentNode.className+=\' nologo\'"><div class="lg">RGCE</div><div class="lt"><h1 class="nm">' + esc(SHOP_NAME) + '</h1><p class="tg">' + esc(SHOP_TAG) + '</p><p>' + esc(SHOP_ADDR) + ' \u2022 ' + esc(SHOP_PHONE) + '</p></div>'
-    + '<div class="rn"><b>REPORT</b><span>' + esc(rl('cNo')) + ': ' + esc(d.no) + '</span><span>' + esc(rl('cDate')) + ': ' + esc(d.gen) + '</span></div></div>'
-    + '<h2>' + esc(rl('ty_' + d.typeId)) + '</h2><div class="meta">' + esc((d.notes || []).join(' \u2022 ')) + '</div>'
-    + '<table class="dt"><colgroup><col style="width:7%"><col style="width:22%"><col style="width:13%"><col style="width:24%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:9%"></colgroup>'
-    + '<thead><tr>' + th('cSL', 'sl') + th('cName') + th('cPhone') + th('cAddr') + th('cSrc') + th('cBill', 'n') + th('cPaid', 'n') + th('cDue', 'n') + '</tr></thead><tbody>' + body + '</tbody>'
-    + '</table><div class="ft">' + (d.qr ? '<div class="qr">' + d.qr + '</div>' : '') + '<div class="l"><b>' + esc(rl('cOnline')) + '</b><br><a href="' + esc(d.url) + '">' + esc(d.url) + '</a><br>Powered by Farhan Tanzid Shiyam</div>'
-    + '<div class="r"><b>' + esc(SHOP_NAME) + '</b><br>' + esc(SHOP_ADDR) + '<br>' + esc(SHOP_PHONE) + '</div></div></div>';
+  const grouped = (key, ncol, rowFn, subFn) => {
+    const none = rl(key === 'addr' ? 'cNoAddr' : 'cNoSrc'), gs = {}; let out = '';
+    rows.forEach(r => { const k = r[key] || none; (gs[k] = gs[k] || []).push(r); });
+    Object.keys(gs).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).forEach(k => { out += '<tr class="gh"><td colspan="' + ncol + '">' + esc(k) + ' (' + gs[k].length + ')</td></tr>' + gs[k].map(rowFn).join('') + subFn(gs[k]); });
+    return out;
+  };
+  const sum3 = list => { let a = 0, b = 0, c = 0; list.forEach(r => { a += r.due; b += r.paid; c += r.bal; }); return [a, b, c]; };
+  let body = '';
+  if (id === 'summary') {
+    const cnt = k => rows.filter(r => stOf(r) === k).length, dueN = cnt('due') + cnt('part');
+    const tile = (l, v) => '<div><small>' + esc(rl(l)) + '</small><b>' + esc(v) + '</b></div>';
+    const by = (key, ttl, none) => {
+      const gs = {}; rows.forEach(r => { const k = r[key] || none; (gs[k] = gs[k] || []).push(r); });
+      const list = Object.keys(gs).map(k => { const t = sum3(gs[k]); return { k, n: gs[k].length, d: t[0], p: t[1], b: t[2] }; }).sort((x, y) => y.b - x.b || x.k.localeCompare(y.k, 'en', { numeric: true }));
+      return '<h3 class="sh">' + esc(rl(ttl)) + '</h3><table class="dt"><colgroup><col style="width:34%"><col style="width:14%"><col style="width:17%"><col style="width:17%"><col style="width:18%"></colgroup><thead><tr><th>' + esc(rl(key === 'addr' ? 'cAddr' : 'cSrc')) + '</th>' + th('cCount', 'n') + th('cBill', 'n') + th('cPaid', 'n') + th('cDue', 'n') + '</tr></thead><tbody>'
+        + list.map(x => '<tr><td class="l">' + esc(x.k) + '</td><td class="n">' + x.n + '</td><td class="n">' + money(x.d) + '</td><td class="n">' + money(x.p) + '</td><td class="n">' + money(x.b) + '</td></tr>').join('')
+        + '<tr class="gt"><td>' + esc(rl('cTotal')) + '</td><td class="n">' + rows.length + '</td><td class="n">' + money(sd) + '</td><td class="n">' + money(sp) + '</td><td class="n">' + money(sb) + '</td></tr></tbody></table>';
+    };
+    body = '<div class="sum">' + tile('cCount', String(rows.length)) + tile('sBill', money(sd)) + tile('sPaid', money(sp)) + tile('sDue', money(sb)) + '</div>'
+      + '<div class="sum">' + tile('sDueN', String(dueN)) + tile('sPart', String(cnt('part'))) + tile('sPaidN', String(cnt('paid'))) + tile('sHid', String(cnt('hid'))) + '</div>'
+      + by('addr', 'sByAddr', rl('cNoAddr')) + by('src', 'sBySrc', rl('cNoSrc'));
+  } else if (id === 'collection') {
+    const tr = r => '<tr><td class="sl">' + (++n) + '</td><td>' + esc(r.name || '-') + '</td><td>' + esc(r.addr) + '</td><td>' + esc(r.src) + '</td><td class="n">' + (stOf(r) === 'hid' ? '' : money(r.due)) + '</td><td class="bl"></td><td class="bl"></td></tr>';
+    const blank = (cls, l) => '<tr class="' + cls + '"><td colspan="4">' + esc(l) + '</td><td class="bl"></td><td class="bl"></td><td class="bl"></td></tr>';   // totals are written by hand on a collection sheet
+    body = '<table class="dt"><colgroup><col style="width:7%"><col style="width:25%"><col style="width:26%"><col style="width:11%"><col style="width:11%"><col style="width:10%"><col style="width:10%"></colgroup>'
+      + '<thead><tr>' + th('cSL', 'sl') + th('cName') + th('cAddr') + th('cSrc') + th('cTotDue', 'n') + th('cPaidAmt', 'n') + th('cCurDue', 'n') + '</tr></thead><tbody>'
+      + (d.g ? grouped(d.g, 7, tr, () => blank('st', rl('cSub'))) : rows.map(tr).join('')) + blank('gt', rl('cTotal')) + '</tbody></table>';
+  } else {
+    const tr = r => '<tr><td class="sl">' + (++n) + '</td><td>' + esc(r.name || '-') + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.addr) + '</td><td>' + esc(r.src) + '</td><td class="n">' + money(r.due) + '</td><td class="n">' + money(r.paid) + '</td><td class="n d">' + money(r.bal) + '</td></tr>';
+    const sub = (cls, l, t) => '<tr class="' + cls + '"><td colspan="5">' + esc(l) + '</td><td class="n">' + money(t[0]) + '</td><td class="n">' + money(t[1]) + '</td><td class="n">' + money(t[2]) + '</td></tr>';
+    body = '<table class="dt"><colgroup><col style="width:7%"><col style="width:22%"><col style="width:13%"><col style="width:24%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:9%"></colgroup>'
+      + '<thead><tr>' + th('cSL', 'sl') + th('cName') + th('cPhone') + th('cAddr') + th('cSrc') + th('cBill', 'n') + th('cPaid', 'n') + th('cDue', 'n') + '</tr></thead><tbody>'
+      + (d.g ? grouped(d.g, 8, tr, list => sub('st', rl('cSub'), sum3(list))) : rows.map(tr).join('')) + (d.gt !== false ? sub('gt', rl('cTot'), [sd, sp, sb]) : '') + '</tbody></table>';
+  }
+  return head + ((d.notes || []).length ? '<div class="meta">' + esc((d.notes || []).join(' • ')) + '</div>' : '') + body + foot + '</div>';
 }
 function printHtml(html, name, extra) {
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
@@ -2714,63 +2761,60 @@ function printHtml(html, name, extra) {
 /* ---------- tab: reports (many filtered report types; read-only, from shops/<uid>) ---------- */
 const REPORT_VIEW_URL = 'https://farhanshiyam.github.io/report/';   // separate online report viewer (report-view.html published as index.html of the "report" repo)
 T.en.tReports = 'Reports'; T.bn.tReports = 'রিপোর্ট';
-/* Report types. To add a new type: add one line here + its two labels (ty_<id>) in RL.en / RL.bn.
-   f = which customers, s = sort, g = group by field (subtotals), forceHidden = ignore the "include hidden" box */
+/* Report types: Full Report (all columns), Collection Sheet (blank Paid / Current due columns to fill by hand) and Summary Report (totals by address and source).
+   Which customers go in is decided by the filters below, not by the type. */
 const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en', { sensitivity: 'base' });
-const byBal = (a, b) => b.bal - a.bal;
-const RT = [
-  { id: 'hugeDue', f: r => r.bal > 0, s: byBal },
-  { id: 'oldDue', f: r => r.bal > 0, s: (a, b) => a.k - b.k },
-  { id: 'newDue', f: r => r.bal > 0, s: (a, b) => b.k - a.k },
-  { id: 'oldest', f: () => true, s: (a, b) => a.k - b.k },
-  { id: 'newest', f: () => true, s: (a, b) => b.k - a.k },
-  { id: 'byAddr', f: r => r.bal > 0, s: byBal, g: 'addr' },
-  { id: 'bySrc', f: r => r.bal > 0, s: byBal, g: 'src' },
-  { id: 'smallDue', f: r => r.bal > 0, s: (a, b) => a.bal - b.bal },
-  { id: 'allDue', f: r => r.bal > 0, s: byName },
-  { id: 'partial', f: r => r.paid > 0 && r.bal > 0, s: byBal },
-  { id: 'cleared', f: r => r.bal === 0 && r.due > 0, s: byName },
-  { id: 'overpaid', f: r => r.paid > r.due, s: (a, b) => (b.paid - b.due) - (a.paid - a.due) },
-  { id: 'noPhone', f: r => !r.phone && r.bal > 0, s: byBal },
-  { id: 'hidden', f: r => !!r.c.hidden, s: byBal, forceHidden: true },
-  { id: 'az', f: () => true, s: byName }
-];
+const RT = [{ id: 'full' }, { id: 'collection' }, { id: 'summary' }];
+const RSORT = { name: byName, dueHi: (a, b) => b.bal - a.bal, dueLo: (a, b) => a.bal - b.bal, old: (a, b) => a.k - b.k, new: (a, b) => b.k - a.k };
 const cTime = c => { let v = c.createdAt || c.created || c.addedAt || c.date || c.updatedAt; if (!v) return null; if (v.toDate) v = v.toDate(); else if (v.seconds) v = v.seconds * 1000; const x = new Date(v); return isNaN(x) ? null : x.getTime(); };
 const stamp = () => { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');   // unguessable report id
 let rpRows = null, rpHtml = '', rpName = '', rpDoc = null, rpSaved = false;
 async function tabReports() {
-  const fld = (id, lbl, ctl) => '<div class="fg"><label for="' + id + '">' + esc(lbl) + '</label>' + ctl + '</div>';
-  const opts = RT.map(x => '<option value="' + x.id + '">' + esc(rl('ty_' + x.id)) + '</option>').join('');
+  const fld = (id, lbl, ctl) => '<div class="fg" id="w_' + id + '"><label for="' + id + '">' + esc(lbl) + '</label>' + ctl + '</div>';
+  const sel = (id, arr) => '<select id="' + id + '">' + arr.map(a => '<option value="' + a[0] + '">' + esc(a[1]) + '</option>').join('') + '</select>';
+  const sub = t => '<div class="muted" style="font-weight:700;margin:16px 0 6px">' + esc(t) + '</div>';
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(rl('rH')) + '</h2><p class="muted">' + esc(rl('rNote')) + '</p>'
-    + '<div class="grid" style="margin-top:12px">' + fld('rpT', rl('rType'), '<select id="rpT">' + opts + '</select>')
+    + '<div class="grid" style="margin-top:12px">' + fld('rpT', rl('rType'), sel('rpT', RT.map(x => [x.id, rl('ty_' + x.id)]))) + '</div>'
+    + sub(rl('rFilters')) + '<div class="grid">'
+    + fld('rpSt', rl('rStatus'), sel('rpSt', [['', rl('stAll')], ['due', rl('stDue')], ['part', rl('stPart')], ['paid', rl('stPaid')], ['hid', rl('stHid')]]))
     + fld('rpA', rl('rAddr'), '<select id="rpA"></select>') + fld('rpS', rl('rSrc'), '<select id="rpS"></select>')
+    + fld('rpQ', rl('rSearch'), '<input id="rpQ" type="search" autocomplete="off">')
     + fld('rpMin', rl('rMin'), '<input id="rpMin" type="number" min="0" inputmode="numeric">') + fld('rpMax', rl('rMax'), '<input id="rpMax" type="number" min="0" inputmode="numeric">')
-    + fld('rpN', rl('rTop'), '<input id="rpN" type="number" min="1" inputmode="numeric">') + fld('rpF', rl('rFrom'), '<input id="rpF" type="date">') + fld('rpTo', rl('rTo'), '<input id="rpTo" type="date">') + '</div>'
-    + '<label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpH" type="checkbox" checked> ' + esc(rl('rHid')) + '</label>'
-    + '<label style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
+    + fld('rpF', rl('rFrom'), '<input id="rpF" type="date">') + fld('rpTo', rl('rTo'), '<input id="rpTo" type="date">')
+    + '</div>' + sub(rl('rSort') + ' / ' + rl('rGroup')) + '<div class="grid">'
+    + fld('rpSort', rl('rSort'), sel('rpSort', [['name', rl('soName')], ['dueHi', rl('soDueHi')], ['dueLo', rl('soDueLo')], ['old', rl('soOld')], ['new', rl('soNew')]]))
+    + fld('rpGrp', rl('rGroup'), sel('rpGrp', [['', rl('gNone')], ['addr', rl('gAddr')], ['src', rl('gSrc')]]))
+    + fld('rpN', rl('rTop'), '<input id="rpN" type="number" min="1" inputmode="numeric">') + '</div>'
+    + '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 8px;font-size:14px"><input id="rpH" type="checkbox" checked> ' + esc(rl('rHid')) + '</label>'
+    + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
     + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button></div></div>'
-    + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + RCSS + '</style><div id="rpOut"></div>';
+    + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
+  const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
+  const syncCtl = () => { const t = $('#rpT').value; ['w_rpSort', 'w_rpGrp', 'w_rpN'].forEach(i => show(i, t !== 'summary')); show('rpGW', t === 'full'); };   // a Summary Report has no row order / grouping; only the Full Report has a grand total switch
+  $('#rpT').addEventListener('change', syncCtl); syncCtl();
   const gen = async () => {
     if (!rpRows) return; setMsg('rpMsg', ''); $('#rpLink').textContent = '';
-    const typ = RT.find(x => x.id === $('#rpT').value) || RT[0], a = $('#rpA').value, s = $('#rpS').value, mn = parseFloat($('#rpMin').value), mx = parseFloat($('#rpMax').value), top = parseInt($('#rpN').value, 10);
+    const tid = $('#rpT').value, st = $('#rpSt').value, a = $('#rpA').value, s = $('#rpS').value, q = $('#rpQ').value.trim().toLowerCase(), sort = $('#rpSort').value;
+    const mn = parseFloat($('#rpMin').value), mx = parseFloat($('#rpMax').value), top = parseInt($('#rpN').value, 10), g = tid === 'summary' ? '' : $('#rpGrp').value;
     const hasD = rpRows.some(r => r.t != null), df = $('#rpF').value, dt = $('#rpTo').value, notes = [];
     const t0 = df ? new Date(df + 'T00:00:00').getTime() : null, t1 = dt ? new Date(dt + 'T23:59:59').getTime() : null;
-    if (!hasD && (df || dt || /old|new/i.test(typ.id))) setMsg('rpMsg', rl('rNoDate'));
-    let rows = rpRows.filter(r => typ.f(r) && ($('#rpH').checked || typ.forceHidden || !r.c.hidden) && (!a || r.addr === a) && (!s || r.src === s)
-      && (isNaN(mn) || r.bal >= mn) && (isNaN(mx) || r.bal <= mx) && (!hasD || ((t0 == null || (r.t != null && r.t >= t0)) && (t1 == null || (r.t != null && r.t <= t1)))));
-    rows.sort(typ.s); if (top > 0) rows = rows.slice(0, top);
-    if (a) notes.push(rl('rAddr') + ': ' + a); if (s) notes.push(rl('rSrc') + ': ' + s); if (!isNaN(mn)) notes.push(rl('rMin') + ' \u2265 ' + money(mn)); if (!isNaN(mx)) notes.push(rl('rMax') + ' \u2264 ' + money(mx)); if (top > 0) notes.push('Top ' + top);
+    if (!hasD && (df || dt || (tid !== 'summary' && (sort === 'old' || sort === 'new')))) setMsg('rpMsg', rl('rNoDate'));
+    let rows = rpRows.filter(r => ($('#rpH').checked || !r.c.hidden) && (!st || (st === 'due' ? r.bal > 0 : stOf(r) === st)) && (!a || r.addr === a) && (!s || r.src === s)
+      && (!q || (r.name + ' ' + r.phone + ' ' + r.addr).toLowerCase().indexOf(q) >= 0) && (isNaN(mn) || r.bal >= mn) && (isNaN(mx) || r.bal <= mx) && (!hasD || ((t0 == null || (r.t != null && r.t >= t0)) && (t1 == null || (r.t != null && r.t <= t1)))));
+    if (tid !== 'summary') { rows.sort(RSORT[sort] || byName); if (top > 0) rows = rows.slice(0, top); }
+    if (st) notes.push(rl('rStatus') + ': ' + $('#rpSt').selectedOptions[0].textContent); if (a) notes.push(rl('rAddr') + ': ' + a); if (s) notes.push(rl('rSrc') + ': ' + s); if (q) notes.push('"' + $('#rpQ').value.trim() + '"');
+    if (!isNaN(mn)) notes.push(rl('rMin') + ' \u2265 ' + money(mn)); if (!isNaN(mx)) notes.push(rl('rMax') + ' \u2264 ' + money(mx)); if (tid !== 'summary' && top > 0) notes.push('Top ' + top);
     if (hasD && df) notes.push(rl('rFrom') + ' ' + fmtDate(df)); if (hasD && dt) notes.push(rl('rTo') + ' ' + fmtDate(dt));
     $('#rpPr').disabled = true; rpHtml = ''; $('#rpOut').innerHTML = '';
     if (!rows.length) { setMsg('rpMsg', rl('rNone')); return; }
     if (rows.length > 2500) { setMsg('rpMsg', rl('rTooMany')); return; }
     await loadQR();
-    const id = rid(), url = REPORT_VIEW_URL + '?r=' + id, g = typ.g || '', gs = stamp();
-    rpDoc = { id, typeId: typ.id, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: $('#rpG').checked }; rpSaved = false;
-    rpHtml = reportHtml({ typeId: typ.id, g, gt: rpDoc.gt, rows, notes, gen: gs, no: rpDoc.no, url, qr: qrSvg(url) });
-    rpName = docFile('RPT-' + rpDoc.no, rl('ty_' + typ.id));
+    const id = rid(), url = REPORT_VIEW_URL + '?r=' + id, gs = stamp();
+    rpDoc = { id, typeId: tid, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: tid === 'full' ? $('#rpG').checked : false }; rpSaved = false;
+    rpHtml = reportHtml({ typeId: tid, g, gt: rpDoc.gt, rows, notes, gen: gs, no: rpDoc.no, url, qr: qrSvg(url) });
+    rpName = docFile('RPT-' + rpDoc.no, typeTitle(tid));
     $('#rpOut').innerHTML = '<div style="overflow-x:auto;border-radius:8px">' + rpHtml + '</div>'; $('#rpPr').disabled = false;
   };
   const load = async () => {
@@ -2789,13 +2833,13 @@ async function tabReports() {
       const url = REPORT_VIEW_URL + '?r=' + rpDoc.id;
       if (!rpSaved) {
         const rpExp = Date.now() + 60 * 864e5;
-        await setDoc(doc(db, 'site_public', 'rpt-' + rpDoc.id), { ownerUid: user.uid, shopName: SHOP_NAME, typeId: rpDoc.typeId, g: rpDoc.g, notes: rpDoc.notes, gen: rpDoc.gen, no: rpDoc.no, lang: lang(), count: rpDoc.rows.length, gt: rpDoc.gt,
+        await setDoc(doc(db, 'site_public', 'rpt-' + rpDoc.id), { ownerUid: user.uid, shopName: SHOP_NAME, typeId: rpDoc.typeId, ttl: typeTitle(rpDoc.typeId), g: rpDoc.g, notes: rpDoc.notes, gen: rpDoc.gen, no: rpDoc.no, lang: lang(), count: rpDoc.rows.length, gt: rpDoc.gt,
           rows: rpDoc.rows.map(r => ({ n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid })), expiresAt: rpExp, createdAt: serverTimestamp() });
         rpSaved = true;
         try { const li = await rptIdx(); li.unshift({ id: rpDoc.id, ty: rpDoc.typeId, no: rpDoc.no, gen: rpDoc.gen, n: rpDoc.rows.length, at: Date.now(), exp: rpExp }); await rptPut(li.slice(0, RPT_MAX)); if ($('#rpList')) rptList(); } catch (e) { console.warn(e); }
       }
       $('#rpLink').innerHTML = esc(rl('rLink')) + ': <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a>';
-      logAct('rpPrint', rl('ty_' + rpDoc.typeId) + ' ' + rpDoc.no);
+      logAct('rpPrint', typeTitle(rpDoc.typeId) + ' ' + rpDoc.no);
       printHtml(rpHtml, rpName);
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rSaveFail') + ' [' + ((e && e.code) || (e && e.message) || 'error') + ']'); }
     if ($('#rpPr')) $('#rpPr').disabled = false;
