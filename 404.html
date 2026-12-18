@@ -116,6 +116,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill.on{color:var(--success);border-color:var(--success)}
 .pill.off{color:var(--danger);border-color:var(--danger)}
 .pill.warn{color:var(--warn);border-color:var(--warn)}
+.srcref{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--primary);cursor:pointer;padding:0}
+.srcref:hover{background:var(--bg)}.srcref:disabled{opacity:.65;cursor:default}
+.srcref svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.srcref.spin svg{animation:srcspin .8s linear infinite}@keyframes srcspin{to{transform:rotate(360deg)}}
+.srcref.ok{color:var(--success);border-color:var(--success)}.srcref.err{color:var(--danger);border-color:var(--danger)}
+.srcbar{height:3px;margin:10px 0 0;border-radius:3px;background:transparent;overflow:hidden;position:relative}
+.srcbar.on{background:var(--border)}.srcbar.on:after{content:'';position:absolute;top:0;bottom:0;width:38%;border-radius:3px;background:var(--primary);animation:srcslide 1s ease-in-out infinite}
+@keyframes srcslide{0%{left:-40%}100%{left:102%}}
+#srcTbl.fresh{animation:srcfresh .9s ease}@keyframes srcfresh{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 45%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
 .crow{padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25)}
 .crow.sw,.sw1{display:flex;align-items:center;gap:10px;cursor:pointer}
 .crow input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--primary);flex:none}
@@ -1897,10 +1906,11 @@ function gsCard() {
     + K('This admin panel keeps two Google Sheets up to date: the Customer Sheet (one row per customer) and the Transaction Sheet (one row per payment, due or edit entry). Both update by themselves after every change. Use the buttons below only to send right now or to see the exact result. The status refreshes automatically, and the last updates are saved on the server, so every device that signs in to this admin panel sees the same.',
         'এই অ্যাডমিন প্যানেল দুটো Google Sheet আপ টু ডেট রাখে: Customer Sheet (প্রতি কাস্টমারের একটি সারি) আর Transaction Sheet (প্রতিটি পেমেন্ট, বাকি বা এডিটের একটি সারি)। প্রতিটি পরিবর্তনের পর দুটোই নিজে থেকে আপডেট হয়। এখনই পাঠাতে বা ঠিক কী ফল হলো দেখতে নিচের বাটন ব্যবহার করুন। স্ট্যাটাস নিজে থেকে নতুন হয়, আর শেষ আপডেটগুলো সার্ভারে সেভ থাকে, তাই এই অ্যাডমিন প্যানেলে যেকোনো ডিভাইসে ঢুকলে একই তথ্য দেখা যায়।')
     + '</p><div class="msg" id="ssErr" role="alert" hidden></div></div>'
-    + '<div class="card"><h2>' + K('Last sync from each app', 'প্রতিটি অ্যাপ থেকে শেষ সিঙ্ক') + '</h2><p class="muted">'
+    + '<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><h2 style="margin:0">' + K('Last sync from each app', 'প্রতিটি অ্যাপ থেকে শেষ সিঙ্ক') + '</h2>'
+    + '<button type="button" class="srcref" id="srcRef" title="' + K('Refresh this card', 'এই কার্ড রিফ্রেশ করুন') + '" aria-label="' + K('Refresh this card', 'এই কার্ড রিফ্রেশ করুন') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button></div><div class="srcbar" id="srcBar"></div><p class="muted" style="margin-top:8px">'
     + K('When each app last updated the two Google Sheets, as reported by that app itself. This is only for viewing. The main app and the Add Customer site start reporting after they are updated to their latest files.',
         'প্রতিটি অ্যাপ শেষবার কখন দুটো Google Sheet আপডেট করেছে, সেই অ্যাপ নিজে যা জানিয়েছে তা এখানে। এটা শুধু দেখার জন্য। মেইন অ্যাপ আর Add Customer সাইট সর্বশেষ ফাইলে আপডেট করার পর থেকে এখানে জানাতে শুরু করবে।')
-    + '</p><div class="tbl-wrap" id="srcTbl"></div></div>'
+    + '</p><div class="tbl-wrap" id="srcTbl"></div><div class="muted" id="srcWhen" style="font-size:12.5px;margin-top:8px"></div><div class="msg" id="srcMsg" role="status"></div></div>'
     + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Customer Sheet', 'Customer Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Sheet tab: Sheet1', 'শীট ট্যাব: Sheet1') + '</div></div><span class="pill" id="gcPill">…</span></div>'
     + '<p class="muted">' + K('One row per customer: ID, date, name, phone, address, due, paid, current due, status, source and notes. The whole sheet is rewritten from the server copy, so it always matches the real data.',
         'প্রতি কাস্টমারের একটি সারি: ID, তারিখ, নাম, ফোন, ঠিকানা, বাকি, পরিশোধ, বর্তমান বাকি, স্ট্যাটাস, সোর্স ও নোট। সার্ভারের কপি থেকে পুরো শীট নতুন করে লেখা হয়, তাই সবসময় আসল ডেটার সাথে মিলে থাকে।') + '</p>'
@@ -1940,6 +1950,21 @@ function gsCard() {
     $('#' + id).innerHTML = a.length ? '<table class="tbl" style="min-width:380px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Result', 'ফল') + '</th><th>' + K('Value', 'মান') + '</th><th>' + K('Device', 'ডিভাইস') + '</th></tr></thead><tbody>'
       + a.map(e => '<tr><td>' + esc(dt(e.at)) + '</td><td><span class="pill ' + (e.ok ? 'on' : 'off') + '">' + esc(e.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span></td><td>' + esc(val(e)) + '</td><td>' + esc(e.by || '—') + '</td></tr>').join('') + '</tbody></table>' : '';
   };
+  const paintSrc = () => {
+    if (!$('#srcTbl')) return;
+    const cellOf = (list, valOf) => {
+      const l = list[0], ok = list.filter(e => e.ok)[0];
+      if (!l) return '<span class="muted">' + esc(pt('No record yet', 'এখনো কোনো রেকর্ড নেই')) + '</span>';
+      return '<span class="pill ' + (l.ok ? 'on' : 'off') + '">' + esc(l.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span>'
+        + (ok ? '<br><b>' + esc(dt(ok.at)) + '</b><br><span class="muted" style="font-size:12.5px">' + esc(ago(ok.at)) + ' · ' + esc(valOf(ok)) + (ok.by ? ' · ' + esc(ok.by) : '') + '</span>' : '')
+        + (!l.ok ? '<br><span style="font-size:12.5px;color:var(--danger)">' + esc(dt(l.at) + ' — ' + (l.msg || '')) + '</span>' : '');
+    };
+    const valC = e => pt((e.n || 0) + ' customers', (e.n || 0) + ' জন কাস্টমার');
+    const valT = e => pt((e.n || 0) + (e.n === 1 ? ' entry' : ' entries'), (e.n || 0) + 'টি এন্ট্রি') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) : '');
+    const srcRows = [[pt('Admin panel', 'অ্যাডমিন প্যানেল'), logAll(SH_LOG), logAll(TX_LOG)], [pt('Main app', 'মেইন অ্যাপ'), ssOth.main.customer, ssOth.main.txn], [pt('Add Customer site', 'Add Customer সাইট'), ssOth.add.customer, ssOth.add.txn]];
+    $('#srcTbl').innerHTML = '<table class="tbl" style="min-width:560px"><thead><tr><th>' + K('App', 'অ্যাপ') + '</th><th>' + K('Customer Sheet — last update', 'Customer Sheet — শেষ আপডেট') + '</th><th>' + K('Transaction Sheet — last send', 'Transaction Sheet — শেষ পাঠানো') + '</th></tr></thead><tbody>'
+      + srcRows.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + cellOf(r[1], valC) + '</td><td>' + cellOf(r[2], valT) + '</td></tr>').join('') + '</tbody></table>';
+  };
   const paint = () => {
     if (!$('#gcPill')) return;
     /* customer sheet */
@@ -1969,22 +1994,35 @@ function gsCard() {
     err('gtErr', tl && !tl.ok ? tl.msg : '');
     const se = $('#ssErr'); if (se) { se.hidden = !ssErr; se.textContent = ssErr ? pt('Could not save the history on the server (' + ssErr + '). It is still kept on this device. If this says permission-denied, publish the latest Firestore rules (app_settings).', 'হিস্টোরি সার্ভারে সেভ করা যায়নি (' + ssErr + ')। এই ডিভাইসে তবুও থাকছে। permission-denied লেখা থাকলে সর্বশেষ Firestore রুলস (app_settings) Publish করুন।') : ''; }
     histTbl('gtHist', TX_LOG, e => e.ok ? pt(e.n + (e.n === 1 ? ' entry sent' : ' entries sent'), e.n + 'টি এন্ট্রি পাঠানো হয়েছে') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) + (e.n > 1 ? ' …' : '') : '') : (e.msg || '') + (e.left ? ' (' + e.left + ' ' + pt('waiting', 'বাকি') + ')' : ''));
-    const cellOf = (list, valOf) => {
-      const l = list[0], ok = list.filter(e => e.ok)[0];
-      if (!l) return '<span class="muted">' + esc(pt('No record yet', 'এখনো কোনো রেকর্ড নেই')) + '</span>';
-      return '<span class="pill ' + (l.ok ? 'on' : 'off') + '">' + esc(l.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span>'
-        + (ok ? '<br><b>' + esc(dt(ok.at)) + '</b><br><span class="muted" style="font-size:12.5px">' + esc(ago(ok.at)) + ' · ' + esc(valOf(ok)) + (ok.by ? ' · ' + esc(ok.by) : '') + '</span>' : '')
-        + (!l.ok ? '<br><span style="font-size:12.5px;color:var(--danger)">' + esc(dt(l.at) + ' — ' + (l.msg || '')) + '</span>' : '');
-    };
-    const valC = e => pt((e.n || 0) + ' customers', (e.n || 0) + ' জন কাস্টমার');
-    const valT = e => pt((e.n || 0) + (e.n === 1 ? ' entry' : ' entries'), (e.n || 0) + 'টি এন্ট্রি') + (e.items && e.items[0] ? ' — ' + itemTxt(e.items[0]) : '');
-    const srcRows = [[pt('Admin panel', 'অ্যাডমিন প্যানেল'), logAll(SH_LOG), logAll(TX_LOG)], [pt('Main app', 'মেইন অ্যাপ'), ssOth.main.customer, ssOth.main.txn], [pt('Add Customer site', 'Add Customer সাইট'), ssOth.add.customer, ssOth.add.txn]];
-    $('#srcTbl').innerHTML = '<table class="tbl" style="min-width:560px"><thead><tr><th>' + K('App', 'অ্যাপ') + '</th><th>' + K('Customer Sheet — last update', 'Customer Sheet — শেষ আপডেট') + '</th><th>' + K('Transaction Sheet — last send', 'Transaction Sheet — শেষ পাঠানো') + '</th></tr></thead><tbody>'
-      + srcRows.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + cellOf(r[1], valC) + '</td><td>' + cellOf(r[2], valT) + '</td></tr>').join('') + '</tbody></table>';
+    paintSrc();
     $('#gtList').innerHTML = q.length ? '<table class="tbl" style="min-width:420px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Customer', 'কাস্টমার') + '</th><th>' + K('Type', 'ধরন') + '</th><th style="text-align:right">' + K('Amount', 'পরিমাণ') + '</th></tr></thead><tbody>'
       + q.slice(0, 8).map(r => '<tr><td>' + esc(new Date(r.Timestamp).toLocaleString()) + '</td><td>' + esc(r.CustomerName || '') + '</td><td>' + esc(r.Type || '') + '</td><td style="text-align:right">' + esc(Number(r.Amount || 0).toLocaleString()) + '</td></tr>').join('')
       + (q.length > 8 ? '<tr><td colspan="4" class="muted">' + esc(pt('+ ' + (q.length - 8) + ' more waiting', '+ আরও ' + (q.length - 8) + 'টি অপেক্ষায়')) + '</td></tr>' : '') + '</tbody></table>' : '';
   };
+  const refreshSrc = async () => {
+    const btn = $('#srcRef'); if (!btn || btn.disabled) return;
+    const icon = btn.innerHTML, flash = (cls, svg) => { btn.classList.remove('spin'); btn.classList.add(cls); btn.innerHTML = svg; setTimeout(() => { if ($('#srcRef')) { btn.classList.remove(cls); btn.innerHTML = icon; btn.disabled = false; } }, 1300); };
+    btn.disabled = true; btn.classList.add('spin'); $('#srcBar').classList.add('on'); setMsg('srcMsg', ''); const w = $('#srcWhen'); if (w) w.textContent = pt('Reading from the server…', 'সার্ভার থেকে পড়া হচ্ছে…');
+    const t0 = Date.now(); let ok = false;
+    try {
+      /* read straight from the server (never the device cache), so "refreshed" always means fresh data */
+      const get = async id => { const sn = await withTimeout(getDocFromServer(doc(db, 'app_settings', id)), 10000); return sn.exists() ? (sn.data() || {}) : {}; };
+      const [a, m, c] = await Promise.all([get('sheet_sync'), get('sheet_sync_main'), get('sheet_sync_add')]), ar = v => Array.isArray(v) ? v : [];
+      ssSrv = { customer: ar(a.customer), txn: ar(a.txn) }; ssOth.main = { customer: ar(m.customer), txn: ar(m.txn) }; ssOth.add = { customer: ar(c.customer), txn: ar(c.txn) }; ssErr = ''; ok = true;
+    } catch (e) {
+      console.warn('refresh sync status', e);
+      setMsg('srcMsg', pt('Could not reach the server (' + ((e && e.code) || 'error') + '). Showing the last known data. Check your internet and try again.', 'সার্ভারে পৌঁছানো যায়নি (' + ((e && e.code) || 'error') + ')। শেষ জানা তথ্য দেখানো হচ্ছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।'));
+    }
+    await new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - t0))));   // keep the animation visible even when the server answers instantly
+    if (!$('#srcRef')) return;
+    $('#srcBar').classList.remove('on');
+    if (ok) {
+      paintSrc(); const t = $('#srcTbl'); t.classList.remove('fresh'); void t.offsetWidth; t.classList.add('fresh');
+      if (w) w.textContent = pt('Refreshed from the server at ', 'সার্ভার থেকে রিফ্রেশ হয়েছে ') + new Date().toLocaleTimeString();
+      flash('ok', '<polyline points="20 6 9 17 4 12"/>');
+    } else { if (w) w.textContent = ''; flash('err', '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'); }
+  };
+  $('#srcRef').addEventListener('click', refreshSrc);
   const lock = on => ['gsCust', 'gsTxn'].forEach(k => { const b = $('#' + k); if (b) b.disabled = on; });
   $('#gsCust').addEventListener('click', async () => {
     if ($('#gsCust').disabled) return; lock(true); setMsg('gcMsg', pt('Updating…', 'আপডেট হচ্ছে…'), 'warn'); paint();
