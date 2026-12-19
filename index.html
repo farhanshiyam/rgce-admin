@@ -116,16 +116,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill.on{color:var(--success);border-color:var(--success)}
 .pill.off{color:var(--danger);border-color:var(--danger)}
 .pill.warn{color:var(--warn);border-color:var(--warn)}
-.srcref{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--primary);cursor:pointer;padding:0}
-.srcref:hover{background:var(--bg)}.srcref:disabled{opacity:.65;cursor:default}
-.srcref svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.srcref.spin svg{animation:srcspin .8s linear infinite}@keyframes srcspin{to{transform:rotate(360deg)}}
-.sk{display:block;border-radius:6px;background:linear-gradient(90deg,var(--border) 25%,color-mix(in srgb,var(--border) 45%,var(--panel)) 50%,var(--border) 75%);background-size:200% 100%;animation:sksh 1.3s ease-in-out infinite}
+.btn svg.rf{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn.spin svg.rf{animation:srcspin .8s linear infinite}@keyframes srcspin{to{transform:rotate(360deg)}}
+/* loading state = the same cells, same size: only the content is hidden and a grey shimmering shape is drawn on top, so nothing moves */
+#srcTbl.ld td:not(:first-child){position:relative;color:transparent}
+#srcTbl.ld td:not(:first-child)>*{visibility:hidden}
+#srcTbl.ld td:not(:first-child):before,#srcTbl.ld td:not(:first-child):after,#srcWhen.ld:after{content:'';position:absolute;border-radius:6px;background:linear-gradient(90deg,var(--border) 25%,color-mix(in srgb,var(--border) 45%,var(--panel)) 50%,var(--border) 75%);background-size:200% 100%;animation:sksh 1.3s ease-in-out infinite}
+#srcTbl.ld td:not(:first-child):before{left:10px;top:10px;width:46px;height:22px;border-radius:12px}
+#srcTbl.ld td:not(:first-child):after{left:10px;top:42px;width:62%;height:12px}
+#srcWhen.ld{position:relative;color:transparent!important}#srcWhen.ld:after{left:0;top:3px;width:150px;height:11px}
 @keyframes sksh{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.skov{position:absolute;right:0;bottom:0;background:var(--panel);z-index:2;overflow:hidden}
-.skrow{display:flex;box-sizing:border-box;border-bottom:1px solid var(--border)}.skrow:last-child{border-bottom:0}
-.skcell{flex:none;box-sizing:border-box;padding:8px 10px}
-@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+@media (prefers-reduced-motion:reduce){#srcTbl.ld td:before,#srcTbl.ld td:after,#srcWhen.ld:after,.btn.spin svg.rf{animation:none}}
 .crow{padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25)}
 .crow.sw,.sw1{display:flex;align-items:center;gap:10px;cursor:pointer}
 .crow input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--primary);flex:none}
@@ -1907,8 +1908,8 @@ function gsCard() {
     + K('This admin panel keeps two Google Sheets up to date: the Customer Sheet (one row per customer) and the Transaction Sheet (one row per payment, due or edit entry). Both update by themselves after every change. Use the buttons below only to send right now or to see the exact result. The status refreshes automatically, and the last updates are saved on the server, so every device that signs in to this admin panel sees the same.',
         'এই অ্যাডমিন প্যানেল দুটো Google Sheet আপ টু ডেট রাখে: Customer Sheet (প্রতি কাস্টমারের একটি সারি) আর Transaction Sheet (প্রতিটি পেমেন্ট, বাকি বা এডিটের একটি সারি)। প্রতিটি পরিবর্তনের পর দুটোই নিজে থেকে আপডেট হয়। এখনই পাঠাতে বা ঠিক কী ফল হলো দেখতে নিচের বাটন ব্যবহার করুন। স্ট্যাটাস নিজে থেকে নতুন হয়, আর শেষ আপডেটগুলো সার্ভারে সেভ থাকে, তাই এই অ্যাডমিন প্যানেলে যেকোনো ডিভাইসে ঢুকলে একই তথ্য দেখা যায়।')
     + '</p><div class="msg" id="ssErr" role="alert" hidden></div></div>'
-    + '<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><h2 style="margin:0">' + K('Last sync from each app', 'প্রতিটি অ্যাপ থেকে শেষ সিঙ্ক') + '</h2>'
-    + '<button type="button" class="srcref" id="srcRef" title="' + K('Refresh this card', 'এই কার্ড রিফ্রেশ করুন') + '" aria-label="' + K('Refresh this card', 'এই কার্ড রিফ্রেশ করুন') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button></div><p class="muted" style="margin-top:8px">'
+    + '<div class="card" id="srcCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 style="margin:0">' + K('Last sync from each app', 'প্রতিটি অ্যাপ থেকে শেষ সিঙ্ক') + '</h2>'
+    + '<button type="button" class="btn btn-sm" id="srcRef" title="' + K('Refresh this card', 'এই কার্ড রিফ্রেশ করুন') + '"><svg class="rf" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>' + K('Refresh', 'রিফ্রেশ') + '</button></div><p class="muted" style="margin-top:8px">'
     + K('When each app last updated the two Google Sheets, as reported by that app itself. This is only for viewing. The main app and the Add Customer site start reporting after they are updated to their latest files.',
         'প্রতিটি অ্যাপ শেষবার কখন দুটো Google Sheet আপডেট করেছে, সেই অ্যাপ নিজে যা জানিয়েছে তা এখানে। এটা শুধু দেখার জন্য। মেইন অ্যাপ আর Add Customer সাইট সর্বশেষ ফাইলে আপডেট করার পর থেকে এখানে জানাতে শুরু করবে।')
     + '</p><div class="tbl-wrap" id="srcTbl"></div><div class="muted" id="srcWhen" role="status" style="font-size:12.5px;margin-top:8px;height:18px;display:flex;align-items:center"></div></div>'
@@ -2000,18 +2001,13 @@ function gsCard() {
       + q.slice(0, 8).map(r => '<tr><td>' + esc(new Date(r.Timestamp).toLocaleString()) + '</td><td>' + esc(r.CustomerName || '') + '</td><td>' + esc(r.Type || '') + '</td><td style="text-align:right">' + esc(Number(r.Amount || 0).toLocaleString()) + '</td></tr>').join('')
       + (q.length > 8 ? '<tr><td colspan="4" class="muted">' + esc(pt('+ ' + (q.length - 8) + ' more waiting', '+ আরও ' + (q.length - 8) + 'টি অপেক্ষায়')) + '</td></tr>' : '') + '</tbody></table>' : '';
   };
+  const scrollerOf = el => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return null; };
   const refreshSrc = async () => {
     const btn = $('#srcRef'); if (!btn || btn.disabled) return;
-    const wrap = $('#srcTbl'), w = $('#srcWhen'), tb = wrap.querySelector('table'); let ov = null;
-    btn.disabled = true; btn.classList.add('spin'); window.__srcLoading = true;
-    wrap.style.minHeight = Math.max(parseFloat(wrap.style.minHeight) || 0, wrap.offsetHeight) + 'px';   // the card never gets shorter while refreshing
-    if (tb && tb.tBodies[0] && tb.tBodies[0].rows.length) {   // grey shimmering bars cover only the data cells; the app names and the header stay
-      ov = document.createElement('div'); ov.className = 'skov'; ov.setAttribute('aria-hidden', 'true');
-      ov.style.top = tb.tHead.offsetHeight + 'px'; ov.style.left = tb.rows[0].cells[0].offsetWidth + 'px';
-      ov.innerHTML = Array.from(tb.tBodies[0].rows).map(r => '<div class="skrow" style="height:' + r.offsetHeight + 'px">' + [1, 2].map(i => '<div class="skcell" style="width:' + r.cells[i].offsetWidth + 'px"><span class="sk" style="width:44px;height:22px;border-radius:12px"></span><span class="sk" style="width:62%;height:13px;margin-top:10px"></span><span class="sk" style="width:86%;height:11px;margin-top:8px"></span></div>').join('') + '</div>').join('');
-      wrap.style.position = 'relative'; wrap.appendChild(ov);
-    }
-    if (w) { w.style.color = ''; w.innerHTML = '<span class="sk" style="width:150px;height:11px"></span>'; }
+    const card = $('#srcCard'), wrap = $('#srcTbl'), w = $('#srcWhen'), sc = scrollerOf(card), top = sc ? sc.scrollTop : 0, left = wrap.scrollLeft;
+    card.style.minHeight = Math.max(parseFloat(card.style.minHeight) || 0, card.offsetHeight) + 'px';   // the card and the table never get smaller while refreshing
+    wrap.style.minHeight = Math.max(parseFloat(wrap.style.minHeight) || 0, wrap.offsetHeight) + 'px';
+    btn.disabled = true; btn.classList.add('spin'); wrap.classList.add('ld'); w.classList.add('ld'); window.__srcLoading = true;
     const t0 = Date.now(); let ok = false, why = '';
     try {
       /* read straight from the server (never the device cache), so "refreshed" always means fresh data */
@@ -2022,8 +2018,11 @@ function gsCard() {
     await new Promise(r => setTimeout(r, Math.max(0, 350 - (Date.now() - t0))));   // so a very fast answer does not just flicker
     window.__srcLoading = false;
     if (!$('#srcRef')) return;
-    if (ok) paintSrc(); else if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-    if (w) { if (ok) { w.style.color = ''; w.textContent = pt('Refreshed at ', 'রিফ্রেশ হয়েছে ') + new Date().toLocaleTimeString(); } else { w.style.color = 'var(--danger)'; w.textContent = pt('Could not reach the server (' + why + '). Showing the last known data.', 'সার্ভারে পৌঁছানো যায়নি (' + why + ')। শেষ জানা তথ্য দেখানো হচ্ছে।'); } }
+    if (ok) paintSrc();
+    wrap.classList.remove('ld'); w.classList.remove('ld');
+    if (ok) { w.style.color = ''; w.textContent = pt('Refreshed at ', 'রিফ্রেশ হয়েছে ') + new Date().toLocaleTimeString(); }
+    else { w.style.color = 'var(--danger)'; w.textContent = pt('Could not reach the server (' + why + '). Showing the last known data.', 'সার্ভারে পৌঁছানো যায়নি (' + why + ')। শেষ জানা তথ্য দেখানো হচ্ছে।'); }
+    wrap.scrollLeft = left; if (sc) sc.scrollTop = top;   // same position as before
     btn.disabled = false; btn.classList.remove('spin');
   };
   $('#srcRef').addEventListener('click', refreshSrc);
