@@ -172,6 +172,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root[data-theme="dark"] .btn-go:hover{color:#08170e}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-go:hover{color:#08170e}}
 .btn-go:hover svg{transform:translate(2px,-2px)}
+.btn-go.dz{--gc:#c62828}.btn-go.dz:hover svg{transform:translateX(3px)}
+:root[data-theme="dark"] .btn-go.dz{--gc:#ef7b7b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-go.dz{--gc:#ef7b7b}}
+:root[data-theme="dark"] .btn-go.dz:hover{color:#1d0b0b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-go.dz:hover{color:#1d0b0b}}
 .btn-go:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.btn-go,.btn-go svg{transition:none}}
 /* loading state = the same cells, same size: only the content is hidden and a grey shimmering shape is drawn on top, so nothing moves */
@@ -531,7 +536,7 @@ const RULES_TEXT = "// Uses isOwner() that is already defined at the top of your
 const T = {
  en:{
   title:'RGCE Admin Panel', mainApp:'Main app', lock:'Lock', logout:'Logout', dark:'Dark',
-  loginH:'Admin sign in', loginP:'Use the same email and password as the main app.', email:'Email', pass:'Password', signin:'Sign in', forgot:'Forgot password?',
+  loginH:'Admin sign in', loginP:'Use the same email and password as the main app.', email:'Email', pass:'Password', signin:'Sign in', forgot:'Forgot password?', rsH:'Reset your password', rsP:'Enter the email of your account and we will send you a link to set a new password.', rsBtn:'Send reset link', rsBack:'Back to sign in',
   badLogin:'Wrong email or password.', tooMany:'Too many attempts. Wait a few minutes.', noUser:'No account with this email.', badEmail:'Invalid email address.', disabled:'Account disabled.', refBlocked:'Sign-in is blocked for this address (API key website restriction). Add this site to the Firebase API key referrers - see the fix steps.', badDomain:'This domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.', badKey:'The Firebase API key is not valid for this site.', failCode:'Login failed: ',  needEmail:'Enter your email and password.', resetSent:'Password reset email sent.', resetNeed:'Enter your email first.', netErr:'Could not connect. Check your internet.',
   gateH:'Access key', gateP:'This panel is protected. Enter your access key to continue.', gateKey:'Access key', gateBtn:'Open panel', gateBad:'Wrong access key.', gateLocked:'Too many wrong attempts. Wait 1 minute.',
   gateErr:'Could not verify the key. Open this page over https.',
@@ -553,7 +558,7 @@ const T = {
   mon:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], },
  bn:{
   title:'RGCE অ্যাডমিন প্যানেল', mainApp:'মেইন অ্যাপ', lock:'লক', logout:'লগআউট', dark:'ডার্ক',
-  loginH:'অ্যাডমিন সাইন ইন', loginP:'মেইন অ্যাপের একই ইমেইল ও পাসওয়ার্ড দিন।', email:'ইমেইল', pass:'পাসওয়ার্ড', signin:'সাইন ইন', forgot:'পাসওয়ার্ড ভুলে গেছেন?',
+  loginH:'অ্যাডমিন সাইন ইন', loginP:'মেইন অ্যাপের একই ইমেইল ও পাসওয়ার্ড দিন।', email:'ইমেইল', pass:'পাসওয়ার্ড', signin:'সাইন ইন', forgot:'পাসওয়ার্ড ভুলে গেছেন?', rsH:'পাসওয়ার্ড রিসেট করুন', rsP:'আপনার অ্যাকাউন্টের ইমেইল দিন, নতুন পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেওয়া হবে।', rsBtn:'রিসেট লিংক পাঠান', rsBack:'সাইন ইনে ফিরে যান',
   badLogin:'ইমেইল বা পাসওয়ার্ড ভুল।', tooMany:'অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করুন।', noUser:'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।', badEmail:'ইমেইল ঠিকানা সঠিক নয়।', disabled:'অ্যাকাউন্ট বন্ধ করা আছে।', refBlocked:'এই ঠিকানা থেকে সাইন ইন আটকানো আছে (API key-এর ওয়েবসাইট সীমাবদ্ধতা)। Firebase API key-তে এই সাইট যোগ করুন।', badDomain:'এই ডোমেইন Firebase-এ অনুমোদিত নয়। Authentication > Settings > Authorized domains-এ যোগ করুন।', badKey:'এই সাইটের জন্য Firebase API key কাজ করছে না।', failCode:'লগইন ব্যর্থ: ',  needEmail:'ইমেইল ও পাসওয়ার্ড লিখুন।', resetSent:'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে।', resetNeed:'আগে ইমেইল লিখুন।', netErr:'সংযোগ হয়নি। ইন্টারনেট দেখুন।',
   gateH:'অ্যাক্সেস কী', gateP:'এই প্যানেল সুরক্ষিত। চালিয়ে যেতে অ্যাক্সেস কী দিন।', gateKey:'অ্যাক্সেস কী', gateBtn:'প্যানেল খুলুন', gateBad:'অ্যাক্সেস কী ভুল।', gateLocked:'অনেকবার ভুল হয়েছে। ১ মিনিট অপেক্ষা করুন।',
   gateErr:'কী যাচাই করা যায়নি। পেজটি https-এ খুলুন।',
@@ -1453,7 +1458,7 @@ function setBusy(btnId, on) {
   card.querySelectorAll('input').forEach(i => { i.readOnly = on; });
   card.querySelectorAll('button').forEach(x => { x.disabled = on; });
 }
-const screenKind = () => $('#lgGo', app) ? 'login' : $('#gkGo', app) ? 'gate' : $('#tabBody', app) ? 'panel' : '';
+const screenKind = () => ($('#lgGo', app) || $('#rsGo', app)) ? 'login' : $('#gkGo', app) ? 'gate' : $('#tabBody', app) ? 'panel' : '';
 let swapT = 0;
 function render() {
   if (swapT) return;   // a screen change is already playing; it draws the latest state when it ends
@@ -1477,7 +1482,8 @@ function renderNow() {
   renderHeader();
   if (!booted) return;
   if (!user || !unlocked) { stopChats(); stopOrders(); stopPolls(); stopPay(); }
-  if (!user) return renderLogin();
+  if (user) lgView = 'login';
+  if (!user) return lgView === 'reset' ? renderReset() : renderLogin();
   if (!unlocked) return renderGate();
   renderPanel();
 }
@@ -1489,6 +1495,7 @@ function setMsg(id, m, cls) {
   }
 }
 
+let lgView = 'login';   /* 'login' or 'reset' (the separate Forgot password page) */
 function renderLogin() {
   app.innerHTML = '<div class="card center">' + logoPlate() + '<h2>' + esc(t('loginH')) + '</h2><p class="muted">' + esc(t('loginP')) + '</p>'
     + '<div class="fg"><label for="lgE">' + esc(t('email')) + '</label><input id="lgE" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'
@@ -1509,11 +1516,31 @@ function renderLogin() {
   $('#lgGo').addEventListener('click', go);
   $('#lgP').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   $('#lgE').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  $('#lgFg').addEventListener('click', async () => {
-    const em = $('#lgE').value.trim(); if (!em) { setMsg('lgM', t('resetNeed')); return; }
-    try { await sendPasswordResetEmail(auth, em); setMsg('lgM', t('resetSent'), 'ok'); } catch (e) { setMsg('lgM', authMsg(e)); }
-  });
+  $('#lgFg').addEventListener('click', () => swapLogin('reset'));   /* no email needed first: the reset page asks for it */
   $('#lgE').focus({ preventScroll: true });
+}
+
+function swapLogin(to) {   /* sign in <-> Forgot password page, with the same soft card motion */
+  const old = app.firstElementChild, go = () => { lgView = to; if (to === 'reset') renderReset(); else renderLogin(); const c = app.firstElementChild; if (c && !reduced()) c.classList.add('enter'); };
+  if (old && !reduced()) { old.classList.add('leaving'); setTimeout(go, 170); } else go();
+}
+function renderReset() {
+  app.innerHTML = '<div class="card center">' + logoPlate() + '<h2>' + esc(t('rsH')) + '</h2><p class="muted">' + esc(t('rsP')) + '</p>'
+    + '<div class="fg"><label for="rsE">' + esc(t('email')) + '</label><input id="rsE" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'
+    + '<div class="msg" id="lgM" role="status"></div>'
+    + '<button class="btn btn-primary" id="rsGo" type="button">' + esc(t('rsBtn')) + '</button> '
+    + '<button class="btn btn-sm" id="rsBk" type="button">' + esc(t('rsBack')) + '</button></div>';
+  const send = async () => {
+    const em = $('#rsE').value.trim();
+    if (!em) { setMsg('lgM', t('resetNeed')); shake(app.firstElementChild); return; }
+    setBusy('rsGo', true); setMsg('lgM', '');
+    try { await withTimeout(sendPasswordResetEmail(auth, em), 20000); setBusy('rsGo', false); setMsg('lgM', t('resetSent'), 'ok'); }
+    catch (e) { setBusy('rsGo', false); setMsg('lgM', authMsg(e)); shake(app.firstElementChild); }
+  };
+  $('#rsGo').addEventListener('click', send);
+  $('#rsE').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  $('#rsBk').addEventListener('click', () => swapLogin('login'));
+  $('#rsE').focus({ preventScroll: true });
 }
 
 function openPanel() {
@@ -3123,7 +3150,7 @@ function dangerCard() {
     + '<div class="card"><h2 style="color:var(--danger)">' + esc(pt('Danger zone', 'ডেঞ্জার জোন')) + '</h2>'
     + '<p class="muted">' + esc(pt('These actions change or delete customer data in the cloud. Each one first downloads a backup file, then needs the Extra password and a second password.', 'এই অ্যাকশনগুলো ক্লাউডের কাস্টমার ডেটা বদলায় বা মুছে ফেলে। প্রতিটার আগে একটা ব্যাকআপ ফাইল ডাউনলোড করতে হয়, আর Extra পাসওয়ার্ড ও দ্বিতীয় একটা পাসওয়ার্ড লাগে।')) + '</p>'
     + '<div class="msg" id="caCardMsg" role="status"></div>'
-    + Object.keys(CA_KINDS).map(k => '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1 1 220px"><b>' + esc(pt(CA_KINDS[k].en, CA_KINDS[k].bn)) + '</b><br><span class="muted">' + esc(pt(CA_KINDS[k].dEn, CA_KINDS[k].dBn)) + '</span></span><button class="btn btn-danger" type="button" data-ca="' + k + '">' + esc(pt('Open…', 'খুলুন…')) + '</button></div>').join('') + '</div>';
+    + Object.keys(CA_KINDS).map(k => '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1 1 220px"><b>' + esc(pt(CA_KINDS[k].en, CA_KINDS[k].bn)) + '</b><br><span class="muted">' + esc(pt(CA_KINDS[k].dEn, CA_KINDS[k].dBn)) + '</span></span><button class="btn-go dz" type="button" data-ca="' + k + '">' + esc(pt('Open…', 'খুলুন…')) + '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>').join('') + '</div>';
 }
 
 function tabAccount() {
