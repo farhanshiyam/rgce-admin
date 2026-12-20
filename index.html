@@ -164,6 +164,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root[data-theme="dark"] .btn-ref.ld:after{border-color:rgba(11,21,34,.3);border-top-color:#0b1522}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-ref.ld:after{border-color:rgba(11,21,34,.3);border-top-color:#0b1522}}
 @media (prefers-reduced-motion:reduce){.btn-ref,.btn-ref svg,.btn-ref .bl{transition:none}.btn-ref:hover:not(:disabled) svg{transform:none}}
+.btn-go{--gc:#1b7f3b;display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;border:1.5px solid var(--gc);background:linear-gradient(var(--gc),var(--gc)) no-repeat left center/0% 100%;color:var(--gc);font:inherit;font-weight:700;font-size:13px;line-height:1.2;text-decoration:none;cursor:pointer;transition:background-size .32s cubic-bezier(.22,.8,.3,1),color .22s ease,box-shadow .22s ease,transform .12s ease}
+:root[data-theme="dark"] .btn-go{--gc:#5fcf86}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-go{--gc:#5fcf86}}
+.btn-go svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .25s cubic-bezier(.22,.8,.3,1)}
+.btn-go:hover,.btn-go:focus-visible{background-size:100% 100%;color:#fff;box-shadow:0 4px 12px -4px var(--gc)}
+:root[data-theme="dark"] .btn-go:hover{color:#08170e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-go:hover{color:#08170e}}
+.btn-go:hover svg{transform:translate(2px,-2px)}
+.btn-go:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.btn-go,.btn-go svg{transition:none}}
 /* loading state = the same cells, same size: only the content is hidden and a grey shimmering shape is drawn on top, so nothing moves */
 #srcTbl.ld td:not(:first-child){position:relative;color:transparent}
 #srcTbl.ld td:not(:first-child)>*{visibility:hidden}
@@ -525,7 +535,7 @@ const T = {
   badLogin:'Wrong email or password.', tooMany:'Too many attempts. Wait a few minutes.', noUser:'No account with this email.', badEmail:'Invalid email address.', disabled:'Account disabled.', refBlocked:'Sign-in is blocked for this address (API key website restriction). Add this site to the Firebase API key referrers - see the fix steps.', badDomain:'This domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.', badKey:'The Firebase API key is not valid for this site.', failCode:'Login failed: ',  needEmail:'Enter your email and password.', resetSent:'Password reset email sent.', resetNeed:'Enter your email first.', netErr:'Could not connect. Check your internet.',
   gateH:'Access key', gateP:'This panel is protected. Enter your access key to continue.', gateKey:'Access key', gateBtn:'Open panel', gateBad:'Wrong access key.', gateLocked:'Too many wrong attempts. Wait 1 minute.',
   gateErr:'Could not verify the key. Open this page over https.',
-  tAccount:'Account', tNotices:'Notices', tPass:'Passwords', tDue:'Site controls', tChats:'Chats', menu:'Menu',
+  tAccount:'Account', tNotices:'Notices', tPass:'Data security & password', tDue:'Site controls', tChats:'Chats', menu:'Menu',
   accH:'Account', accIn:'Logged in as', accUid:'UID', accCloud:'Cloud', accCloudV:'Connected (internet required)', accScope:'This panel', accScopeV:'Admin work only. Customers, invoices and reports stay in the main app.',
   chgH:'Change password', chgWhich:'Which password', chgUnlock:'Access password (footer unlock in the main app)', chgDanger:'Clear ALL Data', chgTools:'Extra password (Clear ALL Data / Clear Notes / Clear Amounts first prompt)',
   chgNew:'New password (min 6 characters)', chgNew2:'Repeat new password', chgBtn:'Save new password', chgShort:'At least 6 characters.', chgMis:'Repeat password does not match.', chgOk:'Password updated.', chgFail:'Failed: ',
@@ -547,7 +557,7 @@ const T = {
   badLogin:'ইমেইল বা পাসওয়ার্ড ভুল।', tooMany:'অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করুন।', noUser:'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।', badEmail:'ইমেইল ঠিকানা সঠিক নয়।', disabled:'অ্যাকাউন্ট বন্ধ করা আছে।', refBlocked:'এই ঠিকানা থেকে সাইন ইন আটকানো আছে (API key-এর ওয়েবসাইট সীমাবদ্ধতা)। Firebase API key-তে এই সাইট যোগ করুন।', badDomain:'এই ডোমেইন Firebase-এ অনুমোদিত নয়। Authentication > Settings > Authorized domains-এ যোগ করুন।', badKey:'এই সাইটের জন্য Firebase API key কাজ করছে না।', failCode:'লগইন ব্যর্থ: ',  needEmail:'ইমেইল ও পাসওয়ার্ড লিখুন।', resetSent:'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে।', resetNeed:'আগে ইমেইল লিখুন।', netErr:'সংযোগ হয়নি। ইন্টারনেট দেখুন।',
   gateH:'অ্যাক্সেস কী', gateP:'এই প্যানেল সুরক্ষিত। চালিয়ে যেতে অ্যাক্সেস কী দিন।', gateKey:'অ্যাক্সেস কী', gateBtn:'প্যানেল খুলুন', gateBad:'অ্যাক্সেস কী ভুল।', gateLocked:'অনেকবার ভুল হয়েছে। ১ মিনিট অপেক্ষা করুন।',
   gateErr:'কী যাচাই করা যায়নি। পেজটি https-এ খুলুন।',
-  tAccount:'অ্যাকাউন্ট', tNotices:'নোটিশ', tPass:'পাসওয়ার্ড', tDue:'সাইট কন্ট্রোল', tChats:'চ্যাট', menu:'মেনু',
+  tAccount:'অ্যাকাউন্ট', tNotices:'নোটিশ', tPass:'ডেটা সিকিউরিটি ও পাসওয়ার্ড', tDue:'সাইট কন্ট্রোল', tChats:'চ্যাট', menu:'মেনু',
   accH:'অ্যাকাউন্ট', accIn:'লগইন করা আছে', accUid:'UID', accCloud:'ক্লাউড', accCloudV:'সংযুক্ত (ইন্টারনেট লাগবে)', accScope:'এই প্যানেল', accScopeV:'শুধু অ্যাডমিনের কাজ। কাস্টমার, ইনভয়েস ও রিপোর্ট মেইন অ্যাপেই থাকে।',
   chgH:'পাসওয়ার্ড পরিবর্তন', chgWhich:'কোন পাসওয়ার্ড', chgUnlock:'অ্যাক্সেস পাসওয়ার্ড (মেইন অ্যাপের ফুটার আনলক)', chgDanger:'সব ডেটা মুছুন', chgTools:'এক্সট্রা পাসওয়ার্ড (Clear ALL Data / নোট / অ্যামাউন্ট মোছার প্রথম ধাপ)',
   chgNew:'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', chgNew2:'নতুন পাসওয়ার্ড আবার লিখুন', chgBtn:'নতুন পাসওয়ার্ড সংরক্ষণ', chgShort:'কমপক্ষে ৬ অক্ষর দিন।', chgMis:'পাসওয়ার্ড মেলেনি।', chgOk:'পাসওয়ার্ড বদলানো হয়েছে।', chgFail:'ব্যর্থ: ',
@@ -1959,7 +1969,8 @@ function gsCard() {
   const RFI = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';
   const row = (k, v) => '<div class="crow"><div class="ck">' + k + '</div><div class="cv">' + v + '</div></div>';
   const tile = (l, v) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv" style="font-size:15px;line-height:1.35">' + v + '</div></div>';
-  const link = id => '<a class="btn btn-sm" href="https://docs.google.com/spreadsheets/d/' + id + '/edit" target="_blank" rel="noopener">' + K('Open spreadsheet', 'স্প্রেডশীট খুলুন') + '</a>';
+  const GOI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+  const link = id => '<a class="btn-go" href="https://docs.google.com/spreadsheets/d/' + id + '/edit" target="_blank" rel="noopener">' + K('Open spreadsheet', 'স্প্রেডশীট খুলুন') + GOI + '</a>';
   const hist = id => '<div class="muted" style="font-weight:600;margin:12px 0 6px">' + K('Recent activity', 'সাম্প্রতিক কার্যকলাপ') + '</div><div class="tbl-wrap" id="' + id + '"></div>';
   $('#tabBody').insertAdjacentHTML('beforeend',
     '<div class="card"><h2>' + K('Google Sheet sync', 'Google Sheet সিঙ্ক') + '</h2><p class="muted">'
@@ -3091,6 +3102,14 @@ function mntCard(docId, sx, head, note) {
 }
 
 /* ---------- tab: account ---------- */
+function dangerCard() {
+  return ''
+    + '<div class="card"><h2 style="color:var(--danger)">' + esc(pt('Danger zone', 'ডেঞ্জার জোন')) + '</h2>'
+    + '<p class="muted">' + esc(pt('These actions change or delete customer data in the cloud. Each one first downloads a backup file, then needs the Extra password and a second password.', 'এই অ্যাকশনগুলো ক্লাউডের কাস্টমার ডেটা বদলায় বা মুছে ফেলে। প্রতিটার আগে একটা ব্যাকআপ ফাইল ডাউনলোড করতে হয়, আর Extra পাসওয়ার্ড ও দ্বিতীয় একটা পাসওয়ার্ড লাগে।')) + '</p>'
+    + '<div class="msg" id="caCardMsg" role="status"></div>'
+    + Object.keys(CA_KINDS).map(k => '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1 1 220px"><b>' + esc(pt(CA_KINDS[k].en, CA_KINDS[k].bn)) + '</b><br><span class="muted">' + esc(pt(CA_KINDS[k].dEn, CA_KINDS[k].dBn)) + '</span></span><button class="btn btn-danger" type="button" data-ca="' + k + '">' + esc(pt('Open…', 'খুলুন…')) + '</button></div>').join('') + '</div>';
+}
+
 function tabAccount() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('accH')) + '</h2><div class="kv" style="margin-top:12px">'
     + '<b>' + esc(t('accIn')) + '</b><span>' + esc(user.email || '') + '</span>'
@@ -3100,14 +3119,9 @@ function tabAccount() {
     + '<b>' + esc(t('accCloud')) + '</b><span style="color:var(--success);font-weight:600">' + esc(t('accCloudV')) + '</span>'
     + '<b>' + esc(t('accScope')) + '</b><span>' + esc(t('accScopeV')) + '</span></div>'
     + '<p style="margin:14px 0 0"><button type="button" class="lnk" id="acLog">' + esc(t('logLnk')) + '</button></p></div>'
-    + '<div class="card"><h2>' + esc(t('stH')) + '</h2><p class="muted">' + esc(t('stNote')) + '</p><div id="stBody"><span class="spin"></span></div><div class="msg" id="stMsg" role="status"></div><button class="btn btn-sm" id="stRef" type="button">' + esc(t('stRef')) + '</button></div>'
-    + '<div class="card"><h2 style="color:var(--danger)">' + esc(pt('Danger zone', 'ডেঞ্জার জোন')) + '</h2>'
-    + '<p class="muted">' + esc(pt('These actions change or delete customer data in the cloud. Each one first downloads a backup file, then needs the Extra password and a second password.', 'এই অ্যাকশনগুলো ক্লাউডের কাস্টমার ডেটা বদলায় বা মুছে ফেলে। প্রতিটার আগে একটা ব্যাকআপ ফাইল ডাউনলোড করতে হয়, আর Extra পাসওয়ার্ড ও দ্বিতীয় একটা পাসওয়ার্ড লাগে।')) + '</p>'
-    + '<div class="msg" id="caCardMsg" role="status"></div>'
-    + Object.keys(CA_KINDS).map(k => '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1 1 220px"><b>' + esc(pt(CA_KINDS[k].en, CA_KINDS[k].bn)) + '</b><br><span class="muted">' + esc(pt(CA_KINDS[k].dEn, CA_KINDS[k].dBn)) + '</span></span><button class="btn btn-danger" type="button" data-ca="' + k + '">' + esc(pt('Open…', 'খুলুন…')) + '</button></div>').join('') + '</div>';
+    + '<div class="card"><h2>' + esc(t('stH')) + '</h2><p class="muted">' + esc(t('stNote')) + '</p><div id="stBody"><span class="spin"></span></div><div class="msg" id="stMsg" role="status"></div><button class="btn btn-sm" id="stRef" type="button">' + esc(t('stRef')) + '</button></div>';
   $('#acLog').addEventListener('click', showLog);
   $('#stRef').addEventListener('click', storageHealth); storageHealth();
-  document.querySelectorAll('[data-ca]').forEach(b => b.addEventListener('click', () => openClear(b.getAttribute('data-ca'))));
 }
 
 /* ---------- Danger zone: Clear Notes / Clear All Amounts / Clear Amounts by Source / Clear ALL Data.
@@ -3260,7 +3274,8 @@ function tabPass() {
     + '<div class="fg"><label for="cgP1">' + esc(t('chgNew')) + '</label><input id="cgP1" type="password" autocomplete="new-password"></div>'
     + '<div class="fg"><label for="cgP2">' + esc(t('chgNew2')) + '</label><input id="cgP2" type="password" autocomplete="new-password"></div>'
     + '<div class="msg" id="cgM" role="status"></div>'
-    + '<button class="btn btn-primary" id="cgGo">' + esc(t('chgBtn')) + '</button><p class="muted" style="margin-top:14px">' + esc(t('chgNote')) + '</p></div>';
+    + '<button class="btn btn-primary" id="cgGo">' + esc(t('chgBtn')) + '</button><p class="muted" style="margin-top:14px">' + esc(t('chgNote')) + '</p></div>' + dangerCard();
+  document.querySelectorAll('[data-ca]').forEach(b => b.addEventListener('click', () => openClear(b.getAttribute('data-ca'))));
   $('#cgGo').addEventListener('click', async () => {
     const p1 = $('#cgP1').value, p2 = $('#cgP2').value;
     if (p1.length < 6) { setMsg('cgM', t('chgShort')); return; }
