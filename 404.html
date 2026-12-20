@@ -1342,6 +1342,8 @@ const SIDE_SUBS = ['due', 'mainctl', 'regdesign', 'invrules', 'shopnote', 'lists
 T.en.tDueChk = 'Due check'; T.bn.tDueChk = 'বাকি চেক'; T.en.tMove = 'Move option'; T.bn.tMove = 'Move অপশন'; T.en.tGSheet = 'Google Sheet'; T.bn.tGSheet = 'Google Sheet';
 ICON.cmove = ICON.move; ICON.gsheet = '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>';
 ICON.sitectl = ICON.due; ICON.due = '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'; ICON.pass = '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>'; ICON.reports = '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="9" y1="18" x2="9" y2="14"/><line x1="12" y1="18" x2="12" y2="10"/><line x1="15" y1="18" x2="15" y2="12"/>';   /* every sidebar item has its own icon */
+ROUTE.ent = 'entertainment'; LABEL.ent = 'tEnt'; T.en.tEnt = 'Entertainment'; T.bn.tEnt = 'বিনোদন';
+ICON.ent = '<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>';
 ROUTE.cmove = 'move-option'; LABEL.cmove = 'tMove'; ROUTE.gsheet = 'google-sheet'; LABEL.gsheet = 'tGSheet'; LABEL.due = 'tDueChk';   /* "Site controls" itself has no page any more: it is only the heading that opens these sub pages */
 let sideSub = false, sideTab = '';
 function renderSide() {
@@ -1349,7 +1351,7 @@ function renderSide() {
   if (SIDE_SUBS.indexOf(tab) > -1 && sideTab !== tab) sideSub = true;
   sideTab = tab;
   if (!user) { s.innerHTML = ''; return; }
-  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'sitectl']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ['pass', 'account']]];
+  const groups = [['gDash', ['overview']], ['gSales', ['products', 'orders', 'customers']], ['gMoney', ['pay', 'closing', 'reports', 'compare', 'sitectl']], ['gComm', ['chats', 'polls', 'notices']], ['gSec', ENT.on ? ['pass', 'account', 'ent'] : ['pass', 'account']]];
   const navLink = k => { return '<a class="nav' + (SIDE_SUBS.indexOf(k) > -1 ? ' sub' : '') + (tab === k ? ' on' : '') + '" href="' + BASE + ROUTE[k] + '" title="' + esc(t(LABEL[k])) + '" data-tab="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + esc(t(LABEL[k])) + '</span></a>'; };
   const gItems = keys => keys.filter(k => SIDE_SUBS.indexOf(k) < 0).map(k => k === 'sitectl'
     ? '<button class="nav chev-nav" type="button" data-a="subtoggle" aria-expanded="' + (sideSub ? 'true' : 'false') + '" aria-controls="subGrp" title="' + esc(t('tDue')) + '">' + ico('sitectl') + '<span>' + esc(t('tDue')) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>'
@@ -1481,7 +1483,7 @@ function drawScreen(from) {
 function renderNow() {
   renderHeader();
   if (!booted) return;
-  if (!user || !unlocked) { stopChats(); stopOrders(); stopPolls(); stopPay(); }
+  if (!user || !unlocked) { stopChats(); stopOrders(); stopPolls(); stopPay(); stopFeat(); }
   if (user) lgView = 'login';
   if (!user) return lgView === 'reset' ? renderReset() : renderLogin();
   if (!unlocked) return renderGate();
@@ -1544,6 +1546,7 @@ function renderReset() {
 }
 
 function openPanel() {
+  startFeat();
   startChats(); startOrders(); startPay();
   N = { list: [], on: false, editing: '', pubErr: false, loaded: false };
   tab = tabFromUrl() || 'overview'; render();
@@ -1556,7 +1559,7 @@ function renderPanel() {
   if (location.pathname !== want || location.search || location.hash) { try { history.replaceState(null, '', want); } catch (e) {} }
   document.title = t(LABEL[tab]) + ' - ' + t('title');
   app.innerHTML = '<div id="tabBody"></div>';
-  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, cmove: tabMove, gsheet: tabGSheet, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, shopnote: tabShopNote, chats: tabChats, polls: tabPolls, account: tabAccount, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing, dllog: tabDlLog })[tab]();
+  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, cmove: tabMove, gsheet: tabGSheet, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, shopnote: tabShopNote, chats: tabChats, polls: tabPolls, account: tabAccount, ent: tabEnt, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing, dllog: tabDlLog })[tab]();
 }
 
 /* ---------- tab: products (images + products.json live in a GitHub repo folder; no Firebase Storage) ---------- */
@@ -3153,6 +3156,88 @@ function dangerCard() {
     + Object.keys(CA_KINDS).map(k => '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1 1 220px"><b>' + esc(pt(CA_KINDS[k].en, CA_KINDS[k].bn)) + '</b><br><span class="muted">' + esc(pt(CA_KINDS[k].dEn, CA_KINDS[k].dBn)) + '</span></span><button class="btn-go dz" type="button" data-ca="' + k + '">' + esc(pt('Open…', 'খুলুন…')) + '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>').join('') + '</div>';
 }
 
+/* ============ Entertainment: Bangla horror story videos (YouTube). The on / off choice is saved on the server (app_settings/admin_features), so it is the same on every device ============ */
+const ENT = { on: false, loaded: false, saving: false, err: '', unsub: null, uid: '', pl: 0 };
+let entSync = null;
+const featRef = () => doc(db, 'app_settings', 'admin_features');
+function stopFeat() { if (ENT.unsub) { try { ENT.unsub(); } catch (e) {} } ENT.unsub = null; ENT.uid = ''; ENT.on = false; ENT.loaded = false; ENT.err = ''; }
+function startFeat() {
+  if (ENT.unsub && ENT.uid === user.uid) return;
+  stopFeat(); ENT.uid = user.uid;
+  const apply = (on, err) => {
+    const first = !ENT.loaded, changed = on !== ENT.on; ENT.on = on; ENT.loaded = true; ENT.err = err || '';
+    if (!user || !unlocked) return;
+    renderSide();
+    if (tab === 'ent' && (first || changed)) renderPanel();
+    if (entSync && $('#entSw')) entSync();
+  };
+  try { ENT.unsub = onSnapshot(featRef(), sn => apply(!!(sn.exists() && sn.data() && sn.data().entertainment === true)), e => apply(ENT.on, (e && e.code) || 'error')); }
+  catch (e) { ENT.loaded = true; ENT.err = (e && e.code) || 'error'; }
+}
+function entCtlCard() {
+  return '<div class="card"><h2>' + esc(pt('Entertainment', 'বিনোদন')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Show or hide the Entertainment page (Bangla horror story videos) in the menu. This choice is saved on the server, so it is the same on every device.', 'মেনুতে Entertainment পেজ (বাংলা ভূতের গল্পের ভিডিও) দেখানো হবে কি না ঠিক করুন। এই পছন্দ সার্ভারে সেভ থাকে, তাই সব ডিভাইসে একই থাকে।')) + '</p>'
+    + '<label style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"><input type="checkbox" role="switch" id="entSw" disabled style="width:20px;height:20px;accent-color:var(--primary);flex:none">'
+    + '<span style="flex:1">' + esc(pt('Show Entertainment in the menu', 'মেনুতে Entertainment দেখান')) + '</span><b id="entSt" style="font-size:12.5px"></b></label>'
+    + '<div class="msg" id="entMsg" role="status"></div></div>';
+}
+function entCtlBind() {
+  const sw = $('#entSw'); if (!sw) return;
+  const sync = () => {
+    const st = $('#entSt'); if (!st || !$('#entSw')) return;
+    sw.checked = ENT.on; sw.disabled = !ENT.loaded || ENT.saving;
+    st.textContent = !ENT.loaded ? pt('Loading…', 'লোড হচ্ছে…') : ENT.saving ? pt('Saving…', 'সেভ হচ্ছে…') : ENT.on ? pt('On', 'চালু') : pt('Off', 'বন্ধ');
+    st.style.color = ENT.on ? 'var(--success)' : 'var(--muted)';
+  };
+  entSync = sync; sync();
+  sw.addEventListener('change', async () => {
+    const v = sw.checked; ENT.saving = true; sync(); setMsg('entMsg', '');
+    try {
+      await withTimeout(setDoc(featRef(), { entertainment: v, updatedAt: serverTimestamp() }, { merge: true }), 15000);
+      ENT.on = v; ENT.err = ''; renderSide();
+      adminToast(v ? pt('Entertainment is now in the menu.', 'মেনুতে এখন Entertainment দেখানো হচ্ছে।') : pt('Entertainment is hidden from the menu.', 'মেনু থেকে Entertainment লুকানো হয়েছে।'), { type: 'ok', title: pt('Saved on the server', 'সার্ভারে সেভ হয়েছে'), sub: stamp12(Date.now()) });
+    } catch (e) {
+      sw.checked = ENT.on; setMsg('entMsg', pt('Could not save (' + ((e && (e.code || e.message)) || 'error') + '). The choice was not changed.', 'সেভ করা যায়নি (' + ((e && (e.code || e.message)) || 'error') + ')। পছন্দ বদলায়নি।'));
+    }
+    ENT.saving = false; sync();
+  });
+}
+/* Bangla horror story channels (each plays its latest uploads in order, inside the app). Channel ids come from the channels' public pages. */
+const ENT_CH = [
+  { id: 'UCFXbt2Q9HuMog5YB_QiWDjg', n: 'Bangla Bhuter Golpo', d: 'Animated horror stories', bd: 'অ্যানিমেটেড ভূতের গল্প' },
+  { id: 'UC-08pGGJXI4YGI-zzvAdneA', n: 'Ssoftoons Golpoguccho', d: 'Horror & ghost stories', bd: 'ভূত ও ভয়ের গল্প' },
+  { id: 'UCDUvfTaB5qQfpxDQv55ZdbQ', n: 'গল্প Animated', d: 'Horror & ghost stories', bd: 'ভূত ও ভয়ের গল্প' },
+  { id: 'UCTgvgZr-wUmMHOj0PjAUXYA', n: 'RJ Russell · Bhoot.com', d: 'True-style ghost stories', bd: 'ভূতের গল্প (শ্রোতাদের পাঠানো)' },
+  { id: 'UCXFVk5MGWglRqNU6rYw9mAA', n: 'Best Story TV', d: 'Horror animated stories', bd: 'হরর অ্যানিমেটেড গল্প' },
+  { id: 'UCxtwU6AQZFB_dv6OKIbuRkg', n: 'Stranger Story Bangla', d: 'Story videos', bd: 'গল্পের ভিডিও' },
+  { id: 'UCWJRowS9dsIQH4C61vghf-w', n: 'King of Horror Bangla', d: 'Horror stories', bd: 'ভূতের গল্প' }
+];
+const entSrc = c => 'https://www.youtube-nocookie.com/embed/videoseries?list=UU' + c.id.slice(2) + '&rel=0';
+function tabEnt() {
+  const body = $('#tabBody');
+  if (!ENT.loaded) { body.innerHTML = '<div class="card"><span class="spin"></span></div>'; return; }
+  if (!ENT.on) {
+    body.innerHTML = '<div class="card"><h2>' + esc(pt('Entertainment is turned off', 'Entertainment বন্ধ আছে')) + '</h2><p class="muted">' + esc(pt('You can turn it on from the Account page. The choice is saved on the server.', 'Account পেজ থেকে এটা চালু করতে পারবেন। পছন্দটা সার্ভারে সেভ থাকে।')) + '</p>'
+      + '<button type="button" class="btn-go dz" id="entAcc" style="--gc:var(--primary)">' + esc(pt('Go to Account', 'Account-এ যান')) + '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>';
+    $('#entAcc').addEventListener('click', () => goTab('account')); return;
+  }
+  if (ENT.pl >= ENT_CH.length) ENT.pl = 0;
+  body.innerHTML = '<div class="card"><h2>' + esc(pt('Entertainment', 'বিনোদন')) + '</h2><p class="muted" style="margin-bottom:10px">' + esc(pt('Bangla horror stories. Pick a channel; its videos play one after another right here.', 'বাংলা ভূতের গল্প। একটা চ্যানেল বাছুন, তার ভিডিও এখানেই পরপর চলবে।')) + '</p>'
+    + '<div id="entChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">' + ENT_CH.map((c, i) => '<button type="button" class="btn btn-sm' + (i === ENT.pl ? ' btn-primary' : '') + '" data-i="' + i + '">' + esc(c.n) + '</button>').join('') + '</div>'
+    + '<div style="position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden"><iframe id="entFr" title="YouTube player" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px"><span class="muted" id="entNote"></span>'
+    + '<a class="btn-go" id="entYt" target="_blank" rel="noopener">' + esc(pt('Open on YouTube', 'YouTube-এ খুলুন')) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a></div>'
+    + '<p class="muted" style="margin:10px 0 0;font-size:12.5px">' + esc(pt('If a video does not play (its owner blocked playing outside YouTube), use the next-video button in the player or Open on YouTube.', 'কোনো ভিডিও না চললে (মালিক YouTube-এর বাইরে চালানো বন্ধ রেখেছেন), প্লেয়ারের next বাটন বা YouTube-এ খুলুন ব্যবহার করুন।')) + '</p></div>';
+  const show = () => {
+    const c = ENT_CH[ENT.pl], fr = $('#entFr');
+    fr.src = entSrc(c); $('#entYt').href = 'https://www.youtube.com/channel/' + c.id;
+    $('#entNote').textContent = pt(c.d, c.bd);
+    document.querySelectorAll('#entChips button').forEach(b => b.classList.toggle('btn-primary', +b.getAttribute('data-i') === ENT.pl));
+  };
+  document.querySelectorAll('#entChips button').forEach(b => b.addEventListener('click', () => { const i = +b.getAttribute('data-i'); if (i === ENT.pl) return; ENT.pl = i; show(); }));
+  show();
+}
+
 function tabAccount() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('accH')) + '</h2><div class="kv" style="margin-top:12px">'
     + '<b>' + esc(t('accIn')) + '</b><span>' + esc(user.email || '') + '</span>'
@@ -3162,9 +3247,9 @@ function tabAccount() {
     + '<b>' + esc(t('accCloud')) + '</b><span style="color:var(--success);font-weight:600">' + esc(t('accCloudV')) + '</span>'
     + '<b>' + esc(t('accScope')) + '</b><span>' + esc(t('accScopeV')) + '</span></div>'
     + '<p style="margin:14px 0 0"><button type="button" class="lnk" id="acLog">' + esc(t('logLnk')) + '</button></p></div>'
-    + '<div class="card"><h2>' + esc(t('stH')) + '</h2><p class="muted">' + esc(t('stNote')) + '</p><div id="stBody"><span class="spin"></span></div><div class="msg" id="stMsg" role="status"></div><button class="btn btn-sm" id="stRef" type="button">' + esc(t('stRef')) + '</button></div>';
+    + '<div class="card"><h2>' + esc(t('stH')) + '</h2><p class="muted">' + esc(t('stNote')) + '</p><div id="stBody"><span class="spin"></span></div><div class="msg" id="stMsg" role="status"></div><button class="btn btn-sm" id="stRef" type="button">' + esc(t('stRef')) + '</button></div>' + entCtlCard();
   $('#acLog').addEventListener('click', showLog);
-  $('#stRef').addEventListener('click', storageHealth); storageHealth();
+  $('#stRef').addEventListener('click', storageHealth); storageHealth(); entCtlBind();
 }
 
 /* ---------- Danger zone: Clear Notes / Clear All Amounts / Clear Amounts by Source / Clear ALL Data.
