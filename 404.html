@@ -1164,6 +1164,7 @@ async function sheetSync() {
   if (!user) return;
   if (shBusy) { shAgain = true; return false; }
   shBusy = true; let okRun = false;
+  const tt = adminToast(pt('Sending the latest customer list…', 'সর্বশেষ কাস্টমার তালিকা পাঠানো হচ্ছে…'), { type: 'busy', title: pt('Updating Google Sheet', 'Google Sheet আপডেট হচ্ছে'), delay: 600 }), t0 = Date.now();
   try {
     const snap = await getFresh(doc(db, 'shops', user.uid));
     const list = snap.exists() && Array.isArray((snap.data() || {}).customers) ? snap.data().customers : [];
@@ -1180,13 +1181,16 @@ async function sheetSync() {
     if (!j.success) throw new Error(j.error || 'Sheet update failed');
     try { localStorage.removeItem(SHEET_PEND); } catch (e) {}
     shWarned = false; okRun = true; shLast = { ok: true, at: Date.now(), n: data.length }; logAdd(SH_LOG, shLast);
-    adminToast(pt('Google Sheet updated.', 'Google Sheet আপডেট হয়েছে।'));
+    tt.update({ type: 'ok', title: pt('Google Sheet updated', 'Google Sheet আপডেট হয়েছে'), sub: stamp12(Date.now()) + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's' },
+      pt(data.length + (data.length === 1 ? ' customer' : ' customers') + ' synced to the sheet.', 'শীটে ' + data.length + ' জন কাস্টমার সিঙ্ক হয়েছে।'));
   } catch (e) {
     console.warn('sheet sync', e);
     const why = String((e && (e.message || e.code)) || e || 'error').slice(0, 140);
     shLast = { ok: false, at: Date.now(), msg: why }; logAdd(SH_LOG, shLast);
-    if (!shWarned) { shWarned = true; adminToast(pt('Saved, but the Google Sheet was not updated yet (' + why + '). It will retry by itself.', 'সেভ হয়েছে, কিন্তু Google Sheet এখনো আপডেট হয়নি (' + why + ')। নিজে থেকে আবার চেষ্টা করবে।')); }
+    if (!shWarned) { shWarned = true; tt.update({ type: 'err', title: pt('Google Sheet not updated yet', 'Google Sheet এখনো আপডেট হয়নি'), sub: stamp12(Date.now()) + ' · ' + why },
+      pt('Your data is saved. It will retry by itself.', 'আপনার ডেটা সেভ আছে। নিজে থেকে আবার চেষ্টা করবে।')); }
   } finally {
+    if (!tt.done) tt.close();
     shBusy = false;
     if (shAgain) { shAgain = false; sheetQueue(800); }
   }
@@ -1223,6 +1227,7 @@ async function txnFlush() {
   if (txBusy) { txAgain = true; return false; }
   if (!txQ().length) return true;
   txBusy = true; let ok = false, sent = 0, items = [];
+  const tt = adminToast(pt('Sending the waiting entries…', 'অপেক্ষারত এন্ট্রি পাঠানো হচ্ছে…'), { type: 'busy', title: pt('Updating Transaction Sheet', 'Transaction Sheet আপডেট হচ্ছে'), delay: 600 }), t0 = Date.now();
   try {
     const idToken = await (auth.currentUser || user).getIdToken();
     let r;
@@ -1233,13 +1238,16 @@ async function txnFlush() {
       txSet(txQ().filter(x => x.TxnID !== r.TxnID)); sent++; if (items.length < 3) items.push({ c: r.CustomerName || '', t: r.Type || '', a: Number(r.Amount) || 0 });
     }
     ok = true; txWarned = false; txLast = { ok: true, at: Date.now(), n: sent, items: items }; logAdd(TX_LOG, txLast);
-    if (sent) adminToast(pt('Transaction sheet updated.', 'Transaction Sheet আপডেট হয়েছে।'));
+    if (sent) tt.update({ type: 'ok', title: pt('Transaction Sheet updated', 'Transaction Sheet আপডেট হয়েছে'), sub: stamp12(Date.now()) + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's' },
+      pt(sent + (sent === 1 ? ' entry' : ' entries') + ' added to the sheet.', 'শীটে ' + sent + 'টি এন্ট্রি যোগ হয়েছে।'));
   } catch (e) {
     console.warn('txn sheet', e);
     const why = String((e && (e.message || e.code)) || e || 'error').slice(0, 140);
     txLast = { ok: false, at: Date.now(), msg: why, left: txQ().length }; logAdd(TX_LOG, txLast);
-    if (!txWarned) { txWarned = true; adminToast(pt('Saved, but the transaction sheet was not updated yet (' + why + '). It will retry by itself.', 'সেভ হয়েছে, কিন্তু Transaction Sheet এখনো আপডেট হয়নি (' + why + ')। নিজে থেকে আবার চেষ্টা করবে।')); }
+    if (!txWarned) { txWarned = true; tt.update({ type: 'err', title: pt('Transaction Sheet not updated yet', 'Transaction Sheet এখনো আপডেট হয়নি'), sub: stamp12(Date.now()) + ' · ' + why },
+      pt('Your entry is saved. It will retry by itself.', 'আপনার এন্ট্রি সেভ আছে। নিজে থেকে আবার চেষ্টা করবে।')); }
   } finally {
+    if (!tt.done) tt.close();
     txBusy = false;
     if (txAgain) { txAgain = false; clearTimeout(txTimer); txTimer = setTimeout(txnFlush, 800); }
   }
@@ -2891,6 +2899,8 @@ const cTime = c => { let v = c.createdAt || c.created || c.addedAt || c.date || 
 const stamp = () => { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');   // unguessable report id
 let rpRows = null, rpHtml = '', rpName = '', rpDoc = null, rpSaved = false;
+Object.assign(RL.en, { soNone: 'No sort', rClrAll: 'Clear all sort / filters' });
+Object.assign(RL.bn, { soNone: 'কোনো সর্ট নয়', rClrAll: 'সব সর্ট / ফিল্টার মুছুন' });
 async function tabReports() {
   const fld = (id, lbl, ctl) => '<div class="fg" id="w_' + id + '"><label for="' + id + '">' + esc(lbl) + '</label>' + ctl + '</div>';
   const sel = (id, arr) => '<select id="' + id + '">' + arr.map(a => '<option value="' + a[0] + '">' + esc(a[1]) + '</option>').join('') + '</select>';
@@ -2904,18 +2914,24 @@ async function tabReports() {
     + fld('rpMin', rl('rMin'), '<input id="rpMin" type="number" min="0" inputmode="numeric">') + fld('rpMax', rl('rMax'), '<input id="rpMax" type="number" min="0" inputmode="numeric">')
     + fld('rpF', rl('rFrom'), '<input id="rpF" type="date">') + fld('rpTo', rl('rTo'), '<input id="rpTo" type="date">')
     + '</div>' + sub(rl('rSort') + ' / ' + rl('rGroup')) + '<div class="grid">'
-    + fld('rpSort', rl('rSort'), sel('rpSort', [['name', rl('soName')], ['dueHi', rl('soDueHi')], ['dueLo', rl('soDueLo')], ['old', rl('soOld')], ['new', rl('soNew')]]))
+    + fld('rpSort', rl('rSort'), sel('rpSort', [['', rl('soNone')], ['name', rl('soName')], ['dueHi', rl('soDueHi')], ['dueLo', rl('soDueLo')], ['old', rl('soOld')], ['new', rl('soNew')]]))
     + fld('rpGrp', rl('rGroup'), sel('rpGrp', [['', rl('gNone')], ['addr', rl('gAddr')], ['src', rl('gSrc')]]))
     + fld('rpN', rl('rTop'), '<input id="rpN" type="number" min="1" inputmode="numeric">') + '</div>'
     + '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 8px;font-size:14px"><input id="rpH" type="checkbox" checked> ' + esc(rl('rHid')) + '</label>'
     + '<label id="rpRSW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpRS" type="checkbox"> ' + esc(rl('rRealSL')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
-    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button></div></div>'
+    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button><button class="btn" id="rpClr" type="button">' + esc(rl('rClrAll')) + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
   const syncCtl = () => { const t = $('#rpT').value; ['w_rpSort', 'w_rpGrp', 'w_rpN'].forEach(i => show(i, t !== 'summary')); show('rpGW', t === 'full'); show('rpRSW', t !== 'summary'); };   // a Summary Report has no row order / grouping; only the Full Report has a grand total switch
   $('#rpT').addEventListener('change', syncCtl); syncCtl();
+  $('#rpClr').addEventListener('click', () => {   /* back to the start: no sort, no grouping, no filters */
+    ['rpSt', 'rpA', 'rpS', 'rpSort', 'rpGrp'].forEach(i => { const e = $('#' + i); if (e) e.value = ''; });
+    ['rpQ', 'rpMin', 'rpMax', 'rpF', 'rpTo', 'rpN'].forEach(i => { const e = $('#' + i); if (e) e.value = ''; });
+    $('#rpH').checked = true; $('#rpRS').checked = false; $('#rpG').checked = true;
+    setMsg('rpMsg', ''); syncCtl();
+  });
   const gen = async () => {
     if (!rpRows) return; setMsg('rpMsg', ''); $('#rpLink').textContent = '';
     const tid = $('#rpT').value, st = $('#rpSt').value, a = $('#rpA').value, s = $('#rpS').value, q = $('#rpQ').value.trim().toLowerCase(), sort = $('#rpSort').value;
@@ -2925,7 +2941,7 @@ async function tabReports() {
     if (!hasD && (df || dt || (tid !== 'summary' && (sort === 'old' || sort === 'new')))) setMsg('rpMsg', rl('rNoDate'));
     let rows = rpRows.filter(r => ($('#rpH').checked || !r.c.hidden) && (!st || (st === 'due' ? r.bal > 0 : stOf(r) === st)) && (!a || r.addr === a) && (!s || r.src === s)
       && (!q || (r.name + ' ' + r.phone + ' ' + r.addr).toLowerCase().indexOf(q) >= 0) && (isNaN(mn) || r.bal >= mn) && (isNaN(mx) || r.bal <= mx) && (!hasD || ((t0 == null || (r.t != null && r.t >= t0)) && (t1 == null || (r.t != null && r.t <= t1)))));
-    if (tid !== 'summary') { rows.sort(RSORT[sort] || byName); if (top > 0) rows = rows.slice(0, top); }
+    if (tid !== 'summary') { if (sort && RSORT[sort]) rows.sort(RSORT[sort]); if (top > 0) rows = rows.slice(0, top); }
     if (st) notes.push(rl('rStatus') + ': ' + $('#rpSt').selectedOptions[0].textContent); if (a) notes.push(rl('rAddr') + ': ' + a); if (s) notes.push(rl('rSrc') + ': ' + s); if (q) notes.push('"' + $('#rpQ').value.trim() + '"');
     if (!isNaN(mn)) notes.push(rl('rMin') + ' \u2265 ' + money(mn)); if (!isNaN(mx)) notes.push(rl('rMax') + ' \u2264 ' + money(mx)); if (tid !== 'summary' && top > 0) notes.push('Top ' + top);
     if (hasD && df) notes.push(rl('rFrom') + ' ' + fmtDate(df)); if (hasD && dt) notes.push(rl('rTo') + ' ' + fmtDate(dt));
@@ -4485,18 +4501,73 @@ function pyOpenRules() {
 
 /* ============ live changes from the main app (any device): a toast says which customer changed and from where ============ */
 const LV = { unsub: null, uid: '', base: null };
-function adminToast(msg) {
-  let box = document.getElementById('admToasts');
-  if (!box) {
-    box = document.createElement('div'); box.id = 'admToasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
-    box.style.cssText = 'position:fixed;top:12px;right:12px;z-index:100000;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 24px))';
-    document.body.appendChild(box);
+/* Toasts: adminToast(text, { type: 'info' | 'ok' | 'err' | 'busy', title, sub, delay }) returns { update(opts), close() }.
+   A 'busy' toast (spinner) stays until it is updated to ok / err or closed; the others slide away by themselves with a shrinking timer bar (hover pauses it). */
+function adminToast(msg, o) {
+  o = Object.assign({ type: 'info' }, o || {});
+  if (!document.getElementById('admToastCss')) {
+    const s = document.createElement('style'); s.id = 'admToastCss';
+    s.textContent = '#admToasts{position:fixed;top:12px;right:12px;z-index:100000;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 24px));pointer-events:none}'
+      + '.at{--ac:#1f4e79;position:relative;overflow:hidden;display:flex;align-items:flex-start;gap:11px;padding:12px 12px 14px 13px;border-radius:12px;background:var(--panel,#fff);color:var(--text,#1b2430);border:1px solid var(--border,#d9e0e8);border-left:4px solid var(--ac);box-shadow:0 10px 28px -8px rgba(15,23,42,.35),0 2px 6px rgba(15,23,42,.12);font-size:13.5px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere;pointer-events:auto;animation:atIn .38s cubic-bezier(.22,.8,.3,1) backwards;transition:opacity .22s ease,transform .22s ease}'
+      + '.at.at-ok{--ac:#1b7f3b}.at.at-err{--ac:#c62828}.at.at-busy{--ac:#1f4e79;cursor:progress}'
+      + ':root[data-theme="dark"] .at{--ac:#5aa0e6}:root[data-theme="dark"] .at.at-ok{--ac:#5fcf86}:root[data-theme="dark"] .at.at-err{--ac:#ef7b7b}'
+      + '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .at{--ac:#5aa0e6}:root:not([data-theme="light"]) .at.at-ok{--ac:#5fcf86}:root:not([data-theme="light"]) .at.at-err{--ac:#ef7b7b}}'
+      + '.at.leaving{opacity:0;transform:translateX(24px)}'
+      + '.at-ic{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}'
+      + '.at-ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}'
+      + '.at-ic .at-sp{width:15px;height:15px;border:2.4px solid color-mix(in srgb,var(--ac) 28%,transparent);border-top-color:var(--ac);border-radius:50%;animation:sp .7s linear infinite}'
+      + '.at-bd{flex:1;min-width:0}.at-t{display:block;font-size:14px;font-weight:700;margin-bottom:1px}.at-m{color:var(--text,#1b2430)}.at-t+.at-m{color:var(--muted,#5b6b7c)}'
+      + '.at-s{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:12px;color:var(--muted,#5b6b7c)}.at-s svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}'
+      + '.at-x{flex:none;border:0;background:transparent;color:var(--muted,#5b6b7c);font-size:18px;line-height:1;width:24px;height:24px;border-radius:6px;cursor:pointer;transition:background-color .15s ease,color .15s ease}.at-x:hover{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}'
+      + '.at-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ac);transform-origin:left center;opacity:.85;animation:atBar var(--atd,6s) linear forwards}'
+      + '.at:hover .at-bar{animation-play-state:paused}'
+      + '.at.at-busy .at-bar{width:40%;transform-origin:center;animation:atSweep 1.2s ease-in-out infinite;opacity:.7}'
+      + '@keyframes atIn{from{opacity:0;transform:translateX(34px) scale(.97)}to{opacity:1;transform:none}}'
+      + '@keyframes atBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}'
+      + '@keyframes atSweep{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}'
+      + '@media (max-width:520px){#admToasts{top:8px;right:8px;left:8px;width:auto}}'
+      + '@media (prefers-reduced-motion:reduce){.at{animation:none;transition:none}.at-bar,.at-ic .at-sp{animation-duration:0s}.at.at-busy .at-bar{animation:none}}';
+    document.head.appendChild(s);
   }
-  const d = document.createElement('div');
-  d.style.cssText = 'background:#1f4e79;color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere';
-  d.textContent = msg;
-  const rm = () => { if (d.parentNode) d.remove(); };
-  d.addEventListener('click', rm); box.appendChild(d); setTimeout(rm, 12000);
+  const ICO = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    err: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="7" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7" x2="12" y2="7.01"/></svg>',
+    busy: '<span class="at-sp"></span>'
+  };
+  const CLK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+  let d = null, tmr = null, closed = false;
+  const h = { done: o.type !== 'busy' };
+  const render = () => {
+    if (!d) return;
+    d.className = 'at at-' + o.type + (d.classList.contains('leaving') ? ' leaving' : '');
+    d.setAttribute('role', o.type === 'err' ? 'alert' : 'status');
+    const ms = o.dur || (o.type === 'ok' ? 6000 : o.type === 'err' ? 14000 : 12000);
+    d.style.setProperty('--atd', ms + 'ms');
+    const bar = d.querySelector('.at-bar'); if (bar) bar.remove();
+    const b = document.createElement('i'); b.className = 'at-bar'; d.appendChild(b);
+    if (o.type === 'busy') { b.removeEventListener('animationend', rm); }
+    else b.addEventListener('animationend', rm);
+    d.querySelector('.at-ic').innerHTML = ICO[o.type] || ICO.info;
+    d.querySelector('.at-bd').innerHTML = (o.title ? '<span class="at-t"></span>' : '') + '<div class="at-m"></div>' + (o.sub ? '<div class="at-s">' + CLK + '<span></span></div>' : '');
+    if (o.title) d.querySelector('.at-t').textContent = o.title;
+    d.querySelector('.at-m').textContent = msg;
+    if (o.sub) d.querySelector('.at-s span').textContent = o.sub;
+  };
+  const rm = () => { if (closed) return; closed = true; clearTimeout(tmr); if (!d) return; d.classList.add('leaving'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, 240); };
+  const mount = () => {
+    if (d || closed) return;
+    let box = document.getElementById('admToasts');
+    if (!box) { box = document.createElement('div'); box.id = 'admToasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+    d = document.createElement('div');
+    d.innerHTML = '<div class="at-ic"></div><div class="at-bd"></div><button type="button" class="at-x" aria-label="Close">&times;</button>';
+    d.addEventListener('click', e => { if (o.type !== 'busy' || e.target.closest('.at-x')) rm(); });
+    box.appendChild(d); render();
+  };
+  h.update = (n, m2) => { if (closed) return; if (m2 != null) msg = m2; o = Object.assign(o, n || {}); h.done = o.type !== 'busy'; if (!d) mount(); else render(); };
+  h.close = rm;
+  if (o.delay && o.type === 'busy') tmr = setTimeout(mount, o.delay); else mount();
+  return h;
 }
 const lvStable = v => Array.isArray(v) ? '[' + v.map(lvStable).join(',') + ']'
   : (v && typeof v === 'object') ? '{' + Object.keys(v).sort().filter(k => k !== 'modifiedAt' && v[k] !== undefined && v[k] !== null && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length)).map(k => JSON.stringify(k) + ':' + lvStable(v[k])).join(',') + '}'
