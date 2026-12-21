@@ -2854,7 +2854,7 @@ const RCSS = ".rp{font:12px/1.45 'Hind Siliguri','Segoe UI',Arial,sans-serif;col
   + ".rp .ft{break-inside:avoid;page-break-inside:avoid;display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:8px;border-top:2px solid #c9a227;font-size:10px;color:#4a5766;text-align:left}.rp .qr{width:64px;height:64px;flex:none;padding:3px;border:1px solid #d5dce5;border-radius:4px;background:#fff}.rp .qr svg{width:100%;height:100%;display:block}"
   + ".rp .ft .l{flex:1;min-width:0}.rp .ft a{color:#1f4e79;font-weight:600;word-break:break-all;text-decoration:none}.rp .ft .r{text-align:right;max-width:36%}.rp .ft b{color:#1a2330}" + ".rp .lh{gap:14px;border-bottom:2px solid #1a193b}.rp .lh:after{background:#ee6f78;height:3px;bottom:-7px}.rp .lt h1{color:#1a193b;font-size:23px;font-weight:800;letter-spacing:-.2px}.rp .lt .tg{color:#c2414d;font-weight:700;letter-spacing:.2px;margin:3px 0 2px}.rp .rn b{color:#1a193b;letter-spacing:3px;font-size:14px}"
   + ".rp .rn b{font-family:'Orbitron','Hind Siliguri',Arial,sans-serif;font-weight:900;font-size:15px;letter-spacing:.12em;text-transform:uppercase;line-height:1.25;text-align:right;max-width:240px}"
-  + ".rp .dt td.bl{height:24px}.rp .verc{text-align:right;font-size:9px;color:#667;margin-top:6px}@media print{.rp .verc{display:none}}@media screen{.rp .dt{min-width:680px}.rp .dt.rs{min-width:780px}}.rp h3.sh{margin:16px 0 6px;font-size:13px;color:#1a193b}.rp .sum+.sum{margin-top:-4px}.rp .dt td.l{text-align:left}";
+  + ".rp .dt td.bl{height:24px}.rp .verc{text-align:right;font-size:9px;color:#667;margin-top:6px}@media print{.rp .verc{display:none}}@media screen{.rp .dt{min-width:680px}.rp .dt.rs{min-width:780px}}.rp h3.sh{margin:16px 0 6px;font-size:13px;color:#1a193b}.rp .sum+.sum{margin-top:-4px}.rp .dt td.l{text-align:left}" + ".rp .lh{margin-bottom:18px}.rp .meta{margin-top:2px}.rp .dt th{padding:5px 6px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}.rp .dt td{padding:4px 6px;line-height:1.3}.rp .dt td.gm{vertical-align:middle;line-height:1.25}";
 const PCSS = '@page{size:A4;margin:11mm 11mm 14mm;@bottom-right{content:"Page " counter(page) " / " counter(pages);font:9px Arial,sans-serif;color:#667}}@media print{html,body{margin:0;background:#fff!important}.rp{padding:0!important}}';
 let qrP = null;
 const loadQR = () => qrP || (qrP = new Promise(res => { if (window.qrcode) return res(true); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = () => res(!!window.qrcode); s.onerror = () => { qrP = null; res(false); }; document.head.appendChild(s); }));
@@ -2897,11 +2897,11 @@ function reportHtml(d) {
     const full = id !== 'collection', ns = d.ns !== false, rs = !!d.rs, sbOn = d.sb !== false, gk = d.g === 'addr' || d.g === 'src' ? d.g : '';
     const sA = gk !== 'addr', sS = gk !== 'src';   // Address / Source columns that still show in every row
     const C = [];   // [key, weight]
-    if (gk) C.push(['grp', gk === 'addr' ? 22 : 12]);
-    if (ns) C.push(['sl', 6]); if (rs) C.push(['rsl', 6]);
-    C.push(['name', full ? 22 : 25]); if (full) C.push(['phone', 13]);
-    if (sA) C.push(['addr', full ? 22 : 26]); if (sS) C.push(['src', full ? 8 : 11]);
-    if (full) C.push(['bill', 9], ['pd', 9], ['due', 9]); else C.push(['due', 11], ['pd', 10], ['cur', 10]);
+    if (gk) C.push(['grp', gk === 'addr' ? 20 : 12]);
+    if (ns) C.push(['sl', 5]); if (rs) C.push(['rsl', 6]);
+    C.push(['name', full ? 20 : 22]); if (full) C.push(['phone', 13]);
+    if (sA) C.push(['addr', full ? 22 : 24]); if (sS) C.push(['src', full ? 8 : 9]);
+    if (full) C.push(['bill', 10], ['pd', 10], ['due', 10]); else C.push(['due', 13], ['pd', 13], ['cur', 13]);
     const tw = C.reduce((a, c) => a + c[1], 0), cg = C.map(c => '<col style="width:' + (Math.round(c[1] / tw * 1000) / 10) + '%">').join('');
     const lead = (ns ? 1 : 0) + (rs ? 1 : 0) + 1 + (full ? 1 : 0) + (sA ? 1 : 0) + (sS ? 1 : 0);   // cells before the money columns (not counting the merged group cell)
     const cells = r => (ns ? '<td class="sl">' + (++n) + '</td>' : (++n, '')) + (rs ? '<td class="sl">' + esc(r.sl || '') + '</td>' : '') + '<td>' + esc(r.name || '-') + '</td>' + (full ? '<td>' + esc(r.phone) + '</td>' : '')
@@ -2917,9 +2917,12 @@ function reportHtml(d) {
       const none = rl(gk === 'addr' ? 'cNoAddr' : 'cNoSrc'), gs = {};
       rows.forEach(r => { const k = r[gk] || none; (gs[k] = gs[k] || []).push(r); });
       Object.keys(gs).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).forEach(k => {
-        const list = gs[k];
-        list.forEach((r, i) => { rowsHtml += '<tr>' + (i === 0 ? '<td class="gm" rowspan="' + (list.length + (sbOn ? 1 : 0)) + '">' + esc(k) + '<span class="gc">(' + list.length + ')</span></td>' : '') + cells(r) + '</tr>'; });
-        if (sbOn) rowsHtml += tot('st', rl('cSub'), sum3(list), lead);
+        const list = gs[k], nb = Math.ceil(list.length / 6), sz = Math.ceil(list.length / nb);   // a block is never taller than 6 rows, so the print never leaves a big gap at the page bottom
+        for (let b = 0; b < nb; b++) {
+          const part = list.slice(b * sz, (b + 1) * sz), last = b === nb - 1;
+          part.forEach((r, i) => { rowsHtml += '<tr>' + (i === 0 ? '<td class="gm" rowspan="' + (part.length + (last && sbOn ? 1 : 0)) + '">' + esc(k) + '<span class="gc">(' + list.length + ')</span></td>' : '') + cells(r) + '</tr>'; });
+          if (last && sbOn) rowsHtml += tot('st', rl('cSub'), sum3(list), lead);
+        }
       });
     } else rowsHtml = rows.map(r => '<tr>' + cells(r) + '</tr>').join('');
     const gtOn = full ? d.gt !== false : true;
