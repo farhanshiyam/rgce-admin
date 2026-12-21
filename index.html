@@ -178,6 +178,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root[data-theme="dark"] .btn-go.dz:hover{color:#1d0b0b}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-go.dz:hover{color:#1d0b0b}}
 .btn-go:active{transform:scale(.97)}
+/* Reports section: same buttons as the Google Sheets page */
+.btn-ref.solid{background-size:100% 100%;color:#fff}
+.btn-ref.solid:hover:not(:disabled){filter:brightness(1.12)}
+.btn-ref.nr:hover:not(:disabled) svg{transform:none}
+:root[data-theme="dark"] .btn-ref.solid{color:#0b1522}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-ref.solid{color:#0b1522}}
+.btn-go:disabled{opacity:.5;cursor:not-allowed;background-size:0% 100%;color:var(--gc);box-shadow:none}
+.btn-go:disabled svg{transform:none!important}
 @media (prefers-reduced-motion:reduce){.btn-go,.btn-go svg{transition:none}}
 /* loading state = the same cells, same size: only the content is hidden and a grey shimmering shape is drawn on top, so nothing moves */
 #srcTbl.ld td:not(:first-child){position:relative;color:transparent}
@@ -3157,6 +3165,13 @@ Object.assign(RL.en, { soNone: 'No sort', rClrAll: 'Clear all sort / filters' })
 Object.assign(RL.bn, { soNone: 'কোনো সর্ট নয়', rClrAll: 'সব সর্ট / ফিল্টার মুছুন' });
 Object.assign(RL.en, { rNewSL: 'New SL (running number column)', rSubT: 'Subtotal for each group' });
 Object.assign(RL.bn, { rNewSL: 'নতুন SL (ক্রমিক নম্বরের কলাম)', rSubT: 'প্রতিটা গ্রুপের সাবটোটাল' });
+const rbS = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+const RB_REF = rbS('<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>');
+const RB_DOC = rbS('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/>');
+const RB_PRN = rbS('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>');
+const RB_X = rbS('<path d="M18 6 6 18M6 6l12 12"/>');
+const RB_DEL = rbS('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>');
+const RB_OPEN = rbS('<path d="M7 17 17 7M8 7h9v9"/>');
 async function tabReports() {
   const fld = (id, lbl, ctl) => '<div class="fg" id="w_' + id + '"><label for="' + id + '">' + esc(lbl) + '</label>' + ctl + '</div>';
   const sel = (id, arr) => '<select id="' + id + '">' + arr.map(a => '<option value="' + a[0] + '">' + esc(a[1]) + '</option>').join('') + '</select>';
@@ -3181,7 +3196,7 @@ async function tabReports() {
     + '<label id="rpFillW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpFill" type="checkbox" checked> ' + esc(rl('rLong')) + '</label>'
     + '<label id="rpQRW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpQR" type="checkbox" checked> ' + esc(rl('rQRh')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
-    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button><button class="btn" id="rpClr" type="button">' + esc(rl('rClrAll')) + '</button></div></div>'
+    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-go" id="rpPr" disabled>' + esc(rl('rPrint')) + RB_PRN + '</button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
@@ -3229,7 +3244,7 @@ async function tabReports() {
       if (!$('#rpT')) return; fill('#rpA', 'addr'); fill('#rpS', 'src'); setMsg('rpMsg', ''); $('#rpGo').disabled = false;
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rFail')); }
   };
-  $('#rpGo').addEventListener('click', gen); $('#rpRef').addEventListener('click', load);
+  $('#rpGo').addEventListener('click', gen); $('#rpRef').addEventListener('click', async e => { const b = e.currentTarget; b.classList.add('ld'); b.disabled = true; try { await load(); } finally { b.classList.remove('ld'); b.disabled = false; } });
   $('#rpPr').addEventListener('click', async () => {
     if (!rpHtml || !rpDoc) return; const b = $('#rpPr'); b.disabled = true; setMsg('rpMsg', '');
     try {
@@ -3260,13 +3275,13 @@ const rptKill = async id => { const ref = doc(db, 'site_public', 'rpt-' + id); c
 async function rptList() {
   const box = $('#rpList'); if (!box) return;
   box.innerHTML = '<h2>' + esc(rl('lH')) + '</h2><p class="muted">' + esc(rl('lNote')) + '</p><div id="rlRows"></div><div class="msg" id="rlMsg" role="status"></div>'
-    + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn btn-sm" id="rlRef">' + esc(rl('rRef')) + '</button><button class="btn btn-sm btn-danger" id="rlExp">' + esc(rl('lDelExp')) + '</button><button class="btn btn-sm btn-danger" id="rlAll">' + esc(rl('lDelAll')) + '</button></div>';
+    + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="btn-ref" id="rlRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rlExp">' + esc(rl('lDelExp')) + RB_DEL + '</button><button type="button" class="btn-go dz" id="rlAll">' + esc(rl('lDelAll')) + RB_DEL + '</button></div>';
   let list = [];
   const draw = () => {
     const now = Date.now();
     $('#rlRows').innerHTML = list.length ? list.map(x => { const left = Math.ceil(((+x.exp || 0) - now) / 864e5), dead = left <= 0;
       return '<div class="row"><div class="t"><b>' + esc(rl('ty_' + x.ty)) + ' <span class="chip ' + (dead ? '' : 'on') + '">' + esc(dead ? rl('lExpired') : left + ' ' + rl('lDays')) + '</span></b><small>' + esc(rl('cNo')) + ' ' + esc(x.no) + ' \u2022 ' + esc(x.gen) + ' \u2022 ' + (x.n || 0) + ' ' + esc(rl('lRows')) + '</small></div>'
-        + '<div class="acts"><a class="btn btn-sm" target="_blank" rel="noopener" href="' + esc(REPORT_VIEW_URL + '?r=' + x.id) + '">' + esc(rl('lOpen')) + '</a><button class="btn btn-sm btn-danger" data-rd="' + esc(x.id) + '">' + esc(rl('lDel')) + '</button></div></div>'; }).join('')
+        + '<div class="acts"><a class="btn-go" target="_blank" rel="noopener" href="' + esc(REPORT_VIEW_URL + '?r=' + x.id) + '">' + esc(rl('lOpen')) + RB_OPEN + '</a><button type="button" class="btn-go dz" data-rd="' + esc(x.id) + '">' + esc(rl('lDel')) + RB_DEL + '</button></div></div>'; }).join('')
       : '<div class="row"><span class="muted">' + esc(rl('lNone')) + '</span></div>';
   };
   const load = async () => { setMsg('rlMsg', ''); try { list = await rptIdx(); } catch (e) { console.warn(e); setMsg('rlMsg', rl('rFail')); } if ($('#rlRows')) draw(); };
