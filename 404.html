@@ -184,6 +184,40 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-ref.nr:hover:not(:disabled) svg{transform:none}
 :root[data-theme="dark"] .btn-ref.solid{color:#0b1522}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn-ref.solid{color:#0b1522}}
+/* register theme picker */
+.th-now{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0 14px}
+.th-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.th-card{position:relative;display:block;margin:0;padding:10px;border:2px solid var(--border);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .3s,box-shadow .3s,transform .3s}
+.th-card:hover{transform:translateY(-2px)}
+.th-card:has(input:checked){border-color:var(--primary);box-shadow:0 8px 22px -12px var(--primary)}
+.th-card:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:3px}
+.th-card input{position:absolute;top:18px;right:18px;width:18px;height:18px;margin:0;accent-color:var(--primary)}
+.th-prev{display:block;height:130px;border-radius:8px;overflow:hidden;background:#e7e9ee}
+.th-top{display:block;height:22px;background:#2b579a}
+.th-sheet{display:block;margin:10px 18px;padding:8px;background:#fff;height:100px}
+.th-sheet i{display:block;height:11px;border:1px solid #9aa0a8;border-bottom:0}
+.th-sheet i:last-child{border-bottom:1px solid #9aa0a8}
+.th-classic{background:#eef4f1}.th-classic .th-top{background:linear-gradient(90deg,#146c5a,#1f9d7a)}
+.th-classic .th-sheet{background:transparent;padding:0}
+.th-classic .th-sheet i,.th-classic .th-sheet i:last-child{height:13px;border:0;border-radius:6px;background:#fff;margin-bottom:6px;box-shadow:0 1px 3px #0002}
+.th-info{display:block;padding:10px 4px 2px}.th-info b,.th-info small{display:block}.th-info small{opacity:.7;margin-top:3px}
+.th-live{position:absolute;left:18px;bottom:auto;top:118px;padding:2px 10px;border-radius:99px;background:#1b7f3b;color:#fff;font:700 11.5px/1.6 inherit;font-style:normal;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
+.th-card.live .th-live{opacity:1;transform:none}
+.th-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--border);font-size:13.5px}
+.th-btns{display:flex;gap:8px;margin-left:auto}
+#rsUndo{opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#rsUndo.show{opacity:1;visibility:visible}
+@media (prefers-reduced-motion:reduce){.th-card,.th-live,#rsUndo{transition:none}.th-card:hover{transform:none}}
+/* Create report + Print: a matching pair, always readable */
+.rp-act{min-height:44px;min-width:190px;justify-content:center;font-size:14.5px}
+.btn-ref.rp-print{--rf:#1b7f3b;--rfh:#146c30;background-size:100% 100%;color:#fff}
+.btn-ref.rp-print:hover:not(:disabled){filter:brightness(1.12)}
+.btn-ref.rp-act:disabled:not(.ld){opacity:1;background:transparent;border-style:dashed;border-color:var(--muted,#6b7280);color:var(--muted,#6b7280)}
+@media (max-width:520px){.rp-act{width:100%}}
+#rpOut{scroll-margin-top:80px}
+#rpOut.rp-in{animation:rpIn .55s cubic-bezier(.22,.8,.3,1) both}
+@keyframes rpIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#rpOut.rp-in{animation:none}}
 .btn-go:disabled{opacity:.5;cursor:not-allowed;background-size:0% 100%;color:var(--gc);box-shadow:none}
 .btn-go:disabled svg{transform:none!important}
 @media (prefers-reduced-motion:reduce){.btn-go,.btn-go svg{transition:none}}
@@ -3196,7 +3230,7 @@ async function tabReports() {
     + '<label id="rpFillW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpFill" type="checkbox" checked> ' + esc(rl('rLong')) + '</label>'
     + '<label id="rpQRW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpQR" type="checkbox" checked> ' + esc(rl('rQRh')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
-    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-go" id="rpPr" disabled>' + esc(rl('rPrint')) + RB_PRN + '</button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
+    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr rp-act" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-ref rp-print nr rp-act" id="rpPr" disabled><span class="bl">' + RB_PRN + esc(rl('rPrint')) + '</span></button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
@@ -3244,7 +3278,23 @@ async function tabReports() {
       if (!$('#rpT')) return; fill('#rpA', 'addr'); fill('#rpS', 'src'); setMsg('rpMsg', ''); $('#rpGo').disabled = false;
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rFail')); }
   };
-  $('#rpGo').addEventListener('click', gen); $('#rpRef').addEventListener('click', async e => { const b = e.currentTarget; b.classList.add('ld'); b.disabled = true; try { await load(); } finally { b.classList.remove('ld'); b.disabled = false; } });
+  $('#rpGo').addEventListener('click', async e => {
+    const b = e.currentTarget, out = $('#rpOut'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    b.classList.add('ld'); b.disabled = true; out.classList.remove('rp-in');
+    out.style.minHeight = out.offsetHeight + 'px';   /* hold the space so the page does not jump while rebuilding */
+    try {
+      await new Promise(r => setTimeout(r, 450));    /* let the spinner paint before the heavy page build */
+      if (!out.isConnected) return;
+      await gen();
+    } finally {
+      out.style.minHeight = ''; b.classList.remove('ld'); b.disabled = !rpRows;
+    }
+    if (out.isConnected && out.firstChild) {
+      void out.offsetWidth; out.classList.add('rp-in');
+      out.addEventListener('animationend', () => out.classList.remove('rp-in'), { once: true });   /* no leftover animation when printing */
+      out.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }
+  }); $('#rpRef').addEventListener('click', async e => { const b = e.currentTarget; b.classList.add('ld'); b.disabled = true; try { await load(); } finally { b.classList.remove('ld'); b.disabled = false; } });
   $('#rpPr').addEventListener('click', async () => {
     if (!rpHtml || !rpDoc) return; const b = $('#rpPr'); b.disabled = true; setMsg('rpMsg', '');
     try {
@@ -3750,26 +3800,38 @@ function renderList() {
 let dueOff = false, dueIds = [];
 /* ---------- customer register design switch (public doc site_public/ui-style; the main app reads it) ---------- */
 function regStyleCard() {
-  const ref = () => doc(db, 'site_public', 'ui-style'); let cur = 'word', ready = false, busy = false;
+  const ref = () => doc(db, 'site_public', 'ui-style'); let cur = 'word', sel = 'word', ready = false, busy = false;
   const nm = v => v === 'classic' ? pt('Original design', 'আগের (মূল) ডিজাইন') : pt('MS Word style', 'এমএস ওয়ার্ড স্টাইল');
+  const opt = (v, desc) => '<label class="th-card"><input type="radio" name="rsTheme" value="' + v + '" disabled>'
+    + '<span class="th-prev th-' + v + '" aria-hidden="true"><i class="th-top"></i><span class="th-sheet"><i></i><i></i><i></i><i></i><i></i></span></span>'
+    + '<span class="th-info"><b>' + esc(nm(v)) + '</b><small>' + esc(desc) + '</small></span><em class="th-live">' + esc(pt('In use', 'চালু আছে')) + '</em></label>';
   $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>' + esc(pt('Customer register design', 'কাস্টমার রেজিস্টার ডিজাইন')) + '</h2>'
-    + '<p class="muted">' + esc(pt('Choose how the customer register looks in the main app: plain MS Word style, or the original design. No data is changed. Visitors see the new design on their next page load.', 'মূল অ্যাপে কাস্টমার রেজিস্টার কেমন দেখাবে বেছে নিন: সাধারণ এমএস ওয়ার্ড স্টাইল, অথবা আগের ডিজাইন। কোনো ডেটা বদলায় না। দর্শক পরের বার পেজ খুললেই নতুন ডিজাইন দেখবেন।')) + '</p>'
-    + '<div class="banner"><div><div style="font-size:12px;opacity:.7;margin-bottom:3px">' + esc(pt('Now showing', 'এখন চালু')) + '</div><span class="pill on" id="rsState">…</span></div></div>'
-    + '<div class="optgrid"><div class="optc"><button class="btn btn-sm" id="rsWord" type="button" disabled></button><div class="muted" style="font-size:13px">' + esc(pt('Plain document look, like MS Word.', 'সাধারণ ডকুমেন্টের মতো, এমএস ওয়ার্ড স্টাইল।')) + '</div></div>'
-    + '<div class="optc"><button class="btn btn-sm" id="rsClassic" type="button" disabled></button><div class="muted" style="font-size:13px">' + esc(pt('The earlier, original look of the register.', 'রেজিস্টারের আগের (মূল) চেহারা।')) + '</div></div></div>'
+    + '<p class="muted">' + esc(pt('Select a theme, then apply it. No data is changed. Visitors see it on their next page load.', 'একটি থিম বেছে নিয়ে চালু করুন। কোনো ডেটা বদলায় না। দর্শক পরের বার পেজ খুললে নতুন থিম দেখবেন।')) + '</p>'
+    + '<div class="th-now">' + esc(pt('Now showing', 'এখন চালু')) + ' <span class="pill on" id="rsState">…</span></div>'
+    + '<div class="th-grid" role="radiogroup">' + opt('word', pt('Plain document look, like MS Word.', 'সাধারণ ডকুমেন্টের মতো পরিষ্কার চেহারা।')) + opt('classic', pt('The earlier, original look of the register.', 'রেজিস্টারের আগের (মূল) চেহারা।')) + '</div>'
+    + '<div class="th-bar"><span id="rsHint" aria-live="polite"></span><span class="th-btns"><button type="button" class="btn-go" id="rsUndo">' + esc(pt('Cancel', 'বাতিল')) + '</button>'
+    + '<button type="button" class="btn-ref solid nr" id="rsApply" disabled><span class="bl">' + esc(pt('Apply theme', 'থিম চালু করুন')) + '</span></button></span></div>'
     + '<div class="msg" id="rsMsg" role="status"></div></div>');
+  const radios = Array.from(document.querySelectorAll('input[name="rsTheme"]'));
   const paint = () => {
     const p = $('#rsState'); if (!p) return; p.textContent = ready ? nm(cur) : '…';
-    [['rsWord', 'word'], ['rsClassic', 'classic']].forEach(x => { const b = $('#' + x[0]); b.textContent = (cur === x[1] ? '\u2713 ' : '') + pt('Use ', 'চালু করুন: ') + nm(x[1]); b.className = 'btn btn-sm' + (cur === x[1] ? ' btn-primary' : ''); b.disabled = !ready || busy; });
+    radios.forEach(r => { r.disabled = !ready || busy; r.checked = ready && r.value === sel; r.parentNode.classList.toggle('live', ready && r.value === cur); });
+    const changed = ready && sel !== cur;
+    $('#rsApply').disabled = !changed || busy; $('#rsApply').classList.toggle('ld', busy);
+    $('#rsUndo').classList.toggle('show', changed && !busy);
+    $('#rsHint').textContent = !ready ? pt('Loading…', 'লোড হচ্ছে…') : busy ? pt('Applying…', 'চালু হচ্ছে…') : changed ? pt('Selected: ', 'বাছাই করা: ') + nm(sel) : pt('No pending change', 'কোনো পরিবর্তন বাকি নেই');
   };
   const save = async v => {
     if (busy || v === cur) return; busy = true; setMsg('rsMsg', ''); paint();
-    try { await setDoc(ref(), { ownerUid: user.uid, shopName: SHOP_NAME, registerStyle: v, updatedAt: serverTimestamp() }); cur = v; logAct('maint', 'ui-style ' + v); setMsg('rsMsg', pt('Saved. The main app now uses: ', 'সংরক্ষিত। মূল অ্যাপে এখন: ') + nm(v), 'ok'); }
+    try { await Promise.all([setDoc(ref(), { ownerUid: user.uid, shopName: SHOP_NAME, registerStyle: v, updatedAt: serverTimestamp() }), new Promise(r => setTimeout(r, 500))]); cur = v; logAct('maint', 'ui-style ' + v); setMsg('rsMsg', pt('Saved. The main app now uses: ', 'সংরক্ষিত। মূল অ্যাপে এখন: ') + nm(v), 'ok'); }
     catch (e) { console.warn(e); setMsg('rsMsg', pt('Could not save', 'সংরক্ষণ করা যায়নি') + ((e && e.code) ? ' (' + e.code + ')' : '')); }
     busy = false; paint();
   };
-  $('#rsWord').addEventListener('click', () => save('word')); $('#rsClassic').addEventListener('click', () => save('classic'));
-  (async () => { try { const sn = await getFresh(ref()); const d = sn.exists() ? (sn.data() || {}) : {}; cur = d.registerStyle === 'classic' ? 'classic' : 'word'; ready = true; } catch (e) { console.warn(e); setMsg('rsMsg', pt('Could not load the current design.', 'বর্তমান ডিজাইন লোড করা যায়নি।')); } paint(); })();
+  radios.forEach(r => r.addEventListener('change', () => { sel = r.value; setMsg('rsMsg', ''); paint(); }));
+  $('#rsApply').addEventListener('click', () => save(sel));
+  $('#rsUndo').addEventListener('click', () => { sel = cur; paint(); });
+  paint();
+  (async () => { try { const sn = await getFresh(ref()); const d = sn.exists() ? (sn.data() || {}) : {}; cur = sel = d.registerStyle === 'classic' ? 'classic' : 'word'; ready = true; paint(); } catch (e) { console.warn(e); setMsg('rsMsg', pt('Could not load the current design.', 'বর্তমান ডিজাইন লোড করা যায়নি।')); } })();
 }
 
 /* ---------- main app control (public doc site_public/main-app; the main app reads it live) ---------- */
