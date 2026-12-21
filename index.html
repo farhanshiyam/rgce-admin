@@ -2849,7 +2849,7 @@ const RCSS = ".rp{font:12px/1.45 'Hind Siliguri','Segoe UI',Arial,sans-serif;col
   + ".rp .dt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}.rp .dt th{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle;font-size:11px;font-weight:700;background:none;color:#000}"
   + ".rp .dt td{padding:4px 5px;border:1px solid #000;text-align:center;vertical-align:middle;overflow-wrap:break-word;word-break:normal}"
   + ".rp .sl{text-align:center;color:#000;white-space:nowrap}.rp .n{text-align:center;white-space:nowrap}.rp td.d{color:#000}"
-  + ".rp tr.gh td,.rp tr.st td,.rp tr.gt td{font-weight:700;background:none;color:#000}"
+  + ".rp tr.gh td,.rp tr.st td,.rp tr.gt td{font-weight:700;background:none;color:#000}.rp td.gm{font-weight:700;color:#000;background:none;vertical-align:middle;text-align:center}.rp td.gm .gc{display:block;font-weight:400;font-size:11px;color:#555}"
   + ".rp .dt thead{display:table-header-group}.rp .dt tr{break-inside:avoid;page-break-inside:avoid}"
   + ".rp .ft{break-inside:avoid;page-break-inside:avoid;display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:8px;border-top:2px solid #c9a227;font-size:10px;color:#4a5766;text-align:left}.rp .qr{width:64px;height:64px;flex:none;padding:3px;border:1px solid #d5dce5;border-radius:4px;background:#fff}.rp .qr svg{width:100%;height:100%;display:block}"
   + ".rp .ft .l{flex:1;min-width:0}.rp .ft a{color:#1f4e79;font-weight:600;word-break:break-all;text-decoration:none}.rp .ft .r{text-align:right;max-width:36%}.rp .ft b{color:#1a2330}" + ".rp .lh{gap:14px;border-bottom:2px solid #1a193b}.rp .lh:after{background:#ee6f78;height:3px;bottom:-7px}.rp .lt h1{color:#1a193b;font-size:23px;font-weight:800;letter-spacing:-.2px}.rp .lt .tg{color:#c2414d;font-weight:700;letter-spacing:.2px;margin:3px 0 2px}.rp .rn b{color:#1a193b;letter-spacing:3px;font-size:14px}"
@@ -2891,20 +2891,39 @@ function reportHtml(d) {
     body = '<div class="sum">' + tile('cCount', String(rows.length)) + tile('sBill', money(sd)) + tile('sPaid', money(sp)) + tile('sDue', money(sb)) + '</div>'
       + '<div class="sum">' + tile('sDueN', String(dueN)) + tile('sPart', String(cnt('part'))) + tile('sPaidN', String(cnt('paid'))) + tile('sHid', String(cnt('hid'))) + '</div>'
       + by('addr', 'sByAddr', rl('cNoAddr')) + by('src', 'sBySrc', rl('cNoSrc'));
-  } else if (id === 'collection') {
-    const rs = !!d.rs, rsc = r => rs ? '<td class="sl">' + esc(r.sl || '') + '</td>' : '';   // "Real SL": the customer's own serial number in an extra cell
-    const tr = r => '<tr><td class="sl">' + (++n) + '</td>' + rsc(r) + '<td>' + esc(r.name || '-') + '</td><td>' + esc(r.addr) + '</td><td>' + esc(r.src) + '</td><td class="n">' + (stOf(r) === 'hid' ? '' : money(r.due)) + '</td><td class="bl"></td><td class="bl"></td></tr>';
-    const blank = (cls, l) => '<tr class="' + cls + '"><td colspan="' + (rs ? 5 : 4) + '">' + esc(l) + '</td><td class="bl"></td><td class="bl"></td><td class="bl"></td></tr>';   // totals are written by hand on a collection sheet
-    body = '<table class="dt' + (rs ? ' rs' : '') + '"><colgroup>' + (rs ? '<col style="width:6%"><col style="width:7%"><col style="width:23%"><col style="width:24%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:9%">' : '<col style="width:7%"><col style="width:25%"><col style="width:26%"><col style="width:11%"><col style="width:11%"><col style="width:10%"><col style="width:10%">') + '</colgroup>'
-      + '<thead><tr>' + th('cSL', 'sl') + (rs ? th('cRealSL', 'sl') : '') + th('cName') + th('cAddr') + th('cSrc') + th('cTotDue', 'n') + th('cPaidAmt', 'n') + th('cCurDue', 'n') + '</tr></thead><tbody>'
-      + (d.g ? grouped(d.g, rs ? 8 : 7, tr, () => blank('st', rl('cSub'))) : rows.map(tr).join('')) + blank('gt', rl('cTotal')) + '</tbody></table>';
   } else {
-    const rs = !!d.rs, rsc = r => rs ? '<td class="sl">' + esc(r.sl || '') + '</td>' : '';
-    const tr = r => '<tr><td class="sl">' + (++n) + '</td>' + rsc(r) + '<td>' + esc(r.name || '-') + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.addr) + '</td><td>' + esc(r.src) + '</td><td class="n">' + money(r.due) + '</td><td class="n">' + money(r.paid) + '</td><td class="n d">' + money(r.bal) + '</td></tr>';
-    const sub = (cls, l, t) => '<tr class="' + cls + '"><td colspan="' + (rs ? 6 : 5) + '">' + esc(l) + '</td><td class="n">' + money(t[0]) + '</td><td class="n">' + money(t[1]) + '</td><td class="n">' + money(t[2]) + '</td></tr>';
-    body = '<table class="dt' + (rs ? ' rs' : '') + '"><colgroup>' + (rs ? '<col style="width:6%"><col style="width:6%"><col style="width:20%"><col style="width:12%"><col style="width:22%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:9%">' : '<col style="width:7%"><col style="width:22%"><col style="width:13%"><col style="width:24%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:9%">') + '</colgroup>'
-      + '<thead><tr>' + th('cSL', 'sl') + (rs ? th('cRealSL', 'sl') : '') + th('cName') + th('cPhone') + th('cAddr') + th('cSrc') + th('cBill', 'n') + th('cPaid', 'n') + th('cDue', 'n') + '</tr></thead><tbody>'
-      + (d.g ? grouped(d.g, rs ? 9 : 8, tr, list => sub('st', rl('cSub'), sum3(list))) : rows.map(tr).join('')) + (d.gt !== false ? sub('gt', rl('cTot'), [sd, sp, sb]) : '') + '</tbody></table>';
+    /* One table for the Full Report and the Collection Sheet. Grouped: the group name (address or source) sits once in a merged cell on the left, spanning its rows,
+       and the same column is not repeated in every row. d.ns = running "SL" column, d.rs = "Real SL" column, d.sb = subtotal row per group, d.gt = grand total row. */
+    const full = id !== 'collection', ns = d.ns !== false, rs = !!d.rs, sbOn = d.sb !== false, gk = d.g === 'addr' || d.g === 'src' ? d.g : '';
+    const sA = gk !== 'addr', sS = gk !== 'src';   // Address / Source columns that still show in every row
+    const C = [];   // [key, weight]
+    if (gk) C.push(['grp', gk === 'addr' ? 22 : 12]);
+    if (ns) C.push(['sl', 6]); if (rs) C.push(['rsl', 6]);
+    C.push(['name', full ? 22 : 25]); if (full) C.push(['phone', 13]);
+    if (sA) C.push(['addr', full ? 22 : 26]); if (sS) C.push(['src', full ? 8 : 11]);
+    if (full) C.push(['bill', 9], ['pd', 9], ['due', 9]); else C.push(['due', 11], ['pd', 10], ['cur', 10]);
+    const tw = C.reduce((a, c) => a + c[1], 0), cg = C.map(c => '<col style="width:' + (Math.round(c[1] / tw * 1000) / 10) + '%">').join('');
+    const lead = (ns ? 1 : 0) + (rs ? 1 : 0) + 1 + (full ? 1 : 0) + (sA ? 1 : 0) + (sS ? 1 : 0);   // cells before the money columns (not counting the merged group cell)
+    const cells = r => (ns ? '<td class="sl">' + (++n) + '</td>' : (++n, '')) + (rs ? '<td class="sl">' + esc(r.sl || '') + '</td>' : '') + '<td>' + esc(r.name || '-') + '</td>' + (full ? '<td>' + esc(r.phone) + '</td>' : '')
+      + (sA ? '<td>' + esc(r.addr) + '</td>' : '') + (sS ? '<td>' + esc(r.src) + '</td>' : '')
+      + (full ? '<td class="n">' + money(r.due) + '</td><td class="n">' + money(r.paid) + '</td><td class="n d">' + money(r.bal) + '</td>'
+        : '<td class="n">' + (stOf(r) === 'hid' ? '' : money(r.due)) + '</td><td class="bl"></td><td class="bl"></td>');
+    const tot = (cls, l, t3, span) => '<tr class="' + cls + '"><td colspan="' + span + '">' + esc(l) + '</td>'
+      + (full ? '<td class="n">' + money(t3[0]) + '</td><td class="n">' + money(t3[1]) + '</td><td class="n">' + money(t3[2]) + '</td>' : '<td class="bl"></td><td class="bl"></td><td class="bl"></td>') + '</tr>';   // a collection sheet's totals are written by hand
+    const hd = (gk ? th(gk === 'addr' ? 'cAddr' : 'cSrc') : '') + (ns ? th('cSL', 'sl') : '') + (rs ? th('cRealSL', 'sl') : '') + th('cName') + (full ? th('cPhone') : '') + (sA ? th('cAddr') : '') + (sS ? th('cSrc') : '')
+      + (full ? th('cBill', 'n') + th('cPaid', 'n') + th('cDue', 'n') : th('cTotDue', 'n') + th('cPaidAmt', 'n') + th('cCurDue', 'n'));
+    let rowsHtml = '';
+    if (gk) {
+      const none = rl(gk === 'addr' ? 'cNoAddr' : 'cNoSrc'), gs = {};
+      rows.forEach(r => { const k = r[gk] || none; (gs[k] = gs[k] || []).push(r); });
+      Object.keys(gs).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).forEach(k => {
+        const list = gs[k];
+        list.forEach((r, i) => { rowsHtml += '<tr>' + (i === 0 ? '<td class="gm" rowspan="' + (list.length + (sbOn ? 1 : 0)) + '">' + esc(k) + '<span class="gc">(' + list.length + ')</span></td>' : '') + cells(r) + '</tr>'; });
+        if (sbOn) rowsHtml += tot('st', rl('cSub'), sum3(list), lead);
+      });
+    } else rowsHtml = rows.map(r => '<tr>' + cells(r) + '</tr>').join('');
+    const gtOn = full ? d.gt !== false : true;
+    body = '<table class="dt' + (rs ? ' rs' : '') + '"><colgroup>' + cg + '</colgroup><thead><tr>' + hd + '</tr></thead><tbody>' + rowsHtml + (gtOn ? tot('gt', rl(full ? 'cTot' : 'cTotal'), [sd, sp, sb], lead + (gk ? 1 : 0)) : '') + '</tbody></table>';
   }
   return head + ((d.notes || []).length ? '<div class="meta">' + esc((d.notes || []).join(' • ')) + '</div>' : '') + body + foot + '</div>';
 }
@@ -2931,6 +2950,8 @@ const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b
 let rpRows = null, rpHtml = '', rpName = '', rpDoc = null, rpSaved = false;
 Object.assign(RL.en, { soNone: 'No sort', rClrAll: 'Clear all sort / filters' });
 Object.assign(RL.bn, { soNone: 'কোনো সর্ট নয়', rClrAll: 'সব সর্ট / ফিল্টার মুছুন' });
+Object.assign(RL.en, { rNewSL: 'New SL (running number column)', rSubT: 'Subtotal for each group' });
+Object.assign(RL.bn, { rNewSL: 'নতুন SL (ক্রমিক নম্বরের কলাম)', rSubT: 'প্রতিটা গ্রুপের সাবটোটাল' });
 async function tabReports() {
   const fld = (id, lbl, ctl) => '<div class="fg" id="w_' + id + '"><label for="' + id + '">' + esc(lbl) + '</label>' + ctl + '</div>';
   const sel = (id, arr) => '<select id="' + id + '">' + arr.map(a => '<option value="' + a[0] + '">' + esc(a[1]) + '</option>').join('') + '</select>';
@@ -2948,18 +2969,20 @@ async function tabReports() {
     + fld('rpGrp', rl('rGroup'), sel('rpGrp', [['', rl('gNone')], ['addr', rl('gAddr')], ['src', rl('gSrc')]]))
     + fld('rpN', rl('rTop'), '<input id="rpN" type="number" min="1" inputmode="numeric">') + '</div>'
     + '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 8px;font-size:14px"><input id="rpH" type="checkbox" checked> ' + esc(rl('rHid')) + '</label>'
+    + '<label id="rpNSW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpNS" type="checkbox" checked> ' + esc(rl('rNewSL')) + '</label>'
     + '<label id="rpRSW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpRS" type="checkbox"> ' + esc(rl('rRealSL')) + '</label>'
+    + '<label id="rpSBW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpSB" type="checkbox" checked> ' + esc(rl('rSubT')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
     + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button><button class="btn" id="rpClr" type="button">' + esc(rl('rClrAll')) + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
-  const syncCtl = () => { const t = $('#rpT').value; ['w_rpSort', 'w_rpGrp', 'w_rpN'].forEach(i => show(i, t !== 'summary')); show('rpGW', t === 'full'); show('rpRSW', t !== 'summary'); };   // a Summary Report has no row order / grouping; only the Full Report has a grand total switch
-  $('#rpT').addEventListener('change', syncCtl); syncCtl();
+  const syncCtl = () => { const t = $('#rpT').value; ['w_rpSort', 'w_rpGrp', 'w_rpN'].forEach(i => show(i, t !== 'summary')); show('rpGW', t === 'full'); show('rpRSW', t !== 'summary'); show('rpNSW', t !== 'summary'); show('rpSBW', t !== 'summary' && !!$('#rpGrp').value); };   // a Summary Report has no row order / grouping; only the Full Report has a grand total switch
+  $('#rpT').addEventListener('change', syncCtl); $('#rpGrp').addEventListener('change', syncCtl); syncCtl();
   $('#rpClr').addEventListener('click', () => {   /* back to the start: no sort, no grouping, no filters */
     ['rpSt', 'rpA', 'rpS', 'rpSort', 'rpGrp'].forEach(i => { const e = $('#' + i); if (e) e.value = ''; });
     ['rpQ', 'rpMin', 'rpMax', 'rpF', 'rpTo', 'rpN'].forEach(i => { const e = $('#' + i); if (e) e.value = ''; });
-    $('#rpH').checked = true; $('#rpRS').checked = false; $('#rpG').checked = true;
+    $('#rpH').checked = true; $('#rpRS').checked = false; $('#rpG').checked = true; $('#rpNS').checked = true; $('#rpSB').checked = true;
     setMsg('rpMsg', ''); syncCtl();
   });
   const gen = async () => {
@@ -2980,8 +3003,8 @@ async function tabReports() {
     if (rows.length > 2500) { setMsg('rpMsg', rl('rTooMany')); return; }
     await loadQR();
     const id = rid(), url = REPORT_VIEW_URL + '?r=' + id, gs = stamp();
-    rpDoc = { id, typeId: tid, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: tid === 'full' ? $('#rpG').checked : false, rs: tid !== 'summary' && $('#rpRS').checked }; rpSaved = false;
-    rpHtml = reportHtml({ typeId: tid, g, gt: rpDoc.gt, rs: rpDoc.rs, rows, notes, gen: gs, no: rpDoc.no, url, qr: qrSvg(url) });
+    rpDoc = { id, typeId: tid, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: tid === 'full' ? $('#rpG').checked : false, rs: tid !== 'summary' && $('#rpRS').checked, ns: tid === 'summary' || $('#rpNS').checked, sb: tid === 'summary' || $('#rpSB').checked }; rpSaved = false;
+    rpHtml = reportHtml({ typeId: tid, g, gt: rpDoc.gt, rs: rpDoc.rs, ns: rpDoc.ns, sb: rpDoc.sb, rows, notes, gen: gs, no: rpDoc.no, url, qr: qrSvg(url) });
     rpName = docFile('RPT-' + rpDoc.no, typeTitle(tid));
     $('#rpOut').innerHTML = '<div style="overflow-x:auto;border-radius:8px">' + rpHtml + '</div>'; $('#rpPr').disabled = false;
   };
@@ -3002,7 +3025,7 @@ async function tabReports() {
       if (!rpSaved) {
         const rpExp = Date.now() + 60 * 864e5;
         await setDoc(doc(db, 'site_public', 'rpt-' + rpDoc.id), { ownerUid: user.uid, shopName: SHOP_NAME, typeId: rpDoc.typeId, ttl: typeTitle(rpDoc.typeId), g: rpDoc.g, notes: rpDoc.notes, gen: rpDoc.gen, no: rpDoc.no, lang: lang(), count: rpDoc.rows.length, gt: rpDoc.gt,
-          rs: rpDoc.rs, rows: rpDoc.rows.map(r => rpDoc.rs ? { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid, l: r.sl } : { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid }), expiresAt: rpExp, createdAt: serverTimestamp() });
+          rs: rpDoc.rs, ns: rpDoc.ns, sb: rpDoc.sb, rows: rpDoc.rows.map(r => rpDoc.rs ? { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid, l: r.sl } : { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid }), expiresAt: rpExp, createdAt: serverTimestamp() });
         rpSaved = true;
         try { const li = await rptIdx(); li.unshift({ id: rpDoc.id, ty: rpDoc.typeId, no: rpDoc.no, gen: rpDoc.gen, n: rpDoc.rows.length, at: Date.now(), exp: rpExp }); await rptPut(li.slice(0, RPT_MAX)); if ($('#rpList')) rptList(); } catch (e) { console.warn(e); }
       }
