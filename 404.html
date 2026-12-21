@@ -2950,6 +2950,208 @@ const RSORT = { name: byName, dueHi: (a, b) => b.bal - a.bal, dueLo: (a, b) => a
 const cTime = c => { let v = c.createdAt || c.created || c.addedAt || c.date || c.updatedAt; if (!v) return null; if (v.toDate) v = v.toDate(); else if (v.seconds) v = v.seconds * 1000; const x = new Date(v); return isNaN(x) ? null : x.getTime(); };
 const stamp = () => { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');   // unguessable report id
+/* ============ Print pages, copied from the main app: fixed A4 pages, QR in the header, a long table that fills the page, footer on the last line ============ */
+Object.assign(RL.en, { rBig: 'Bigger font for the Due amount', rLong: 'Long table: fill the whole page, footer at the bottom', rQRh: 'QR code in the header and at the end', pgHand: 'Fill the “Paid Amount” and “Current Due” columns by hand.', pgSecC: 'Collection List', pgSecF: 'Customer List', pgCont: 'Continued on next page — totals appear on the final page.', pgThanks: 'Thank you for your business.', pgAuto: 'Computer-generated document. No signature required.', pgOver: 'Overview', pgBrk: 'Breakdown', pgMetric: 'Metric', pgValue: 'Value', pgAvg: 'Average due per customer', pgCat: 'Category' });
+Object.assign(RL.bn, { rBig: 'বাকির অঙ্কের ফন্ট বড় করুন', rLong: 'লম্বা টেবিল: পুরো পাতা ভরবে, ফুটার একদম নিচে', rQRh: 'হেডারে ও শেষে QR কোড', pgHand: '“Paid Amount” ও “Current Due” কলাম হাতে পূরণ করুন।', pgSecC: 'Collection List', pgSecF: 'Customer List', pgCont: 'পরের পাতায় চলবে — মোট অঙ্ক শেষ পাতায়।', pgThanks: 'Thank you for your business.', pgAuto: 'Computer-generated document. No signature required.', pgOver: 'Overview', pgBrk: 'Breakdown', pgMetric: 'Metric', pgValue: 'Value', pgAvg: 'কাস্টমার প্রতি গড় বাকি', pgCat: 'Category' });
+const PGCSS = [
+  '#printMeasure{position:fixed;left:-99999px;top:0;width:190mm;visibility:hidden;pointer-events:none;z-index:-1}.print-stack{display:block}',
+  ".auto-page{width:190mm;height:275mm;display:flex;flex-direction:column;overflow:hidden;font-family:'Baloo Da 2','Hind Siliguri','Segoe UI','Helvetica Neue',Arial,sans-serif;font-size:11px;line-height:1.35;color:#000;background:#fff;box-sizing:border-box}",
+  '.auto-page *{box-sizing:border-box}.auto-page .ap-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}',
+  '.auto-page .ap-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:4px;border-bottom:1.5px solid #000;margin-bottom:8px;flex:0 0 auto}',
+  '.auto-page .ap-brand{font-weight:800;font-size:14px;line-height:1.1;color:#000}.auto-page .ap-brand-meta{font-size:9.5px;line-height:1.35;margin-top:2px;color:#333}',
+  '.auto-page .ap-header.ap-big .ap-brand{font-size:var(--bn,19px);line-height:1.12}.auto-page .ap-header.ap-big .ap-brand-meta{font-size:var(--bm,12px);line-height:1.3;margin-top:3px;color:#222}',
+  ".auto-page .ap-title{font-family:'Orbitron','Baloo Da 2','Segoe UI',Arial,sans-serif;font-weight:900;font-size:14px;letter-spacing:1.6px;text-transform:uppercase;text-align:right;line-height:1.02}",
+  '.auto-page .ap-meta{font-size:9.5px;text-align:right;margin-top:2px;line-height:1.35}',
+  '.auto-page .ap-header-qr{flex:0 0 auto;text-align:center;padding:0 12px;display:flex;flex-direction:column;align-items:center;justify-content:center}.auto-page .ap-header-qr svg{width:76px;height:76px;display:block}',
+  '.auto-page .ap-header-qr .ap-header-qr-label{font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;margin-top:2px;color:#333;line-height:1.15;white-space:nowrap}',
+  '.auto-page .ap-header-continued{display:flex;justify-content:space-between;align-items:center;padding-bottom:4px;border-bottom:1px solid #000;margin-bottom:6px;flex:0 0 auto}',
+  ".auto-page .ap-cont-title{font-family:'Orbitron','Baloo Da 2','Segoe UI',Arial,sans-serif;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.9px;color:#333}.auto-page .ap-cont-page{font-size:9px;color:#57606a;font-weight:700}",
+  '.auto-page .ap-section{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;margin:4px 0 4px;padding-bottom:2px;border-bottom:1px solid #000;flex:0 0 auto}',
+  '.auto-page .ap-table-wrap{flex:1 1 auto;min-height:0;display:block}.auto-page .ap-table-wrap.nofill{flex:none}',
+  '.auto-page table.ap-table{width:100%;border-collapse:collapse;table-layout:fixed}',
+  '.auto-page .ap-table th{font-weight:800;font-size:9px;text-transform:uppercase;letter-spacing:.4px;padding:4px 6px;border:1px solid #000;text-align:center;line-height:1.15;background:none;color:#000}',
+  '.auto-page .ap-table td{font-size:10px;padding:4px 6px;border:1px solid #000;vertical-align:middle;line-height:1.3;overflow-wrap:anywhere;background:none;color:#000}',
+  '.auto-page .ap-table tr{break-inside:avoid}.auto-page .center{text-align:center}.auto-page .bold{font-weight:700}',
+  '.auto-page .ap-table tr.fill td{padding:0;line-height:0;font-size:0;border-top:0}',
+  '.auto-page .ap-table td.gm{font-weight:800;text-align:center}.auto-page .ap-table td.gm .gc{display:block;font-weight:400;font-size:9px}',
+  '.auto-page .ap-totals{width:100%;max-width:320px;margin-left:auto;margin-top:8px;font-size:10px;flex:0 0 auto;border-collapse:collapse}',
+  '.auto-page .ap-totals td{padding:3px 6px;border:0;border-bottom:1px dotted #000;font-size:10px}.auto-page .ap-totals td:last-child{text-align:right;font-weight:700}',
+  '.auto-page .ap-totals tr.grand td{border-top:1.5px solid #000;border-bottom:1.5px solid #000;font-weight:800;font-size:11px;padding:4px 6px}',
+  '.auto-page .ap-words{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:8px;font-size:10.5px;flex:0 0 auto}',
+  '.auto-page .ap-words-label{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;display:block;margin-bottom:2px;color:#333}',
+  '.auto-page .ap-qr-cell{text-align:right}.auto-page .ap-qr-cell svg{width:95px;height:95px;display:block;margin-left:auto}.auto-page .ap-qr-mini svg{width:72px;height:72px;display:block}',
+  '.auto-page .ap-notes{font-size:9.5px;line-height:1.4;padding:5px 8px;border-left:2px solid #000;margin:6px 0 0;flex:0 0 auto}.auto-page .ap-notes.center{text-align:center;border-left:0;font-style:italic}',
+  '.auto-page .ap-footer{text-align:center;font-size:9px;padding-top:5px;border-top:1px dashed #000;margin-top:auto;line-height:1.4;flex:0 0 auto;position:relative}',
+  '.auto-page .ap-pw{margin-top:2px;font-size:7.5px;line-height:1.2;letter-spacing:.2px;color:#555;font-weight:400}.auto-page .ap-pw strong{font-weight:700}',
+  '.auto-page .ap-ver{position:absolute;right:0;bottom:0;font-size:7.5px;line-height:1.2;color:#555;font-weight:400}',
+  '.auto-page table.ap-plain{width:100%;border-collapse:collapse;margin-top:0;flex:0 0 auto}.auto-page .ap-plain th{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:3px 6px;border:1px solid #000;text-align:left;background:none;color:#000}.auto-page .ap-plain th:not(:first-child){text-align:right}',
+  '.auto-page .ap-plain td{font-size:10px;padding:3px 6px;border:1px solid #000;background:none;color:#000}.auto-page .ap-plain tr.tot td{font-weight:800}.auto-page .l{text-align:left}.auto-page .r{text-align:right}',
+  '.rp-view{background:#cfd6de;border-radius:10px;padding:14px 10px;overflow:hidden}.rp-box{margin:0 auto;position:relative}.rp-pages{width:210mm;transform-origin:top left}',
+  '.rp-pages .auto-page{box-sizing:content-box;padding:10mm;margin:0 0 14px;box-shadow:0 2px 12px rgba(0,0,0,.28)}.rp-pages .auto-page *{background:#fff!important;color:#000!important}'
+].join('\n');
+function pgEnsure() {
+  if (!document.getElementById('pgCss')) { const s = document.createElement('style'); s.id = 'pgCss'; s.textContent = FONT_CSS + ORB_FACE + PGCSS; document.head.appendChild(s); }
+  if (!document.getElementById('printMeasure')) { const m = document.createElement('div'); m.id = 'printMeasure'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
+}
+function pgQr(text) {
+  try { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let p = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + c + ' ' + r + 'h1v1h-1z'; return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges"><path d="' + p + '" fill="#000"/></svg>'; } catch (e) { return ''; }
+}
+function pgFonts(cfg) {   /* wait (max 3 s) for the fonts, so rows are measured and paged with the real font */
+  const ld = [];
+  try {
+    if (document.fonts && document.fonts.load) {
+      ld.push(document.fonts.load('900 14px "Orbitron"', 'COLLECTION SHEET 0123456789'));
+      if (/[\u0980-\u09FF]/.test(JSON.stringify(cfg.rows) + cfg.cols.map(c => c.h).join(''))) [400, 700].forEach(w => ld.push(document.fonts.load(w + ' 11px "Hind Siliguri"', '\u0986\u0995')));
+    }
+  } catch (e) {}
+  return Promise.race([Promise.all(ld), new Promise(r => setTimeout(r, 3000))]);
+}
+/* d = { typeId ('full' | 'collection'), g, rows, notes, gen, no, url, ns, rs, sb, gt, big, fill, qr } -> cfg for the page engine */
+function pgCfg(d) {
+  if (d.typeId === 'summary') return pgSummary(d);
+  const full = d.typeId !== 'collection', ns = d.ns !== false, rs = !!d.rs, sbOn = d.sb !== false, gk = d.g === 'addr' || d.g === 'src' ? d.g : '';
+  const sA = gk !== 'addr', sS = gk !== 'src', big = v => d.big && v !== '' ? '<span style="font-size:14px;line-height:1">' + v + '</span>' : v;
+  const C = [];
+  if (gk) C.push([rl(gk === 'addr' ? 'cAddr' : 'cSrc'), gk === 'addr' ? 18 : 10]);
+  if (ns) C.push([rl('cSL'), 5]); if (rs) C.push([rl('cRealSL'), 6]);
+  C.push([rl('cName'), full ? 18 : 22]); if (full) C.push([rl('cPhone'), 13]);
+  if (sA) C.push([rl('cAddr'), full ? 18 : 20]); if (sS) C.push([rl('cSrc'), 8]);
+  if (full) C.push([rl('cBill'), 10], [rl('cPaid'), 10], [rl('cDue'), 10]); else C.push([rl('cTotDue'), 13], [rl('cPaidAmt'), 14], [rl('cCurDue'), 14]);
+  const tw = C.reduce((a, c) => a + c[1], 0), cols = C.map(c => ({ h: c[0], w: Math.round(c[1] / tw * 1000) / 10 }));
+  const lead = (ns ? 1 : 0) + (rs ? 1 : 0) + 1 + (full ? 1 : 0) + (sA ? 1 : 0) + (sS ? 1 : 0);
+  let n = 0; const td = (v, c) => '<td class="center' + (c ? ' ' + c : '') + '">' + v + '</td>';
+  const cells = r => { n++; return (ns ? td(n) : '') + (rs ? td(esc(r.sl || '')) : '') + td('<strong>' + esc(r.name || '-') + '</strong>') + (full ? td(esc(r.phone)) : '') + (sA ? td(esc(r.addr)) : '') + (sS ? td(esc(r.src)) : '')
+    + (full ? td(money(r.due)) + td(money(r.paid)) + td(big(money(r.bal))) : td(big(stOf(r) === 'hid' ? '' : money(r.due))) + '<td></td><td></td>'); };
+  const sum = list => { let a = 0, b = 0, c = 0; list.forEach(r => { a += r.due; b += r.paid; c += r.bal; }); return [a, b, c]; };
+  const out = [];
+  if (gk) {
+    const none = rl(gk === 'addr' ? 'cNoAddr' : 'cNoSrc'), gs = {};
+    d.rows.forEach(r => { const k = r[gk] || none; (gs[k] = gs[k] || []).push(r); });
+    Object.keys(gs).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).forEach(k => {
+      const list = gs[k]; list.forEach(r => out.push({ html: cells(r), g: k, gn: list.length }));
+      if (sbOn) { const s = sum(list); out.push({ g: k, gn: list.length, html: '<td class="center bold" colspan="' + lead + '">' + esc(rl('cSub')) + '</td>' + (full ? td(money(s[0]), 'bold') + td(money(s[1]), 'bold') + td(money(s[2]), 'bold') : '<td></td><td></td><td></td>') }); }
+    });
+  } else d.rows.forEach(r => out.push({ html: cells(r) }));
+  let sd = 0, sp = 0, sb = 0; d.rows.forEach(r => { sd += r.due; sp += r.paid; sb += r.bal; });
+  let last = '';
+  if (!full) last = '<table class="ap-totals"><tr class="grand"><td>' + esc(rl('cTotDue')) + '</td><td>&nbsp;</td></tr></table>';
+  else if (d.gt !== false) last = '<table class="ap-totals"><tr><td>' + esc(rl('sBill')) + '</td><td>' + money(sd) + '</td></tr><tr><td>' + esc(rl('sPaid')) + '</td><td>' + money(sp) + '</td></tr><tr class="grand"><td>' + esc(rl('sDue')) + '</td><td>' + money(sb) + '</td></tr></table>';
+  const cfg = { title: typeTitle(d.typeId), meta: [[rl('cDate'), d.gen], [rl('cNo'), d.no], [rl('cCount'), String(d.rows.length)]], section: rl(full ? 'pgSecF' : 'pgSecC'), cols, rows: out, gcol: !!gk, rowH: full ? 0 : 28, noFill: d.fill === false, last,
+    pre: (!full ? '<div class="ap-notes">' + esc(rl('pgHand')) + '</div>' : '') + ((d.notes || []).length ? '<div class="ap-notes">' + esc(d.notes.join(' • ')) + '</div>' : '') };
+  pgAddQr(cfg, d, last);
+  return cfg;
+}
+function pgAddQr(cfg, d, last) {   /* QR in the header (first page) and at the end of the last page; with a totals table the compact version puts the QR beside it */
+  if (!(d.qr && d.url)) return;
+  cfg.qrUrl = d.url;
+  const foot = '<div class="ap-words" style="margin-top:10px"><div><span class="ap-words-label">' + esc(rl('cOnline')) + '</span><em style="font-style:normal;font-size:9px;color:#57606a;word-break:break-all">' + esc(d.url) + '</em></div><div class="ap-qr-cell">' + pgQr(d.url) + '</div></div>';
+  if (last && d.typeId !== 'summary') cfg.lastCompact = '<div style="display:flex;gap:14px;align-items:flex-end;justify-content:space-between;margin-top:8px"><div style="flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px"><div class="ap-qr-mini" style="flex:none">' + pgQr(d.url) + '</div><div style="min-width:0"><span class="ap-words-label">' + esc(rl('cOnline')) + '</span><em style="font-style:normal;font-size:8px;color:#57606a;word-break:break-all">' + esc(d.url) + '</em></div></div><div style="flex:0 0 auto;width:min(320px,52%)">' + last + '</div></div>';
+  cfg.last = (last || '') + foot;
+}
+/* Summary Report in the same pages: overview + breakdown on top, then the By-Address table (long, fills the page), By-Source at the end */
+function pgSummary(d) {
+  const rows = d.rows, N = rows.length; let sd = 0, sp = 0, sb = 0; rows.forEach(r => { sd += r.due; sp += r.paid; sb += r.bal; });
+  const cnt = k => rows.filter(r => stOf(r) === k).length, pc = v => (N ? Math.round(v / N * 100) : 0) + '%';
+  const sec = k => '<div class="ap-section" style="margin-top:8px">' + esc(rl(k)) + '</div>';
+  const plain = (head, body) => '<table class="ap-plain"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>';
+  const kv = (a, b) => '<tr><td class="l">' + esc(a) + '</td><td class="r">' + b + '</td></tr>';
+  const over = sec('pgOver') + plain('<th style="width:70%">' + esc(rl('pgMetric')) + '</th><th>' + esc(rl('pgValue')) + '</th>', kv(rl('cCount'), N) + kv(rl('sBill'), money(sd)) + kv(rl('sPaid'), money(sp)) + kv(rl('sDue'), money(sb)) + kv(rl('pgAvg'), money(N ? Math.round(sb / N) : 0)));
+  const brk = sec('pgBrk') + plain('<th style="width:70%">' + esc(rl('pgCat')) + '</th><th>' + esc(rl('cCount')) + '</th><th>%</th>',
+    [['sDueN', cnt('due') + cnt('part')], ['sPart', cnt('part')], ['sPaidN', cnt('paid')], ['sHid', cnt('hid')]].map(x => '<tr><td class="l">' + esc(rl(x[0])) + '</td><td class="r">' + x[1] + '</td><td class="r">' + pc(x[1]) + '</td></tr>').join(''));
+  const by = (key, none) => {
+    const gs = {}; rows.forEach(r => { const k = r[key] || none; (gs[k] = gs[k] || []).push(r); });
+    return Object.keys(gs).map(k => { let a = 0, b = 0, c = 0; gs[k].forEach(r => { a += r.due; b += r.paid; c += r.bal; }); return { k, n: gs[k].length, d: a, p: b, b: c }; }).sort((x, y) => y.b - x.b || x.k.localeCompare(y.k, 'en', { numeric: true }));
+  };
+  const line = x => '<td class="l">' + esc(x.k) + '</td><td class="r">' + x.n + '</td><td class="r">' + money(x.d) + '</td><td class="r">' + money(x.p) + '</td><td class="r">' + money(x.b) + '</td>';
+  const totl = '<td class="l">' + esc(rl('cTotal')) + '</td><td class="r">' + N + '</td><td class="r">' + money(sd) + '</td><td class="r">' + money(sp) + '</td><td class="r">' + money(sb) + '</td>';
+  const addr = by('addr', rl('cNoAddr')), src = by('src', rl('cNoSrc'));
+  const last = '<div class="ap-section" style="margin-top:8px">' + esc(rl('sBySrc')) + '</div>' + plain('<th style="width:34%">' + esc(rl('cSrc')) + '</th><th>' + esc(rl('cCount')) + '</th><th>' + esc(rl('cBill')) + '</th><th>' + esc(rl('cPaid')) + '</th><th>' + esc(rl('cDue')) + '</th>',
+    src.map(x => '<tr>' + line(x) + '</tr>').join('') + '<tr class="tot">' + totl + '</tr>');
+  const cfg = { title: typeTitle('summary'), meta: [[rl('cDate'), d.gen], [rl('cNo'), d.no], [rl('cCount'), String(N)]], section: rl('sByAddr'),
+    cols: [{ h: rl('cAddr'), w: 34 }, { h: rl('cCount'), w: 14 }, { h: rl('cBill'), w: 17 }, { h: rl('cPaid'), w: 17 }, { h: rl('cDue'), w: 18 }],
+    rows: addr.map(x => ({ html: line(x) })).concat([{ html: totl.replace(/<td/g, '<td style="font-weight:800"') }]), gcol: false, rowH: 0, noFill: d.fill === false, last,
+    pre: ((d.notes || []).length ? '<div class="ap-notes">' + esc(d.notes.join(' • ')) + '</div>' : '') + over + brk };
+  pgAddQr(cfg, d, last);
+  return cfg;
+}
+function pgPage(cfg, from, n, last, no, total) {
+  const cols = cfg.cols, sl = cfg.rows.slice(from, from + n), rh = cfg.rowH ? ' style="height:' + cfg.rowH + 'px"' : '';
+  let rows = '';
+  for (let i = 0; i < sl.length;) {
+    const r = sl[i];
+    if (cfg.gcol && r.g != null) {
+      let j = i; while (j < sl.length && sl[j].g === r.g) j++;   /* a group split by a page break gets its own address cell again on the new page */
+      for (let k = i; k < j; k++) rows += '<tr' + rh + '>' + (k === i ? '<td class="gm" rowspan="' + (j - i) + '">' + esc(r.g) + '<span class="gc">(' + r.gn + ')</span></td>' : '') + sl[k].html + '</tr>';
+      i = j;
+    } else { rows += '<tr' + rh + '>' + (cfg.gcol ? '<td></td>' : '') + r.html + '</tr>'; i++; }
+  }
+  if (!cfg.noFill) rows += '<tr class="fill">' + cols.map(() => '<td></td>').join('') + '</tr>';
+  let headerHTML, preHTML = '';
+  if (no === 1) {
+    const hq = cfg.qrUrl ? '<div class="ap-header-qr">' + pgQr(cfg.qrUrl) + '<div class="ap-header-qr-label">Scan</div></div>' : '';
+    const meta = cfg.meta.map(m => '<div class="ap-meta">' + esc(m[0]) + ': <strong>' + esc(m[1]) + '</strong></div>').join('') + '<div class="ap-meta">Page: <strong>' + no + ' of ' + total + '</strong></div>';
+    const brand = '<div style="display:flex;align-items:center;gap:9px"><img src="' + esc(REPORT_ICON) + '" alt="" style="height:42px;width:42px;border-radius:9px;display:block;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact" onerror="this.remove()"><div><div class="ap-brand">' + esc(SHOP_NAME) + '</div><div class="ap-brand-meta">' + esc(SHOP_ADDR) + '<br>Phone: ' + esc(SHOP_PHONE) + '</div></div></div>';
+    headerHTML = '<div class="ap-header' + (cfg._final ? ' ap-big' : '') + '"><div>' + brand + '</div>' + hq + '<div><div class="ap-title">' + esc(cfg.title) + '</div>' + meta + '</div></div>';
+    preHTML = cfg.pre || '';
+  } else headerHTML = '<div class="ap-header-continued"><span class="ap-cont-title">' + esc(cfg.title) + ' (continued)</span><span class="ap-cont-page">Page ' + no + ' of ' + total + '</span></div>';
+  const lastHtml = last ? (last === 'c' && cfg.lastCompact ? cfg.lastCompact : (cfg.last || '')) : '<div class="ap-notes center">' + esc(rl('pgCont')) + '</div>';
+  return '<div class="auto-page"><div class="ap-body">' + headerHTML + preHTML + '<div class="ap-section">' + esc(cfg.section) + '</div>'
+    + '<div class="ap-table-wrap' + (cfg.noFill ? ' nofill' : '') + '"><table class="ap-table"><colgroup>' + cols.map(c => '<col style="width:' + c.w + '%">').join('') + '</colgroup><thead><tr>' + cols.map(c => '<th>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+    + lastHtml + '<div class="ap-footer"><strong>' + esc(rl('pgThanks')) + '</strong><br>' + esc(rl('pgAuto')) + '<div class="ap-pw">Powered by <strong>Farhan Tanzid Shiyam</strong></div>' + (appVer() ? '<span class="ap-ver">' + esc(appVer()) + '</span>' : '') + '</div></div></div>';
+}
+function pgFits(html) {
+  const m = document.getElementById('printMeasure'); if (!m) return true;
+  m.innerHTML = '<div class="print-stack">' + html + '</div>';
+  const p = m.querySelector('.auto-page'); if (!p) return true;
+  if (p.scrollHeight > p.clientHeight + 2) return false;
+  const wrap = p.querySelector('.ap-table-wrap'), tbl = wrap && wrap.querySelector('table');
+  if (wrap && tbl && !wrap.classList.contains('nofill') && tbl.offsetHeight + 15 > wrap.clientHeight) return false;   // keep a ~4mm gap above the totals / footer
+  return true;
+}
+function pgPaginate(cfg) {
+  const R = cfg.rows.length, specs = []; let i = 0;
+  for (let guard = 0; guard < 600; guard++) {
+    const r = R - i, no = specs.length + 1;
+    if (r <= 0 || pgFits(pgPage(cfg, i, r, true, no, 99))) { specs.push([i, Math.max(r, 0), true]); break; }
+    if (cfg.lastCompact && pgFits(pgPage(cfg, i, r, 'c', no, 99))) { specs.push([i, r, 'c']); break; }   // compact totals fit here: no blank gap, no extra page
+    let n = 1; while (n < r && pgFits(pgPage(cfg, i, n + 1, false, no, 99))) n++;
+    specs.push([i, n, false]); i += n;
+  }
+  return specs;
+}
+function pgBuild(cfg) {
+  pgEnsure(); const measure = document.getElementById('printMeasure'), specs = pgPaginate(cfg), out = [];
+  cfg._final = true;   // pages are measured with the normal header, then the bigger shop details are fitted in
+  specs.forEach(([f, n, l], k) => {
+    measure.innerHTML = '<div class="print-stack">' + pgPage(cfg, f, n, l, k + 1, specs.length) + '</div>';
+    const p = measure.querySelector('.auto-page'), fill = p.querySelector('tr.fill'), hd = p.querySelector('.ap-header');
+    if (hd) {   /* shop name + details as big as the header's current height allows: the header never gets taller than it is with the normal size */
+      hd.classList.remove('ap-big'); const h0 = hd.offsetHeight; hd.classList.add('ap-big'); const im = hd.querySelector('img'); let fitted = false;
+      for (let bn = 30; bn >= 13; bn--) {
+        const bm = Math.max(10.5, Math.min(15, Math.round(bn * 0.52 * 2) / 2)), lg = Math.max(42, Math.min(64, Math.round(bn * 2.1)));
+        hd.style.setProperty('--bn', bn + 'px'); hd.style.setProperty('--bm', bm + 'px'); if (im) { im.style.height = lg + 'px'; im.style.width = lg + 'px'; }
+        if (hd.offsetHeight <= h0 + 1) { fitted = true; break; }
+      }
+      if (!fitted) { hd.classList.remove('ap-big'); hd.style.removeProperty('--bn'); hd.style.removeProperty('--bm'); if (im) { im.style.height = '42px'; im.style.width = '42px'; } }
+    }
+    if (fill) { const wrap = p.querySelector('.ap-table-wrap'), tbl = wrap.querySelector('table'); fill.style.height = Math.max(0, wrap.clientHeight - tbl.offsetHeight - 1) + 'px'; }   // the long table
+    out.push(p.outerHTML);
+  });
+  measure.innerHTML = ''; return '<div class="print-stack">' + out.join('') + '</div>';
+}
+function pgFit() {   /* the A4 pages are shown scaled down to the width of the screen */
+  const v = document.getElementById('rpView'), b = document.getElementById('rpBox'), p = document.getElementById('rpPgs'); if (!v || !b || !p) return;
+  p.style.transform = 'none'; b.style.width = ''; b.style.height = ''; const w = p.offsetWidth; if (!w) return;
+  const sc = Math.min(1, (v.clientWidth - 20) / w); p.style.transform = 'scale(' + sc + ')'; b.style.width = (w * sc) + 'px'; b.style.height = (p.offsetHeight * sc) + 'px';
+}
+function pgPrint(html, name) {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+  const d = f.contentDocument; d.open();
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name) + '</title><style>' + FONT_CSS + ORB_FACE + PGCSS + '@page{size:A4;margin:10mm}html,body{margin:0;background:#fff}.auto-page{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}.auto-page:last-child{break-after:auto;page-break-after:auto}.auto-page *{background:#fff!important;color:#000!important}</style></head><body>' + html + '</body></html>'); d.close();
+  const imgs = Promise.all(Array.from(d.images || []).map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  Promise.race([Promise.all([imgs, d.fonts && d.fonts.ready ? d.fonts.ready : 0]), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 300));
+}
+let rpIsPg = false;
 let rpRows = null, rpHtml = '', rpName = '', rpDoc = null, rpSaved = false;
 Object.assign(RL.en, { soNone: 'No sort', rClrAll: 'Clear all sort / filters' });
 Object.assign(RL.bn, { soNone: 'কোনো সর্ট নয়', rClrAll: 'সব সর্ট / ফিল্টার মুছুন' });
@@ -2975,17 +3177,20 @@ async function tabReports() {
     + '<label id="rpNSW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpNS" type="checkbox" checked> ' + esc(rl('rNewSL')) + '</label>'
     + '<label id="rpRSW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpRS" type="checkbox"> ' + esc(rl('rRealSL')) + '</label>'
     + '<label id="rpSBW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpSB" type="checkbox" checked> ' + esc(rl('rSubT')) + '</label>'
+    + '<label id="rpBigW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpBig" type="checkbox" checked> ' + esc(rl('rBig')) + '</label>'
+    + '<label id="rpFillW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpFill" type="checkbox" checked> ' + esc(rl('rLong')) + '</label>'
+    + '<label id="rpQRW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpQR" type="checkbox" checked> ' + esc(rl('rQRh')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
     + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button><button class="btn" id="rpClr" type="button">' + esc(rl('rClrAll')) + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
-  const syncCtl = () => { const t = $('#rpT').value; ['w_rpSort', 'w_rpGrp', 'w_rpN'].forEach(i => show(i, t !== 'summary')); show('rpGW', t === 'full'); show('rpRSW', t !== 'summary'); show('rpNSW', t !== 'summary'); show('rpSBW', t !== 'summary' && !!$('#rpGrp').value); };   // a Summary Report has no row order / grouping; only the Full Report has a grand total switch
+  const syncCtl = () => { const t = $('#rpT').value; ['w_rpSort', 'w_rpGrp', 'w_rpN'].forEach(i => show(i, t !== 'summary')); show('rpGW', t === 'full'); show('rpRSW', t !== 'summary'); show('rpNSW', t !== 'summary'); show('rpSBW', t !== 'summary' && !!$('#rpGrp').value); show('rpBigW', t !== 'summary'); show('rpFillW', true); show('rpQRW', true); };   // a Summary Report has no row order / grouping; only the Full Report has a grand total switch
   $('#rpT').addEventListener('change', syncCtl); $('#rpGrp').addEventListener('change', syncCtl); syncCtl();
   $('#rpClr').addEventListener('click', () => {   /* back to the start: no sort, no grouping, no filters */
     ['rpSt', 'rpA', 'rpS', 'rpSort', 'rpGrp'].forEach(i => { const e = $('#' + i); if (e) e.value = ''; });
     ['rpQ', 'rpMin', 'rpMax', 'rpF', 'rpTo', 'rpN'].forEach(i => { const e = $('#' + i); if (e) e.value = ''; });
-    $('#rpH').checked = true; $('#rpRS').checked = false; $('#rpG').checked = true; $('#rpNS').checked = true; $('#rpSB').checked = true;
+    $('#rpH').checked = true; $('#rpRS').checked = false; $('#rpG').checked = true; $('#rpNS').checked = true; $('#rpSB').checked = true; $('#rpBig').checked = true; $('#rpFill').checked = true; $('#rpQR').checked = true;
     setMsg('rpMsg', ''); syncCtl();
   });
   const gen = async () => {
@@ -3007,9 +3212,13 @@ async function tabReports() {
     await loadQR();
     const id = rid(), url = REPORT_VIEW_URL + '?r=' + id, gs = stamp();
     rpDoc = { id, typeId: tid, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: tid === 'full' ? $('#rpG').checked : false, rs: tid !== 'summary' && $('#rpRS').checked, ns: tid === 'summary' || $('#rpNS').checked, sb: tid === 'summary' || $('#rpSB').checked }; rpSaved = false;
-    rpHtml = reportHtml({ typeId: tid, g, gt: rpDoc.gt, rs: rpDoc.rs, ns: rpDoc.ns, sb: rpDoc.sb, rows, notes, gen: gs, no: rpDoc.no, url, qr: qrSvg(url) });
     rpName = docFile('RPT-' + rpDoc.no, typeTitle(tid));
-    $('#rpOut').innerHTML = '<div style="overflow-x:auto;border-radius:8px">' + rpHtml + '</div>'; $('#rpPr').disabled = false;
+    rpIsPg = true; pgEnsure(); setMsg('rpMsg', rl('rLoad'));
+    const cfg = pgCfg({ typeId: tid, g, rows, notes, gen: gs, no: rpDoc.no, url, ns: rpDoc.ns, rs: rpDoc.rs, sb: rpDoc.sb, gt: rpDoc.gt, big: $('#rpBig').checked, fill: $('#rpFill').checked, qr: $('#rpQR').checked });
+    await pgFonts(cfg); rpHtml = pgBuild(cfg); setMsg('rpMsg', '');
+    $('#rpOut').innerHTML = '<div class="muted" style="font-weight:700;margin:6px 0">' + esc(rl('cCount')) + ': ' + rows.length + '   |   Pages: ' + (rpHtml.match(/class="auto-page"/g) || []).length + '</div><div class="rp-view" id="rpView"><div class="rp-box" id="rpBox"><div class="rp-pages" id="rpPgs">' + rpHtml + '</div></div></div>';
+    pgFit(); if (!window.__pgFitOn) { window.__pgFitOn = 1; window.addEventListener('resize', pgFit); }
+    $('#rpPr').disabled = false;
   };
   const load = async () => {
     rpRows = null; $('#rpGo').disabled = true; setMsg('rpMsg', rl('rLoad'));
@@ -3034,7 +3243,7 @@ async function tabReports() {
       }
       $('#rpLink').innerHTML = esc(rl('rLink')) + ': <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a>';
       logAct('rpPrint', typeTitle(rpDoc.typeId) + ' ' + rpDoc.no);
-      printHtml(rpHtml, rpName);
+      if (rpIsPg) pgPrint(rpHtml, rpName); else printHtml(rpHtml, rpName);
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rSaveFail') + ' [' + ((e && e.code) || (e && e.message) || 'error') + ']'); }
     if ($('#rpPr')) $('#rpPr').disabled = false;
   });
