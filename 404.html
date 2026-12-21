@@ -213,6 +213,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pv-box iframe{position:absolute;top:0;border:0;transform-origin:0 0;transition:opacity .35s}
 .pv-box.wait iframe{opacity:0}
 .pv-box.wait::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:3px solid #ccd;border-top-color:#2b579a;border-radius:50%;animation:sp .7s linear infinite}
+.pv-box.sv{height:420px}
+.pv-box.sv iframe{width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.th-row,.th-live,.th-btn,.pv-box iframe{transition:none}}
 /* Create report + Print: a matching pair, always readable */
 .rp-act{min-height:44px;min-width:190px;justify-content:center;font-size:14.5px}
@@ -2056,6 +2058,8 @@ function gsCard() {
   const row = (k, v) => '<div class="crow"><div class="ck">' + k + '</div><div class="cv">' + v + '</div></div>';
   const tile = (l, v) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv" style="font-size:15px;line-height:1.35">' + v + '</div></div>';
   const GOI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+  const sv = (key, id) => '<div class="pv"><div class="pv-top"><b>' + K('Live preview', 'লাইভ প্রিভিউ') + '</b><span class="th-btns"><button type="button" class="th-btn" data-svr="' + key + '">' + K('Reload preview', 'প্রিভিউ রিলোড') + '</button></span></div>'
+    + '<div class="pv-box sv wait"><iframe id="sv_' + key + '" data-src="https://docs.google.com/spreadsheets/d/' + id + '/preview" title="' + key + ' sheet preview" loading="lazy" onload="this.parentNode.classList.remove(\'wait\')"></iframe></div></div>';
   const link = id => '<a class="btn-go" href="https://docs.google.com/spreadsheets/d/' + id + '/edit" target="_blank" rel="noopener">' + K('Open spreadsheet', 'স্প্রেডশীট খুলুন') + GOI + '</a>';
   const hist = id => '<div class="muted" style="font-weight:600;margin:12px 0 6px">' + K('Recent activity', 'সাম্প্রতিক কার্যকলাপ') + '</div><div class="tbl-wrap" id="' + id + '"></div>';
   $('#tabBody').insertAdjacentHTML('beforeend',
@@ -2079,7 +2083,7 @@ function gsCard() {
     + row(K('Spreadsheet', 'স্প্রেডশীট'), link(SHEET_ID))
     + hist('gcHist')
     + '<div class="cbtns"><button class="btn-ref" id="gsCust" type="button"><span class="bl">' + RFI + K('Update Customer Sheet now', 'এখনই Customer Sheet আপডেট করুন') + '</span></button></div>'
-    + '<div class="msg" id="gcMsg" role="status"></div></div>'
+    + '<div class="msg" id="gcMsg" role="status"></div>' + sv('cust', SHEET_ID) + '</div>'
     + '<div class="card"><div class="banner" style="margin-top:0"><div><h2 style="margin:0">' + K('Transaction Sheet', 'Transaction Sheet') + '</h2><div class="muted" style="margin-top:2px">' + K('Ledger: rows are only added, old rows are never changed', 'লেজার: শুধু নতুন সারি যোগ হয়, পুরনো সারি বদলায় না') + '</div></div><span class="pill" id="gtPill">…</span></div>'
     + '<p class="muted">' + K('One row per entry: transaction ID, time, customer ID, name, phone, address, type, amount and note (with the device that made it).',
         'প্রতিটি এন্ট্রির একটি সারি: লেনদেন ID, সময়, কাস্টমার ID, নাম, ফোন, ঠিকানা, ধরন, পরিমাণ ও নোট (কোন ডিভাইস থেকে হয়েছে সহ)।') + '</p>'
@@ -2092,7 +2096,7 @@ function gsCard() {
     + row(K('Spreadsheet', 'স্প্রেডশীট'), link(TXN_SHEET_ID))
     + hist('gtHist')
     + '<div class="cbtns"><button class="btn-ref" id="gsTxn" type="button"><span class="bl">' + RFI + K('Send waiting entries now', 'অপেক্ষারত এন্ট্রি এখনই পাঠান') + '</span></button></div>'
-    + '<div class="msg" id="gtMsg" role="status"></div></div>');
+    + '<div class="msg" id="gtMsg" role="status"></div>' + sv('txn', TXN_SHEET_ID) + '</div>');
 
   const dt = x => new Date(x).toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const ago = x => { const m = Math.floor((Date.now() - x) / 60000); return m < 1 ? pt('just now', 'এইমাত্র') : m < 60 ? pt(m + ' min ago', m + ' মিনিট আগে') : m < 1440 ? pt(Math.floor(m / 60) + ' hr ago', Math.floor(m / 60) + ' ঘণ্টা আগে') : pt(Math.floor(m / 1440) + ' day(s) ago', Math.floor(m / 1440) + ' দিন আগে'); };
@@ -2107,6 +2111,8 @@ function gsCard() {
     $('#' + id).innerHTML = a.length ? '<table class="tbl" style="min-width:380px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Result', 'ফল') + '</th><th>' + K('Value', 'মান') + '</th><th>' + K('Device', 'ডিভাইস') + '</th></tr></thead><tbody>'
       + a.map(e => '<tr><td>' + esc(dt(e.at)) + '</td><td><span class="pill ' + (e.ok ? 'on' : 'off') + '">' + esc(e.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span></td><td>' + esc(val(e)) + '</td><td>' + esc(e.by || '—') + '</td></tr>').join('') + '</tbody></table>' : '';
   };
+  const svLoad = key => { const f = $('#sv_' + key); if (!f) return; f.parentNode.classList.add('wait'); f.src = f.dataset.src + '?t=' + Date.now(); };
+  ['cust', 'txn'].forEach(k => { svLoad(k); const b = document.querySelector('[data-svr="' + k + '"]'); if (b) b.addEventListener('click', () => svLoad(k)); });
   const paintSrc = () => {
     if (!$('#srcTbl') || window.__srcLoading) return;
     const cellOf = (list, valOf) => {
@@ -2191,7 +2197,7 @@ function gsCard() {
   $('#gsCust').addEventListener('click', async () => {
     if ($('#gsCust').disabled) return; lock(true, 'gsCust', pt('Updating', 'আপডেট হচ্ছে')); setMsg('gcMsg', pt('Updating…', 'আপডেট হচ্ছে…'), 'warn'); paint();
     const before = shLast; let ran = false;
-    try { ran = await minTime(sheetSync(), 500); } finally { lock(false, 'gsCust'); }
+    try { ran = await minTime(sheetSync(), 500); } finally { lock(false, 'gsCust'); svLoad('cust'); }
     paint();
     if (shLast && shLast !== before && shLast.ok) setMsg('gcMsg', pt('Customer Sheet updated (' + shLast.n + ' customers).', 'Customer Sheet আপডেট হয়েছে (' + shLast.n + ' জন কাস্টমার)।'), 'ok');
     else if (shLast && shLast !== before) setMsg('gcMsg', pt('Not updated. See the error above.', 'আপডেট হয়নি। উপরের এরর দেখুন।'));
@@ -2201,7 +2207,7 @@ function gsCard() {
     if ($('#gsTxn').disabled) return;
     if (!txQ().length && !txBusy) { setMsg('gtMsg', pt('Nothing is waiting. Every entry has already been sent.', 'কিছু অপেক্ষায় নেই। সব এন্ট্রি আগেই পাঠানো হয়েছে।'), 'ok'); return; }
     lock(true, 'gsTxn', pt('Sending', 'পাঠানো হচ্ছে')); setMsg('gtMsg', pt('Sending…', 'পাঠানো হচ্ছে…'), 'warn'); paint();
-    try { await minTime(txnFlush(), 500); } finally { lock(false, 'gsTxn'); }
+    try { await minTime(txnFlush(), 500); } finally { lock(false, 'gsTxn'); svLoad('txn'); }
     paint();
     if (txLast && txLast.ok) setMsg('gtMsg', pt('All waiting entries were sent.', 'অপেক্ষারত সব এন্ট্রি পাঠানো হয়েছে।'), 'ok');
     else setMsg('gtMsg', pt('Not all entries were sent. See the error above; they stay in the queue.', 'সব এন্ট্রি যায়নি। উপরের এরর দেখুন; এন্ট্রিগুলো কিউতে থাকছে।'));
