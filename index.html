@@ -2986,7 +2986,7 @@ const PGCSS = [
   '.auto-page .ap-ver{position:absolute;right:0;bottom:0;font-size:7.5px;line-height:1.2;color:#555;font-weight:400}',
   '.auto-page table.ap-plain{width:100%;border-collapse:collapse;margin-top:0;flex:0 0 auto}.auto-page .ap-plain th{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:3px 6px;border:1px solid #000;text-align:left;background:none;color:#000}.auto-page .ap-plain th:not(:first-child){text-align:right}',
   '.auto-page .ap-plain td{font-size:10px;padding:3px 6px;border:1px solid #000;background:none;color:#000}.auto-page .ap-plain tr.tot td{font-weight:800}.auto-page .l{text-align:left}.auto-page .r{text-align:right}',
-  '.rp-view{background:#cfd6de;border-radius:10px;padding:14px 10px;overflow:hidden}.rp-box{margin:0 auto;position:relative}.rp-pages{width:210mm;transform-origin:top left}',
+  '.rp-view{background:#cfd6de;border-radius:10px;padding:8px;overflow:hidden}.rp-box{margin:0 auto;position:relative}.rp-pages{width:210mm;transform-origin:top left}',
   '.rp-pages .auto-page{box-sizing:content-box;padding:10mm;margin:0 0 14px;box-shadow:0 2px 12px rgba(0,0,0,.28)}.rp-pages .auto-page *{background:#fff!important;color:#000!important}'
 ].join('\n');
 function pgEnsure() {
@@ -3139,10 +3139,45 @@ function pgBuild(cfg) {
   });
   measure.innerHTML = ''; return '<div class="print-stack">' + out.join('') + '</div>';
 }
+/* PDF inside the app: the report pages are drawn into a PDF (html2canvas + jsPDF from cdnjs, loaded only when needed) and shown by the browser's own PDF viewer in a layer over the app, no new window */
+Object.assign(RL.en, { rPdf: 'View PDF', rPdfFail: 'Could not build the PDF', rPdfDl: 'Download PDF', rPdfX: 'Close' });
+Object.assign(RL.bn, { rPdf: 'PDF দেখুন', rPdfFail: 'PDF বানানো যায়নি', rPdfDl: 'PDF ডাউনলোড', rPdfX: 'বন্ধ করুন' });
+const pgLoadJs = src => new Promise((res, rej) => {
+  const old = document.querySelector('script[data-pg="' + src + '"]'); if (old) { if (old.dataset.ok) return res(); old.addEventListener('load', res); old.addEventListener('error', () => rej(new Error('load'))); return; }
+  const s = document.createElement('script'); s.src = src; s.dataset.pg = src; s.onload = () => { s.dataset.ok = '1'; res(); }; s.onerror = () => rej(new Error('Could not load ' + src.split('/').pop())); document.head.appendChild(s);
+});
+async function pgPdfBlob(html) {
+  await Promise.all([pgLoadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'), pgLoadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+  pgEnsure();
+  const box = document.createElement('div'); box.className = 'rp-pages'; box.style.cssText = 'position:fixed;left:-99999px;top:0'; box.innerHTML = html; document.body.appendChild(box);
+  try {
+    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]);
+    const pages = Array.from(box.querySelectorAll('.auto-page')); pages.forEach(p => { p.style.boxShadow = 'none'; });
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    for (let i = 0; i < pages.length; i++) {
+      const cv = await window.html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      if (i) pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 295);   // page 190 x 275 mm + 10 mm margin on every side
+    }
+    return pdf.output('blob');
+  } finally { box.remove(); }
+}
+async function pgPdfView(html, name) {
+  const blob = await pgPdfBlob(html), url = URL.createObjectURL(blob), file = String(name || 'report').replace(/\.pdf$/i, '') + '.pdf';
+  const old = document.getElementById('pgPdfOv'); if (old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'pgPdfOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(10,15,25,.62);display:flex;flex-direction:column;padding:10px';
+  ov.innerHTML = '<div style="display:flex;align-items:center;gap:8px;background:var(--panel,#fff);color:var(--text,#111);padding:8px 12px;border-radius:10px 10px 0 0"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(file) + '</b>'
+    + '<a class="btn btn-sm" id="pgPdfDl" download="' + esc(file) + '" href="' + url + '">' + esc(rl('rPdfDl')) + '</a><button class="btn btn-sm" id="pgPdfX" type="button">' + esc(rl('rPdfX')) + '</button></div>'
+    + '<iframe title="PDF" src="' + url + '" style="flex:1;width:100%;border:0;background:#fff;border-radius:0 0 10px 10px"></iframe>';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey); $('#pgPdfX').addEventListener('click', close);
+}
 function pgFit() {   /* the A4 pages are shown scaled down to the width of the screen */
   const v = document.getElementById('rpView'), b = document.getElementById('rpBox'), p = document.getElementById('rpPgs'); if (!v || !b || !p) return;
   p.style.transform = 'none'; b.style.width = ''; b.style.height = ''; const w = p.offsetWidth; if (!w) return;
-  const sc = Math.min(1, (v.clientWidth - 20) / w); p.style.transform = 'scale(' + sc + ')'; b.style.width = (w * sc) + 'px'; b.style.height = (p.offsetHeight * sc) + 'px';
+  const sc = Math.min(1.6, (v.clientWidth - 16) / w); p.style.transform = 'scale(' + sc + ')'; b.style.width = (w * sc) + 'px'; b.style.height = (p.offsetHeight * sc) + 'px';   // fills the width of the screen (up to 160%)
 }
 function pgPrint(html, name) {
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
@@ -3181,7 +3216,7 @@ async function tabReports() {
     + '<label id="rpFillW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpFill" type="checkbox" checked> ' + esc(rl('rLong')) + '</label>'
     + '<label id="rpQRW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpQR" type="checkbox" checked> ' + esc(rl('rQRh')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
-    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button><button class="btn" id="rpClr" type="button">' + esc(rl('rClrAll')) + '</button></div></div>'
+    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" id="rpGo" disabled>' + esc(rl('rGen')) + '</button><button class="btn" id="rpPr" disabled>' + esc(rl('rPrint')) + '</button><button class="btn" id="rpPdf" disabled>' + esc(rl('rPdf')) + '</button><button class="btn" id="rpRef">' + esc(rl('rRef')) + '</button><button class="btn" id="rpClr" type="button">' + esc(rl('rClrAll')) + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
@@ -3206,7 +3241,7 @@ async function tabReports() {
     if (st) notes.push(rl('rStatus') + ': ' + $('#rpSt').selectedOptions[0].textContent); if (a) notes.push(rl('rAddr') + ': ' + a); if (s) notes.push(rl('rSrc') + ': ' + s); if (q) notes.push('"' + $('#rpQ').value.trim() + '"');
     if (!isNaN(mn)) notes.push(rl('rMin') + ' \u2265 ' + money(mn)); if (!isNaN(mx)) notes.push(rl('rMax') + ' \u2264 ' + money(mx)); if (tid !== 'summary' && top > 0) notes.push('Top ' + top);
     if (hasD && df) notes.push(rl('rFrom') + ' ' + fmtDate(df)); if (hasD && dt) notes.push(rl('rTo') + ' ' + fmtDate(dt));
-    $('#rpPr').disabled = true; rpHtml = ''; $('#rpOut').innerHTML = '';
+    $('#rpPr').disabled = true; $('#rpPdf').disabled = true; rpHtml = ''; $('#rpOut').innerHTML = '';
     if (!rows.length) { setMsg('rpMsg', rl('rNone')); return; }
     if (rows.length > 2500) { setMsg('rpMsg', rl('rTooMany')); return; }
     await loadQR();
@@ -3218,7 +3253,7 @@ async function tabReports() {
     await pgFonts(cfg); rpHtml = pgBuild(cfg); setMsg('rpMsg', '');
     $('#rpOut').innerHTML = '<div class="muted" style="font-weight:700;margin:6px 0">' + esc(rl('cCount')) + ': ' + rows.length + '   |   Pages: ' + (rpHtml.match(/class="auto-page"/g) || []).length + '</div><div class="rp-view" id="rpView"><div class="rp-box" id="rpBox"><div class="rp-pages" id="rpPgs">' + rpHtml + '</div></div></div>';
     pgFit(); if (!window.__pgFitOn) { window.__pgFitOn = 1; window.addEventListener('resize', pgFit); }
-    $('#rpPr').disabled = false;
+    $('#rpPr').disabled = false; $('#rpPdf').disabled = false;
   };
   const load = async () => {
     rpRows = null; $('#rpGo').disabled = true; setMsg('rpMsg', rl('rLoad'));
@@ -3230,6 +3265,11 @@ async function tabReports() {
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rFail')); }
   };
   $('#rpGo').addEventListener('click', gen); $('#rpRef').addEventListener('click', load);
+  $('#rpPdf').addEventListener('click', async () => {
+    if (!rpHtml) return; setMsg('rpMsg', ''); setBusy('rpPdf', true);
+    try { await pgPdfView(rpHtml, rpName); } catch (e) { console.warn(e); setMsg('rpMsg', rl('rPdfFail') + ' [' + ((e && (e.message || e.code)) || 'error') + ']'); }
+    setBusy('rpPdf', false);
+  });
   $('#rpPr').addEventListener('click', async () => {
     if (!rpHtml || !rpDoc) return; const b = $('#rpPr'); b.disabled = true; setMsg('rpMsg', '');
     try {
