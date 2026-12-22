@@ -2,6 +2,27 @@
 <!-- RGCE admin panel | build 2026-12-20 | online copy + Real SL + version + Hind Siliguri (Bangla only) -->
 <html lang="en">
 <head>
+<script>
+/* Server-time correction: a phone's clock can be wrong. Date.now() and new Date() now follow the web server's clock (HTTP Date header), checked at start, every 10 minutes and when the app comes back to the screen. */
+(function () {
+  var raw = Date.now.bind(Date), off = 0;
+  try { off = +sessionStorage.getItem('rgce_clk_off') || 0; } catch (e) {}
+  Date.now = function () { return raw() + off; };
+  function sync() {
+    var t0 = raw();
+    fetch(location.pathname.replace(/[^\/]*$/, '') + '?_t=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var h = r.headers.get('date'), t1 = raw(); if (!h) return;
+      var s = new Date(h).getTime(); if (isNaN(s)) return;
+      var d = s + (t1 - t0) / 2 - t1;   /* server time minus this device's clock */
+      off = Math.abs(d) < 2000 ? 0 : Math.round(d); window.__clockOff = off;
+      try { sessionStorage.setItem('rgce_clk_off', String(off)); } catch (e) {}
+    }).catch(function () {});
+  }
+  sync(); setInterval(sync, 600000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -19,6 +40,9 @@ try { Object.defineProperty(window, 'indexedDB', { value: undefined, configurabl
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>RGCE Admin Panel</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
@@ -678,12 +702,12 @@ Object.assign(T.bn, { cuAct: 'অ্যাকশন', cuSlip: 'স্লিপ',
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (s, r) => (r || document).querySelector(s);
 const pad = n => ('0' + n).slice(-2);
-const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const todayStr = () => { const d = new Date(Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const fmtDT = v => { if (!v) return '—'; const x = new Date(v.toDate ? v.toDate() : v); if (isNaN(x)) return '—'; return fmtDate(x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate())) + ' ' + time12(x); };
 /* ---- exact time in 12-hour format + device name (recorded with every change made from this panel) ---- */
 function time12(x) { const d = x instanceof Date ? x : new Date(x); let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return pad(h) + ':' + pad(d.getMinutes()) + ' ' + ap; }
 function stamp12(ms) {   /* e.g. "30 Nov 2026, 03:45 PM" (English month so the main app and due checker read it the same way) */
-  const d = ms ? new Date(ms) : new Date(), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const d = ms ? new Date(ms) : new Date(Date.now()), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ', ' + time12(d);
 }
 const DEV_NAME = (() => {
@@ -818,7 +842,7 @@ const cNew = c => {   // main app saves dateAdded as DD/MM/YYYY; createdAt / cre
 };
 async function showNew(cs) {
   openModal(t('newH'), '<span class="spin"></span>');
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+  const now = new Date(Date.now()), y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
   const s0 = new Date(y, m, 1).getTime(), l0 = new Date(y, m - 1, 1).getTime();
   const lSame = new Date(y, m - 1, Math.min(day, new Date(y, m, 0).getDate()), 23, 59, 59, 999).getTime();
   let dated = 0, thisN = 0, lastN = 0, sameN = 0; const fresh = [];
@@ -1246,7 +1270,7 @@ async function sheetSync() {
     const snap = await getFresh(doc(db, 'shops', user.uid));
     const list = snap.exists() && Array.isArray((snap.data() || {}).customers) ? snap.data().customers : [];
     if (!list.length) { try { localStorage.removeItem(SHEET_PEND); } catch (e) {} return; }   /* never wipe the sheet from an empty list (the main app refuses the same way) */
-    const today = new Date().toLocaleDateString('en-GB'), now = new Date().toLocaleString('en-GB');
+    const today = new Date(Date.now()).toLocaleDateString('en-GB'), now = new Date(Date.now()).toLocaleString('en-GB');
     const data = list.map((c, i) => {
       const due = +c.due || 0, paid = +c.paid || 0, cur = Math.max(0, due - paid);
       return { ID: c.id || 'CUST-' + (i + 1), Date: c.dateAdded || today, Name: shTitle(c.name) || 'Unnamed', Phone: c.phone || 'N/A', Address: shTitle(c.address) || 'N/A', Due: due, Paid: paid, 'Current Due': cur,
@@ -1762,7 +1786,7 @@ async function odRefresh() {
     let snap; try { snap = await withTimeout(SDK.getDocsFromServer(q), 12000); } catch (e) { if (e && e.code === 'permission-denied') throw e; snap = await withTimeout(SDK.getDocs(q), 8000); }
     OD.list = snap.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' }))); OD.err = '';
     paintOrderBadge(); if (tab === 'orders') drawOrders();
-    const n = new Date(); setMsg('odMsg', pt('Refreshed ', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 ') + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()), 'ok');
+    const n = new Date(Date.now()); setMsg('odMsg', pt('Refreshed ', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 ') + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()), 'ok');
   } catch (e) { console.warn('orders refresh', e); setMsg('odMsg', pt('Could not refresh orders. Check the internet and try again.', '\u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6 \u0995\u09B0\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A6\u09C7\u0996\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964')); }
   finally { startOrders(); const b2 = $('#odRef'); if (b2) { b2.disabled = false; b2.textContent = lbl || pt('Refresh', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6'); } }
 }
@@ -1944,10 +1968,10 @@ const SLIP_CSS = ".sd{background:#fff;color:#000;font:13px/1.45 'Hind Siliguri',
   + ".sd .hd,.sd .am,.sd .pw{break-inside:avoid;page-break-inside:avoid}";
 const SLIP_PAGE = "@page{size:A5;margin:10mm;@bottom-right{content:\"\"}}@media print{html,body{margin:0;background:#fff!important}}";
 /* every printed or saved paper gets a number and a file name like "<number> - <type>" (Save as PDF uses it as the file name) */
-function docNo(prefix) { const n = new Date(); return prefix + '-' + n.getFullYear() + pad(n.getMonth() + 1) + pad(n.getDate()) + '-' + pad(n.getHours()) + pad(n.getMinutes()) + pad(n.getSeconds()); }
+function docNo(prefix) { const n = new Date(Date.now()); return prefix + '-' + n.getFullYear() + pad(n.getMonth() + 1) + pad(n.getDate()) + '-' + pad(n.getHours()) + pad(n.getMinutes()) + pad(n.getSeconds()); }
 const docFile = (no, type) => (String(no) + ' - ' + String(type || '')).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/[ .-]+$/, '').trim();
 function slipMeta() {
-  const n = new Date(), ymd = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
+  const n = new Date(Date.now()), ymd = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
   return { ymd: ymd, no: docNo('SL') };
 }
 function slipHtml(c, m) {
@@ -2215,7 +2239,7 @@ function gsCard() {
     if (!$('#srcRef')) return;
     if (ok) paintSrc();
     wrap.classList.remove('ld'); w.classList.remove('ld');
-    if (ok) { w.style.color = ''; w.textContent = pt('Refreshed at ', 'রিফ্রেশ হয়েছে ') + new Date().toLocaleTimeString(); }
+    if (ok) { w.style.color = ''; w.textContent = pt('Refreshed at ', 'রিফ্রেশ হয়েছে ') + new Date(Date.now()).toLocaleTimeString(); }
     else { w.style.color = 'var(--danger)'; w.textContent = pt('Could not reach the server (' + why + '). Showing the last known data.', 'সার্ভারে পৌঁছানো যায়নি (' + why + ')। শেষ জানা তথ্য দেখানো হচ্ছে।'); }
     wrap.scrollLeft = left; if (sc) sc.scrollTop = top;   // same position as before
     setBusy(btn, false); btn.disabled = false;
@@ -2602,7 +2626,7 @@ async function tabCustomers() {
     if (paid0 > due0) { setMsg('acMsg', pt('Paid amount cannot be more than the total due.', 'পরিশোধের পরিমাণ মোট বাকির চেয়ে বেশি হতে পারবে না।')); $('#acPd').focus(); return; }
     const dup = phone && custList ? custList.find(c => String(c.phone || '').replace(/\D/g, '') === phone) : null;
     if (dup && !confirm(pt('This phone number belongs to ' + (dup.name || 'another customer') + '. Save anyway?', 'এই ফোন নম্বরটি ' + (dup.name || 'আরেকজন কাস্টমার') + '-এর। তবুও সেভ করবেন?'))) return;
-    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const d = new Date(Date.now()), pad = n => String(n).padStart(2, '0');
     const c = { id: Date.now().toString().slice(-10) + Math.floor(Math.random() * 1000), dateAdded: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), name: name, phone: phone, address: ddVal('acA'), due: due0, paid: paid0, source: tsGet() ? tsGet().source : ddVal('acS'), note: g('acNote'), transactionHistory: [], addedBy: WHO, addedAt: Date.now(), modifiedAt: Date.now() };
     if (due0 > 0 || paid0 > 0) c.transactionHistory.push({ date: stamp12(), ts: Date.now(), device: DEV_NAME, type: due0 > 0 ? 'Due Added' : 'Payment Received', amount: due0 > 0 ? due0 : paid0, note: 'Initial record created (Admin panel)' });
     btn.disabled = true; setMsg('acMsg', pt('Saving...', 'সংরক্ষণ হচ্ছে...'), 'warn');
@@ -3030,7 +3054,7 @@ const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || '')
 const RT = [{ id: 'full' }, { id: 'collection' }, { id: 'summary' }];
 const RSORT = { name: byName, dueHi: (a, b) => b.bal - a.bal, dueLo: (a, b) => a.bal - b.bal, old: (a, b) => a.k - b.k, new: (a, b) => b.k - a.k };
 const cTime = c => { let v = c.createdAt || c.created || c.addedAt || c.date || c.updatedAt; if (!v) return null; if (v.toDate) v = v.toDate(); else if (v.seconds) v = v.seconds * 1000; const x = new Date(v); return isNaN(x) ? null : x.getTime(); };
-const stamp = () => { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const stamp = () => { const d = new Date(Date.now()); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');   // unguessable report id
 /* ============ Print pages, copied from the main app: fixed A4 pages, QR in the header, a long table that fills the page, footer on the last line ============ */
 Object.assign(RL.en, { rBig: 'Bigger font for the Due amount', rLong: 'Long table: fill the whole page, footer at the bottom', rQRh: 'QR code in the header and at the end', pgHand: 'Fill the “Paid Amount” and “Current Due” columns by hand.', pgSecC: 'Collection List', pgSecF: 'Customer List', pgCont: 'Continued on next page — totals appear on the final page.', pgThanks: 'Thank you for your business.', pgAuto: 'Computer-generated document. No signature required.', pgOver: 'Overview', pgBrk: 'Breakdown', pgMetric: 'Metric', pgValue: 'Value', pgAvg: 'Average due per customer', pgCat: 'Category' });
@@ -3492,7 +3516,7 @@ async function tabCompare() {
   const fill = () => {
     const a = $('#cmA'), b = $('#cmB'), ca = a.value, cb = b.value, opt = s => '<option value="' + s.at + '">' + esc(label(s)) + '</option>';
     a.innerHTML = snaps.map(opt).join(''); b.innerHTML = '<option value="live">' + esc(rl('cmLive')) + '</option>' + snaps.map(opt).join('');
-    const d0 = new Date(), pm = new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime(), cm = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime();
+    const d0 = new Date(Date.now()), pm = new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime(), cm = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime();
     const pick = snaps.find(s => s.at >= pm && s.at < cm) || snaps.find(s => s.at < cm) || snaps[0];
     a.value = ca && snaps.some(s => String(s.at) === ca) ? ca : (pick ? String(pick.at) : ''); b.value = cb && (cb === 'live' || snaps.some(s => String(s.at) === cb)) ? cb : 'live';
     $('#cmGo').disabled = !snaps.length || !live; $('#cmDel').disabled = !snaps.length; $('#cmSnap').disabled = !live;
@@ -3741,7 +3765,7 @@ function openClear(kind) {
       const cust = Array.isArray(d.customers) ? d.customers : [];
       if (!cust.length) { setMsg('caMsg', pt('There are no customers in the cloud. Nothing to do.', 'ক্লাউডে কোনো কাস্টমার নেই। করার কিছু নেই।'), 'ok'); btn.disabled = false; return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(cust, null, 2)], { type: 'application/json' }));
-      a.download = 'RGCE_SparkDesk_Backup_' + new Date().toISOString().slice(0, 10) + '.json';   /* same format as the main app backup, so its Restore can read it */
+      a.download = 'RGCE_SparkDesk_Backup_' + new Date(Date.now()).toISOString().slice(0, 10) + '.json';   /* same format as the main app backup, so its Restore can read it */
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       bk = { s: JSON.stringify(cust), list: cust };
       if (kind === 'source') {
@@ -4173,7 +4197,7 @@ function chatsChanged() {
 const chatById = id => CH.list.find(c => c.id === id) || CH.due.find(c => c.id === id);
 const tms = v => (v && v.toMillis ? v.toMillis() : (v ? +new Date(v) : 0));
 function ago(ms) {
-  if (!ms) return ''; const d = new Date(ms), n = new Date(), p = x => String(x).padStart(2, '0');
+  if (!ms) return ''; const d = new Date(ms), n = new Date(Date.now()), p = x => String(x).padStart(2, '0');
   if (d.toDateString() === n.toDateString()) return p(d.getHours()) + ':' + p(d.getMinutes());
   return d.getDate() + ' ' + t('mon')[d.getMonth()];
 }
@@ -4705,7 +4729,7 @@ function plPrintAsk() {
 }
 function plPrint(withList) {
   const p = PL.list.find(x => x.id === PL.sel); if (!p) return;
-  const T0 = plTally(p, PL.votes), DU = plDup(PL.votes), d = new Date(), gen = d.getDate() + ' ' + t('mon')[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const T0 = plTally(p, PL.votes), DU = plDup(PL.votes), d = new Date(Date.now()), gen = d.getDate() + ' ' + t('mon')[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   const no = 'PR-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + rid().slice(0, 4).toUpperCase();
   const sm = (l, v) => '<div><small>' + esc(l) + '</small><b>' + esc(v) + '</b></div>';
   const resRows = (p.options || []).map((o, i) => { const n = T0.c[o.id] || 0, pc = T0.total ? Math.round(n * 1000 / T0.total) / 10 : 0; return '<tr><td class="sl">' + (i + 1) + '</td><td style="text-align:left">' + esc(o.text) + '</td><td class="n">' + n + '</td><td class="n">' + pc + '%</td><td><div class="plb"><i style="width:' + pc + '%"></i></div></td></tr>'; }).join('');
@@ -4838,7 +4862,7 @@ async function pyRefresh() {
     PY.list = snap.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' }))); PY.err = ''; PY.ready = true;
     if (PY.view !== 'set') { try { const ss = await getFresh(doc(db, 'payment_settings', 'main')); PY.settings = pySet(ss.exists() ? ss.data() : { notice: pyDefNotice() }); PY.sLoaded = true; PY.sErr = ''; } catch (e) { console.warn('payment_settings refresh', e); } }
     payChanged();
-    const n = new Date(); setMsg('pyMsg', pt('Refreshed ', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 ') + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()), 'ok');
+    const n = new Date(Date.now()); setMsg('pyMsg', pt('Refreshed ', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 ') + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()), 'ok');
   } catch (e) { console.warn('payments refresh', e); setMsg('pyMsg', pt('Could not refresh payments. Check the internet and try again.', '\u09AA\u09C7\u09AE\u09C7\u09A8\u09CD\u099F \u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6 \u0995\u09B0\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A6\u09C7\u0996\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964')); }
   finally { startPay(); const b2 = $('#pyRef'); if (b2) { b2.disabled = false; b2.textContent = lbl || pt('Refresh', '\u09B0\u09BF\u09AB\u09CD\u09B0\u09C7\u09B6'); } }
 }
@@ -5229,6 +5253,20 @@ onAuthStateChanged(auth, u => {
 /* PWA: register the service worker (needs https or localhost) */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('./admin-sw.js').catch(function (e) { console.warn('SW register failed', e); }); });
+  window.addEventListener('input', function () { window.__rgceTyped = true; }, true);
+  /* a newer version of the app was found in the background: offer it now, and apply it by itself next time the app comes back to the screen */
+  navigator.serviceWorker.addEventListener('message', function (ev) {
+    if (!ev.data || ev.data.type !== 'rgce-update' || document.getElementById('rgceUpd')) return;
+    /* just opened and nothing typed yet: switch to the new version right away, no banner */
+    if (performance.now() < 20000 && !window.__rgceTyped) { location.reload(); return; }
+    var b = document.createElement('div'); b.id = 'rgceUpd'; b.setAttribute('role', 'status');
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 14px;border-radius:10px;background:#0f2d4a;color:#fff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 6px 24px #0005';
+    var t = document.createElement('span'); t.textContent = 'New version ready \u2022 \u09A8\u09A4\u09C1\u09A8 \u09AD\u09BE\u09B0\u09CD\u09B8\u09A8 \u09AA\u09CD\u09B0\u09B8\u09CD\u09A4\u09C1\u09A4';
+    var r = document.createElement('button'); r.type = 'button'; r.textContent = 'Reload'; r.style.cssText = 'border:0;border-radius:6px;padding:7px 12px;background:#fff;color:#0f2d4a;font:700 13px system-ui,sans-serif;cursor:pointer';
+    r.onclick = function () { location.reload(); };
+    b.appendChild(t); b.appendChild(r); document.body.appendChild(b);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) location.reload(); });
+  });
 }
 </script>
 </body>
