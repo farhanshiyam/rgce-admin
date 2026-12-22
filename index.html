@@ -10,9 +10,9 @@
    with the main app on this domain, so the main app's login / logout can never block or hang this page. */
 try { Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); } catch (e) {}
 </script>
-<meta name="theme-color" content="#1f4e79">
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="theme-color" content="#e8636f">
+<link rel="manifest" href="./admin-manifest.json">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RGCE Admin">
@@ -5156,7 +5156,7 @@ onAuthStateChanged(auth, u => {
 <script>
 /* PWA: register the service worker (needs https or localhost) */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function (e) { console.warn('SW register failed', e); }); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./admin-sw.js').catch(function (e) { console.warn('SW register failed', e); }); });
 }
 </script>
 </body>
