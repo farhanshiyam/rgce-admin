@@ -234,6 +234,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pv-box.sv{height:420px}
 .pv-box.sv iframe{width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.th-row,.th-live,.th-btn,.pv-box iframe{transition:none}}
+.lv-box:empty{display:none}.lv-box{margin:10px 0 14px;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.lv-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;font-size:13px}
+.lv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.lv-t{min-width:0;word-break:break-all}
 /* Create report + Print: a matching pair, always readable */
 .rp-act{min-height:44px;min-width:190px;justify-content:center;font-size:14.5px}
 .btn-ref.rp-print{--rf:#1b7f3b;--rfh:#146c30;background-size:100% 100%;color:#fff}
@@ -3242,6 +3246,56 @@ const RB_PRN = rbS('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2
 const RB_X = rbS('<path d="M18 6 6 18M6 6l12 12"/>');
 const RB_DEL = rbS('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>');
 const RB_OPEN = rbS('<path d="M7 17 17 7M8 7h9v9"/>');
+/* ---------- live links: the online report follows the customer data while the admin app is open; phone numbers are never stored in it ---------- */
+Object.assign(RL.en, { lvShare: 'Share live link', lvH: 'Live links', lvNote: 'Updates by itself while the admin app is open. Phone numbers are never shared in a live link.', lvCopy: 'Copy link', lvCopied: 'Link copied', lvStop: 'Stop', lvAsk: 'Stop this live link? People who have it will see "not found".', lvOn: 'Live link is ready. Anyone with the link sees changes automatically (phone numbers hidden).', lvFail: 'Could not create the live link', lvExp: 'valid until' });
+Object.assign(RL.bn, { lvShare: 'লাইভ লিংক শেয়ার', lvH: 'লাইভ লিংক', lvNote: 'অ্যাডমিন অ্যাপ খোলা থাকলে নিজে থেকে আপডেট হয়। লাইভ লিংকে ফোন নম্বর কখনো শেয়ার হয় না।', lvCopy: 'লিংক কপি', lvCopied: 'লিংক কপি হয়েছে', lvStop: 'বন্ধ করুন', lvAsk: 'এই লাইভ লিংক বন্ধ করবেন? যাদের কাছে আছে তারা "পাওয়া যায়নি" দেখবে।', lvOn: 'লাইভ লিংক তৈরি। লিংকধারী যে কেউ বদল নিজে থেকে দেখবে (ফোন নম্বর লুকানো)।', lvFail: 'লাইভ লিংক তৈরি করা যায়নি', lvExp: 'মেয়াদ' });
+const LV_KEY = 'rgce_live_links', LV_DAYS = 30;
+let LIVE = (() => { try { const x = JSON.parse(localStorage.getItem(LV_KEY) || '[]'); return Array.isArray(x) ? x.filter(e => e && e.id && e.o && (+e.exp || 0) > Date.now()) : []; } catch (e) { return []; } })();
+let LV_UN = null, LV_T = 0;
+const lvSave = () => { try { localStorage.setItem(LV_KEY, JSON.stringify(LIVE)); } catch (e) {} };
+function rpMapRows(d) {
+  const rows = (Array.isArray(d.customers) ? d.customers : []).map((c, i) => { const due = +c.due || 0, paid = +c.paid || 0; return { c, i, sl: i + 1, t: cTime(c), name: String(c.name || '').trim(), due, paid, bal: Math.max(0, due - paid), phone: String(c.phone || '').trim(), addr: String(c.address || '').trim(), src: String(c.source == null ? '' : c.source).trim() }; });
+  const hasD = rows.some(r => r.t != null); rows.forEach(r => { r.k = hasD ? (r.t == null ? 0 : r.t) : r.i; }); return rows;
+}
+function rpFilter(o, all) {   /* same rules as the report builder, run again from the saved settings */
+  const hasD = all.some(r => r.t != null), notes = [], mn = o.mn == null ? NaN : o.mn, mx = o.mx == null ? NaN : o.mx, q = o.q || '';
+  const t0 = o.df ? new Date(o.df + 'T00:00:00').getTime() : null, t1 = o.dt ? new Date(o.dt + 'T23:59:59').getTime() : null;
+  let rows = all.filter(r => (o.hid || !r.c.hidden) && (!o.st || (o.st === 'due' ? r.bal > 0 : stOf(r) === o.st)) && (!o.a || r.addr === o.a) && (!o.s || r.src === o.s)
+    && (!q || (r.name + ' ' + r.phone + ' ' + r.addr).toLowerCase().indexOf(q) >= 0) && (isNaN(mn) || r.bal >= mn) && (isNaN(mx) || r.bal <= mx) && (!hasD || ((t0 == null || (r.t != null && r.t >= t0)) && (t1 == null || (r.t != null && r.t <= t1)))));
+  if (o.tid !== 'summary') { if (o.sort && RSORT[o.sort]) rows.sort(RSORT[o.sort]); if (o.top > 0) rows = rows.slice(0, o.top); }
+  if (o.st) notes.push(rl('rStatus') + ': ' + o.stTxt); if (o.a) notes.push(rl('rAddr') + ': ' + o.a); if (o.s) notes.push(rl('rSrc') + ': ' + o.s); if (q) notes.push('"' + o.qRaw + '"');
+  if (!isNaN(mn)) notes.push(rl('rMin') + ' \u2265 ' + money(mn)); if (!isNaN(mx)) notes.push(rl('rMax') + ' \u2264 ' + money(mx)); if (o.tid !== 'summary' && o.top > 0) notes.push('Top ' + o.top);
+  if (hasD && o.df) notes.push(rl('rFrom') + ' ' + fmtDate(o.df)); if (hasD && o.dt) notes.push(rl('rTo') + ' ' + fmtDate(o.dt));
+  return { rows, notes };
+}
+function lvDoc(e, rows, notes) {   /* no phone numbers in here, on purpose */
+  const f = e.fl;
+  return { ownerUid: user.uid, shopName: SHOP_NAME, typeId: e.o.tid, ttl: typeTitle(e.o.tid), g: e.o.g, notes, gen: stamp(), no: e.no, lang: lang(), count: rows.length, gt: f.gt, rs: f.rs, ns: f.ns, sb: f.sb, big: f.big, fill: f.fill, qr: f.qr, live: true, hp: true, upd: Date.now(), expiresAt: e.exp, createdAt: serverTimestamp(),
+    rows: rows.map(r => f.rs ? { n: r.name, a: r.addr, s: r.src, d: r.due, u: r.paid, l: r.sl } : { n: r.name, a: r.addr, s: r.src, d: r.due, u: r.paid }) };
+}
+const lvSig = (rows, notes) => JSON.stringify([notes, rows.map(r => [r.name, r.addr, r.src, r.due, r.paid, r.sl])]);
+async function lvSync(data) {
+  LIVE = LIVE.filter(e => (+e.exp || 0) > Date.now()); const all = rpMapRows(data || {});
+  for (const e of LIVE) {
+    try {
+      const r = rpFilter(e.o, all); if (r.rows.length > 2500) continue;
+      const sig = lvSig(r.rows, r.notes); if (sig === e.sig) continue;
+      await setDoc(doc(db, 'site_public', 'rpt-' + e.id), lvDoc(e, r.rows, r.notes)); e.sig = sig;
+    } catch (err) { console.warn('live link update failed', err); }
+  }
+  if (!LIVE.length) lvUnwatch();
+}
+function lvWatch() {
+  if (LV_UN || !LIVE.length || !user) return;
+  LV_UN = onSnapshot(doc(db, 'shops', user.uid), snap => { clearTimeout(LV_T); LV_T = setTimeout(() => lvSync(snap.exists() ? snap.data() : {}), 1500); }, e => console.warn(e));
+}
+function lvUnwatch() { if (LV_UN) { try { LV_UN(); } catch (e) {} LV_UN = null; } }
+function lvDraw() {
+  const box = document.getElementById('lvBox'); if (!box) return; LIVE = LIVE.filter(e => (+e.exp || 0) > Date.now());
+  box.innerHTML = !LIVE.length ? '' : '<div class="lv-h"><b>' + esc(rl('lvH')) + '</b><span class="muted">' + esc(rl('lvNote')) + '</span></div>' + LIVE.map(e => { const u = REPORT_VIEW_URL + '?r=' + e.id;
+    return '<div class="lv-row"><div class="lv-t"><b>' + esc(typeTitle(e.o.tid)) + '</b> \u2022 ' + esc(e.no) + '<br><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a></div><span class="th-btns"><button type="button" class="th-btn" data-lvc="' + esc(e.id) + '">' + esc(rl('lvCopy')) + '</button><button type="button" class="th-btn" data-lvs="' + esc(e.id) + '">' + esc(rl('lvStop')) + '</button></span></div>'; }).join('');
+}
+const RB_LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
 async function tabReports() {
   const fld = (id, lbl, ctl) => '<div class="fg" id="w_' + id + '"><label for="' + id + '">' + esc(lbl) + '</label>' + ctl + '</div>';
   const sel = (id, arr) => '<select id="' + id + '">' + arr.map(a => '<option value="' + a[0] + '">' + esc(a[1]) + '</option>').join('') + '</select>';
@@ -3266,7 +3320,7 @@ async function tabReports() {
     + '<label id="rpFillW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpFill" type="checkbox" checked> ' + esc(rl('rLong')) + '</label>'
     + '<label id="rpQRW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpQR" type="checkbox" checked> ' + esc(rl('rQRh')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
-    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr rp-act" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-ref rp-print nr rp-act" id="rpPr" disabled><span class="bl">' + RB_PRN + esc(rl('rPrint')) + '</span></button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
+    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div class="lv-box" id="lvBox"></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr rp-act" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-ref rp-print nr rp-act" id="rpPr" disabled><span class="bl">' + RB_PRN + esc(rl('rPrint')) + '</span></button><button type="button" class="btn-ref nr rp-act" id="rpLv" disabled><span class="bl">' + RB_LINK + esc(rl('lvShare')) + '</span></button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
@@ -3278,6 +3332,7 @@ async function tabReports() {
     $('#rpH').checked = true; $('#rpRS').checked = false; $('#rpG').checked = true; $('#rpNS').checked = true; $('#rpSB').checked = true; $('#rpBig').checked = true; $('#rpFill').checked = true; $('#rpQR').checked = true;
     setMsg('rpMsg', ''); syncCtl();
   });
+  const rpOpts = () => { const n = x => isNaN(x) ? null : x, tid = $('#rpT').value; return { tid, st: $('#rpSt').value, stTxt: $('#rpSt').selectedOptions[0].textContent, a: $('#rpA').value, s: $('#rpS').value, q: $('#rpQ').value.trim().toLowerCase(), qRaw: $('#rpQ').value.trim(), sort: $('#rpSort').value, mn: n(parseFloat($('#rpMin').value)), mx: n(parseFloat($('#rpMax').value)), top: n(parseInt($('#rpN').value, 10)) || 0, g: tid === 'summary' ? '' : $('#rpGrp').value, hid: $('#rpH').checked, df: $('#rpF').value, dt: $('#rpTo').value }; };
   const gen = async () => {
     if (!rpRows) return; setMsg('rpMsg', ''); $('#rpLink').textContent = '';
     const tid = $('#rpT').value, st = $('#rpSt').value, a = $('#rpA').value, s = $('#rpS').value, q = $('#rpQ').value.trim().toLowerCase(), sort = $('#rpSort').value;
@@ -3291,26 +3346,25 @@ async function tabReports() {
     if (st) notes.push(rl('rStatus') + ': ' + $('#rpSt').selectedOptions[0].textContent); if (a) notes.push(rl('rAddr') + ': ' + a); if (s) notes.push(rl('rSrc') + ': ' + s); if (q) notes.push('"' + $('#rpQ').value.trim() + '"');
     if (!isNaN(mn)) notes.push(rl('rMin') + ' \u2265 ' + money(mn)); if (!isNaN(mx)) notes.push(rl('rMax') + ' \u2264 ' + money(mx)); if (tid !== 'summary' && top > 0) notes.push('Top ' + top);
     if (hasD && df) notes.push(rl('rFrom') + ' ' + fmtDate(df)); if (hasD && dt) notes.push(rl('rTo') + ' ' + fmtDate(dt));
-    $('#rpPr').disabled = true; rpHtml = ''; $('#rpOut').innerHTML = '';
+    $('#rpPr').disabled = true; if ($('#rpLv')) $('#rpLv').disabled = true; rpHtml = ''; $('#rpOut').innerHTML = '';
     if (!rows.length) { setMsg('rpMsg', rl('rNone')); return; }
     if (rows.length > 2500) { setMsg('rpMsg', rl('rTooMany')); return; }
     await loadQR();
     const id = rid(), url = REPORT_VIEW_URL + '?r=' + id, gs = stamp();
-    rpDoc = { id, typeId: tid, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: tid === 'full' ? $('#rpG').checked : false, rs: tid !== 'summary' && $('#rpRS').checked, ns: tid === 'summary' || $('#rpNS').checked, sb: tid === 'summary' || $('#rpSB').checked }; rpSaved = false;
+    rpDoc = { id, typeId: tid, g, notes, gen: gs, no: id.slice(0, 6).toUpperCase(), rows, gt: tid === 'full' ? $('#rpG').checked : false, rs: tid !== 'summary' && $('#rpRS').checked, ns: tid === 'summary' || $('#rpNS').checked, sb: tid === 'summary' || $('#rpSB').checked, big: $('#rpBig').checked, fill: $('#rpFill').checked, qr: $('#rpQR').checked, o: rpOpts() }; rpSaved = false;
     rpName = docFile('RPT-' + rpDoc.no, typeTitle(tid));
     rpIsPg = true; pgEnsure(); setMsg('rpMsg', rl('rLoad'));
     const cfg = pgCfg({ typeId: tid, g, rows, notes, gen: gs, no: rpDoc.no, url, ns: rpDoc.ns, rs: rpDoc.rs, sb: rpDoc.sb, gt: rpDoc.gt, big: $('#rpBig').checked, fill: $('#rpFill').checked, qr: $('#rpQR').checked });
     await pgFonts(cfg); rpHtml = pgBuild(cfg); setMsg('rpMsg', '');
     $('#rpOut').innerHTML = '<div class="muted" style="font-weight:700;margin:6px 0">' + esc(rl('cCount')) + ': ' + rows.length + '   |   Pages: ' + (rpHtml.match(/class="auto-page"/g) || []).length + '</div><div class="rp-view" id="rpView"><div class="rp-box" id="rpBox"><div class="rp-pages" id="rpPgs">' + rpHtml + '</div></div></div>';
     pgFit(); if (!window.__pgFitOn) { window.__pgFitOn = 1; window.addEventListener('resize', pgFit); }
-    $('#rpPr').disabled = false;
+    $('#rpPr').disabled = false; if ($('#rpLv')) $('#rpLv').disabled = false;
   };
   const load = async () => {
     rpRows = null; $('#rpGo').disabled = true; setMsg('rpMsg', rl('rLoad'));
     try {
       const snap = await getFresh(doc(db, 'shops', user.uid)); const d = snap.exists() ? (snap.data() || {}) : {};
-      rpRows = (Array.isArray(d.customers) ? d.customers : []).map((c, i) => { const due = +c.due || 0, paid = +c.paid || 0; return { c, i, sl: i + 1, t: cTime(c), name: String(c.name || '').trim(), due, paid, bal: Math.max(0, due - paid), phone: String(c.phone || '').trim(), addr: String(c.address || '').trim(), src: String(c.source == null ? '' : c.source).trim() }; });
-      const hasD = rpRows.some(r => r.t != null); rpRows.forEach(r => { r.k = hasD ? (r.t == null ? 0 : r.t) : r.i; });
+      rpRows = rpMapRows(d);
       if (!$('#rpT')) return; fill('#rpA', 'addr'); fill('#rpS', 'src'); setMsg('rpMsg', ''); $('#rpGo').disabled = false;
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rFail')); }
   };
@@ -3331,6 +3385,24 @@ async function tabReports() {
       out.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     }
   }); $('#rpRef').addEventListener('click', async e => { const b = e.currentTarget; b.classList.add('ld'); b.disabled = true; try { await load(); } finally { b.classList.remove('ld'); b.disabled = false; } });
+  $('#rpLv').addEventListener('click', async () => {
+    if (!rpDoc || !rpDoc.o) return; const b = $('#rpLv'); b.disabled = true; setMsg('rpMsg', '');
+    try {
+      const e = { id: rid(), o: rpDoc.o, fl: { gt: rpDoc.gt, rs: rpDoc.rs, ns: rpDoc.ns, sb: rpDoc.sb, big: rpDoc.big, fill: rpDoc.fill, qr: rpDoc.qr }, at: Date.now(), exp: Date.now() + LV_DAYS * 864e5 }; e.no = e.id.slice(0, 6).toUpperCase();
+      await setDoc(doc(db, 'site_public', 'rpt-' + e.id), lvDoc(e, rpDoc.rows, rpDoc.notes)); e.sig = lvSig(rpDoc.rows, rpDoc.notes);
+      LIVE.unshift(e); lvSave(); lvWatch(); lvDraw(); logAct('maint', 'live-link ' + e.no); setMsg('rpMsg', rl('lvOn'), 'ok');
+    } catch (err) { console.warn(err); setMsg('rpMsg', rl('lvFail') + ((err && err.code) ? ' (' + err.code + ')' : '')); }
+    if ($('#rpLv')) $('#rpLv').disabled = !rpDoc;
+  });
+  $('#lvBox').addEventListener('click', async e => {
+    const c = e.target.closest && e.target.closest('[data-lvc]'), x = e.target.closest && e.target.closest('[data-lvs]');
+    if (c) { const u = REPORT_VIEW_URL + '?r=' + c.getAttribute('data-lvc'); try { await navigator.clipboard.writeText(u); setMsg('rpMsg', rl('lvCopied'), 'ok'); } catch (err) { prompt('', u); } }
+    if (x && confirm(rl('lvAsk'))) {
+      const id = x.getAttribute('data-lvs'); try { await deleteDoc(doc(db, 'site_public', 'rpt-' + id)); } catch (err) { console.warn(err); }
+      LIVE = LIVE.filter(v => v.id !== id); lvSave(); if (!LIVE.length) lvUnwatch(); lvDraw();
+    }
+  });
+  lvDraw(); lvWatch();
   $('#rpPr').addEventListener('click', async () => {
     if (!rpHtml || !rpDoc) return; const b = $('#rpPr'); b.disabled = true; setMsg('rpMsg', '');
     try {
@@ -3338,7 +3410,7 @@ async function tabReports() {
       if (!rpSaved) {
         const rpExp = Date.now() + 60 * 864e5;
         await setDoc(doc(db, 'site_public', 'rpt-' + rpDoc.id), { ownerUid: user.uid, shopName: SHOP_NAME, typeId: rpDoc.typeId, ttl: typeTitle(rpDoc.typeId), g: rpDoc.g, notes: rpDoc.notes, gen: rpDoc.gen, no: rpDoc.no, lang: lang(), count: rpDoc.rows.length, gt: rpDoc.gt,
-          rs: rpDoc.rs, ns: rpDoc.ns, sb: rpDoc.sb, rows: rpDoc.rows.map(r => rpDoc.rs ? { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid, l: r.sl } : { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid }), expiresAt: rpExp, createdAt: serverTimestamp() });
+          rs: rpDoc.rs, ns: rpDoc.ns, sb: rpDoc.sb, big: rpDoc.big, fill: rpDoc.fill, qr: rpDoc.qr, rows: rpDoc.rows.map(r => rpDoc.rs ? { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid, l: r.sl } : { n: r.name, p: r.phone, a: r.addr, s: r.src, d: r.due, u: r.paid }), expiresAt: rpExp, createdAt: serverTimestamp() });
         rpSaved = true;
         try { const li = await rptIdx(); li.unshift({ id: rpDoc.id, ty: rpDoc.typeId, no: rpDoc.no, gen: rpDoc.gen, n: rpDoc.rows.length, at: Date.now(), exp: rpExp }); await rptPut(li.slice(0, RPT_MAX)); if ($('#rpList')) rptList(); } catch (e) { console.warn(e); }
       }
