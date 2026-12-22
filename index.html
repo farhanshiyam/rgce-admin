@@ -213,6 +213,18 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pv-box iframe{position:absolute;top:0;border:0;transform-origin:0 0;transition:opacity .35s}
 .pv-box.wait iframe{opacity:0}
 .pv-box.wait::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:3px solid #ccd;border-top-color:#2b579a;border-radius:50%;animation:sp .7s linear infinite}
+.pvc .pv-top{margin-bottom:0}
+.pv-tg{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:6px 4px;border-radius:6px}
+.pv-tg:focus-visible{outline:2px solid var(--primary)}
+.pv-tg svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}
+.pvc.open .pv-tg svg{transform:rotate(90deg)}
+.pvc .pv-re{opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.pvc.open .pv-re{opacity:1;visibility:visible}
+.pv-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,.8,.3,1)}
+.pvc.open .pv-body{grid-template-rows:1fr}
+.pv-in{overflow:hidden;min-height:0}
+.pvc.open .pv-in{padding-top:10px}
+@media (prefers-reduced-motion:reduce){.pv-body,.pv-tg svg{transition:none}}
 .pv-box.sv{height:420px}
 .pv-box.sv iframe{width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.th-row,.th-live,.th-btn,.pv-box iframe{transition:none}}
@@ -2058,8 +2070,8 @@ function gsCard() {
   const row = (k, v) => '<div class="crow"><div class="ck">' + k + '</div><div class="cv">' + v + '</div></div>';
   const tile = (l, v) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv" style="font-size:15px;line-height:1.35">' + v + '</div></div>';
   const GOI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-  const sv = (key, id) => '<div class="pv"><div class="pv-top"><b>' + K('Live preview', 'লাইভ প্রিভিউ') + '</b><span class="th-btns"><button type="button" class="th-btn" data-svr="' + key + '">' + K('Reload preview', 'প্রিভিউ রিলোড') + '</button></span></div>'
-    + '<div class="pv-box sv wait"><iframe id="sv_' + key + '" data-src="https://docs.google.com/spreadsheets/d/' + id + '/preview" title="' + key + ' sheet preview" loading="lazy" onload="this.parentNode.classList.remove(\'wait\')"></iframe></div></div>';
+  const sv = (key, id) => '<div class="pv pvc" data-pvc="' + key + '"><div class="pv-top"><button type="button" class="pv-tg" data-svt="' + key + '" aria-expanded="false" aria-controls="svb_' + key + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b>' + K('Live preview', 'লাইভ প্রিভিউ') + '</b></button><button type="button" class="th-btn pv-re" data-svr="' + key + '">' + K('Reload preview', 'প্রিভিউ রিলোড') + '</button></div>'
+    + '<div class="pv-body" id="svb_' + key + '"><div class="pv-in"><div class="pv-box sv wait"><iframe id="sv_' + key + '" data-src="https://docs.google.com/spreadsheets/d/' + id + '/preview" title="' + key + ' sheet preview" onload="this.parentNode.classList.remove(\'wait\')"></iframe></div></div></div></div>';
   const link = id => '<a class="btn-go" href="https://docs.google.com/spreadsheets/d/' + id + '/edit" target="_blank" rel="noopener">' + K('Open spreadsheet', 'স্প্রেডশীট খুলুন') + GOI + '</a>';
   const hist = id => '<div class="muted" style="font-weight:600;margin:12px 0 6px">' + K('Recent activity', 'সাম্প্রতিক কার্যকলাপ') + '</div><div class="tbl-wrap" id="' + id + '"></div>';
   $('#tabBody').insertAdjacentHTML('beforeend',
@@ -2111,8 +2123,14 @@ function gsCard() {
     $('#' + id).innerHTML = a.length ? '<table class="tbl" style="min-width:380px"><thead><tr><th>' + K('Time', 'সময়') + '</th><th>' + K('Result', 'ফল') + '</th><th>' + K('Value', 'মান') + '</th><th>' + K('Device', 'ডিভাইস') + '</th></tr></thead><tbody>'
       + a.map(e => '<tr><td>' + esc(dt(e.at)) + '</td><td><span class="pill ' + (e.ok ? 'on' : 'off') + '">' + esc(e.ok ? pt('OK', 'সফল') : pt('Failed', 'ব্যর্থ')) + '</span></td><td>' + esc(val(e)) + '</td><td>' + esc(e.by || '—') + '</td></tr>').join('') + '</tbody></table>' : '';
   };
-  const svLoad = key => { const f = $('#sv_' + key); if (!f) return; f.parentNode.classList.add('wait'); f.src = f.dataset.src + '?t=' + Date.now(); };
-  ['cust', 'txn'].forEach(k => { svLoad(k); const b = document.querySelector('[data-svr="' + k + '"]'); if (b) b.addEventListener('click', () => svLoad(k)); });
+  const svOpen = {};
+  const svLoad = key => { const f = $('#sv_' + key); if (!f || !svOpen[key]) return; f.parentNode.classList.add('wait'); f.src = f.dataset.src + '?t=' + Date.now(); };
+  const svToggle = key => {
+    const w = document.querySelector('[data-pvc="' + key + '"]'), b = w.querySelector('.pv-tg'); svOpen[key] = !svOpen[key];
+    w.classList.toggle('open', svOpen[key]); b.setAttribute('aria-expanded', svOpen[key]);
+    if (svOpen[key]) svLoad(key);   /* loads only when opened, and always fresh */
+  };
+  ['cust', 'txn'].forEach(k => { document.querySelector('[data-svt="' + k + '"]').addEventListener('click', () => svToggle(k)); document.querySelector('[data-svr="' + k + '"]').addEventListener('click', () => svLoad(k)); });
   const paintSrc = () => {
     if (!$('#srcTbl') || window.__srcLoading) return;
     const cellOf = (list, valOf) => {
