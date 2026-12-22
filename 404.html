@@ -5195,7 +5195,7 @@ onAuthStateChanged(auth, u => {
   var N = [70,97,114,104,97,110,32,84,97,110,122,105,100,32,83,104,105,121,97,109], L = [80,111,119,101,114,101,100,32,98,121];
   var str = function (a) { return String.fromCharCode.apply(null, a); };
   var HS = 'display:block!important;visibility:visible!important;opacity:1!important;position:static!important;float:none!important;transform:none!important;clip:auto!important;clip-path:none!important;filter:none!important;width:auto!important;height:auto!important;min-height:46px!important;max-height:none!important;margin:auto 0 0!important;padding:0!important;overflow:visible!important;pointer-events:auto!important;z-index:auto!important;order:99!important';
-  var host = null, root = null, busy = false, ver = '', VK = 'rgce_adm_ver', VT = 'rgce_adm_ver_at3';
+  var host = null, root = null, busy = false, ver = '', VK = 'rgce_adm_ver', VT = 'rgce_adm_ver_at4';
   try { ver = localStorage.getItem(VK) || ''; } catch (e) {}
   function build() {
     var h = document.createElement('div'); h.id = 'pwr'; h.setAttribute('style', HS);
@@ -5228,9 +5228,13 @@ onAuthStateChanged(auth, u => {
      so every update shows a new version and nothing is edited by hand. The last value is kept for the next start and for offline use. Checked at most every 10 minutes. */
   function setVer(v) { ver = v; try { var s = root && root.querySelector('small'); if (s) s.textContent = v; } catch (e) {} }
   function fp(t) { var x = 2166136261, i; for (i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return ('00000' + x.toString(36)).slice(-5).toUpperCase(); }
-  function get(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('x'); var lm = r.headers.get('last-modified'); return r.text().then(function (t) { return { t: t, lm: lm }; }); }); }
+  function get(u) {   /* ?_v=... skips the service worker's saved copy; a small HEAD request is enough to read the deploy time */
+    var q = u + (u.indexOf('?') < 0 ? '?' : '&') + '_v=' + Date.now();
+    var full = function () { return fetch(q, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('x'); var lm = r.headers.get('last-modified'); return r.text().then(function (t) { return { t: t, lm: lm }; }); }); };
+    return fetch(q, { method: 'HEAD', cache: 'no-store' }).then(function (r) { var lm = r.headers.get('last-modified'); return r.ok && lm ? { t: '', lm: lm } : full(); }).catch(full);
+  }
   function runVer() {
-    try { if (ver && Date.now() - (+localStorage.getItem(VT) || 0) < 600000) return; } catch (e) {}
+    try { if (ver && Date.now() - (+localStorage.getItem(VT) || 0) < 15000) return; } catch (e) {}
     var base = window.__rgceBase || location.pathname.replace(/[^\/]*$/, '');
     get(base + 'index.html').catch(function () { return get(base); }).then(function (o) {
       var d = o.lm ? new Date(o.lm) : null, p2 = function (n) { return ('0' + n).slice(-2); };   /* v26L19-P0414 = year 26, month letter (A=Jan..L=Dec), day 19, P/A, 12-hour time 04:14 */
