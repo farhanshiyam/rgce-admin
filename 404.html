@@ -3,6 +3,7 @@
 <html lang="en">
 <head>
 <script>
+try { var __rt = localStorage.getItem('rgce_adm_tbl'); if (__rt && __rt !== 'word') document.documentElement.setAttribute('data-rt', __rt); } catch (e) {}   /* admin-only customer table design (device setting) */
 /* Server-time correction: a phone's clock can be wrong. Date.now() and new Date() now follow the web server's clock (HTTP Date header), checked at start, every 10 minutes and when the app comes back to the screen. */
 (function () {
   var raw = Date.now.bind(Date), off = 0;
@@ -234,6 +235,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .th-btn.main.ld{cursor:progress;opacity:.75}
 #rsUndo{opacity:0;visibility:hidden}
 #rsUndo.show{opacity:1;visibility:visible}
+#raUndo{opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#raUndo.show{opacity:1;visibility:visible}
 .pv{margin-top:18px;border-top:1px solid var(--border);padding-top:14px}
 .pv-top{margin-bottom:10px}
 .pv-seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
@@ -492,6 +495,33 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 .pager{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.pager span:last-child{display:flex;gap:8px;align-items:center}
 :root[data-theme="dark"] .cu2{background:#1e1e1e;color:#e8e8e8}:root[data-theme="dark"] .cu2 th{background:#2b2b2b;color:#e8e8e8}:root[data-theme="dark"] .cu2 td small{color:#b8c4d1}:root[data-theme="dark"] .cu2 tfoot td{background:#262626}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .cu2{background:#1e1e1e;color:#e8e8e8}:root:not([data-theme="light"]) .cu2 th{background:#2b2b2b;color:#e8e8e8}:root:not([data-theme="light"]) .cu2 td small{color:#b8c4d1}:root:not([data-theme="light"]) .cu2 tfoot td{background:#262626}}
+/* admin-only customer table designs (picked on the Register design page, kept on this device) */
+:is(:root,.rtp)[data-rt] .cu2{background:transparent;color:var(--text)}
+:is(:root,.rtp)[data-rt] .cu2 th,:is(:root,.rtp)[data-rt] .cu2 tfoot td{color:var(--text)}
+:is(:root,.rtp)[data-rt="clean"] .cu2 th,:is(:root,.rtp)[data-rt="clean"] .cu2 td{border:0;border-bottom:1px solid var(--border);padding:10px 12px}
+:is(:root,.rtp)[data-rt="clean"] .cu2 th{background:transparent;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border)}
+:is(:root,.rtp)[data-rt="clean"] .cu2 tfoot td{background:transparent;border-top:2px solid var(--border)}
+:is(:root,.rtp)[data-rt="clean"] .cu2 td small{color:var(--muted)}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 th,:is(:root,.rtp)[data-rt="zebra"] .cu2 td{border:1px solid var(--border)}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 th{background:color-mix(in srgb,var(--primary) 16%,transparent)}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 5%,transparent)}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 tfoot td{background:color-mix(in srgb,var(--primary) 10%,transparent)}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 td small{color:var(--muted)}
+:is(:root,.rtp)[data-rt="compact"] .cu2{font-size:10pt}
+:is(:root,.rtp)[data-rt="compact"] .cu2 th,:is(:root,.rtp)[data-rt="compact"] .cu2 td{border:1px solid var(--border);padding:2px 6px}
+:is(:root,.rtp)[data-rt="compact"] .cu2 th{background:color-mix(in srgb,var(--text) 8%,transparent)}
+:is(:root,.rtp)[data-rt="compact"] .cu2 tfoot td{background:color-mix(in srgb,var(--text) 5%,transparent)}
+:is(:root,.rtp)[data-rt="compact"] .cu2 td small{color:var(--muted)}
+:is(:root,.rtp)[data-rt="soft"] .cu2{border-collapse:separate;border-spacing:0 6px}
+:is(:root,.rtp)[data-rt="soft"] .cu2 th{border:0;background:transparent;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+:is(:root,.rtp)[data-rt="soft"] .cu2 td{border:0;background:color-mix(in srgb,var(--text) 5%,transparent);padding:10px 12px}
+:is(:root,.rtp)[data-rt="soft"] .cu2 td:first-child{border-radius:8px 0 0 8px}:is(:root,.rtp)[data-rt="soft"] .cu2 td:last-child{border-radius:0 8px 8px 0}
+:is(:root,.rtp)[data-rt="soft"] .cu2 tbody tr:hover td{background:color-mix(in srgb,var(--primary) 12%,transparent)}
+:is(:root,.rtp)[data-rt="soft"] .cu2 tfoot td{background:transparent;border:0}
+:is(:root,.rtp)[data-rt="soft"] .cu2 td small{color:var(--muted)}
+.rtp{margin-top:14px;padding:10px;border:1px solid var(--border);border-radius:10px;overflow-x:auto}
+.rtp .cu2{min-width:520px}
+.rtp .cu2 th{cursor:default}
 .ac-card{padding:0;overflow:hidden}
 .ac-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px 20px;border:0;background:var(--bg);color:inherit;font:inherit;cursor:pointer;text-align:left}
 .ac-toggle[aria-expanded="true"]{border-bottom:1px solid var(--border)}
@@ -2283,7 +2313,7 @@ function subPage(fn) { $('#tabBody').innerHTML = ''; fn(); const c = $('#tabBody
 function tabMainCtl() { subPage(mainCtlCard); }
 function tabMove() { subPage(mvCard); }
 function tabGSheet() { subPage(gsCard); }
-function tabRegDesign() { subPage(regStyleCard); }
+function tabRegDesign() { subPage(regDesignPage); }
 function tabInvRules() { subPage(invRulesCard); }
 function tabShopNote() { subPage(() => {
   mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
@@ -3930,6 +3960,65 @@ function renderList() {
 
 /* ---------- tab: public due status ---------- */
 let dueOff = false, dueIds = [];
+/* ---------- admin-only customer table design (kept on this device; the public site is not touched) ---------- */
+/* The choice lives on the server (app_settings/admin_ui, owner only: the same collection and rules as the other admin settings), so every device that signs in gets it.
+   The copy in this browser is only a cache, so the page paints in the right design before the server answers. */
+const TBL_ALL = ['word', 'clean', 'zebra', 'compact', 'soft'];
+let tblCur = (() => { try { const v = localStorage.getItem('rgce_adm_tbl'); return TBL_ALL.indexOf(v) < 0 ? 'word' : v; } catch (e) { return 'word'; } })(), tblUn = null, tblMig = false;
+function tblApply(v) {
+  if (TBL_ALL.indexOf(v) < 0) v = 'word'; tblCur = v;
+  try { localStorage.setItem('rgce_adm_tbl', v); } catch (e) {}
+  if (v === 'word') document.documentElement.removeAttribute('data-rt'); else document.documentElement.setAttribute('data-rt', v);
+  if (window.__raRefresh) window.__raRefresh();
+}
+function tblWatch() {
+  if (tblUn || !user) return;
+  const ref = doc(db, 'app_settings', 'admin_ui');
+  try {
+    tblUn = onSnapshot(ref, sn => {
+      if (sn.metadata.hasPendingWrites) return;
+      const d = sn.exists() ? (sn.data() || {}) : {};
+      if (typeof d.tbl === 'string') { if (d.tbl !== tblCur) tblApply(d.tbl); }
+      else if (!tblMig && tblCur !== 'word' && !sn.metadata.fromCache) { tblMig = true; setDoc(ref, { tbl: tblCur, ownerUid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(e => console.warn('admin_ui save', e && e.code)); }   // a choice made earlier on this device moves to the server once
+    }, e => console.warn('admin_ui', e && e.code));
+  } catch (e) { console.warn(e); }
+}
+function tblUnwatch() { if (tblUn) { try { tblUn(); } catch (e) {} tblUn = null; } tblMig = false; }
+function regAdminCard() {
+  const ALL = TBL_ALL; let cur = tblCur, sel = cur, busy = false;
+  const nm = { word: pt('Word grid', 'ওয়ার্ড গ্রিড'), clean: pt('Clean lines', 'পরিষ্কার লাইন'), zebra: pt('Striped rows', 'ডোরাকাটা সারি'), compact: pt('Compact', 'ছোট ও ঘন'), soft: pt('Soft rows', 'নরম সারি') };
+  const ds = { word: pt('Boxed grid like MS Word (current).', 'এমএস ওয়ার্ডের মতো ঘর-ঘর গ্রিড (বর্তমান)।'), clean: pt('Only light lines between rows. Calm and modern.', 'শুধু সারির মাঝে হালকা লাইন। শান্ত ও আধুনিক।'), zebra: pt('Alternate rows shaded, easy to follow across.', 'একটা পরপর সারিতে হালকা রং, পাশাপাশি পড়া সহজ।'), compact: pt('Smaller and tighter, more customers on screen.', 'ছোট ও ঘন, স্ক্রিনে বেশি কাস্টমার ধরে।'), soft: pt('Each row is a soft rounded strip.', 'প্রতিটা সারি নরম গোল পট্টির মতো।') };
+  const row = v => '<label class="th-row"><input type="radio" name="raTheme" value="' + v + '"><span class="th-info"><b>' + esc(nm[v]) + '</b><small>' + esc(ds[v]) + '</small></span><em class="th-live">' + esc(pt('In use', 'চালু আছে')) + '</em></label>';
+  const smp = [[1, 'Customer 1', 'Address A', 8475, 0], [2, 'Customer 2', 'Address B', 680, 200], [3, 'Customer 3', 'Address C', 1010, 1010], [4, 'Customer 4', 'Address D', 1770, 500]];
+  const tbl = '<table class="cu2"><thead><tr><th>SL</th><th>' + esc(pt('Customer Name', 'কাস্টমারের নাম')) + '</th><th>' + esc(pt('Address', 'ঠিকানা')) + '</th><th>' + esc(pt('Total Due', 'মোট বাকি')) + '</th><th>' + esc(pt('Total Paid', 'মোট জমা')) + '</th><th>' + esc(pt('Current Due', 'বর্তমান বাকি')) + '</th></tr></thead><tbody>'
+    + smp.map(r => '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '<small>' + esc(pt('sample', 'নমুনা')) + '</small></td><td>' + esc(r[2]) + '</td><td>' + r[3].toLocaleString() + '</td><td>' + (r[4] ? r[4].toLocaleString() : '') + '</td><td>' + Math.max(0, r[3] - r[4]).toLocaleString() + '</td></tr>').join('')
+    + '</tbody></table>';
+  $('#tabBody').insertAdjacentHTML('beforeend', '<div class="card"><h2>' + esc(pt('Admin app customer table design', 'অ্যাডমিন অ্যাপের কাস্টমার টেবিল ডিজাইন')) + '</h2>'
+    + '<p class="muted">' + esc(pt('Changes only how the Customers table looks inside this admin app. It is saved on the server, so every device you sign in on shows the same design. The public website is not affected.', 'শুধু এই অ্যাডমিন অ্যাপে কাস্টমার টেবিলের চেহারা বদলায়। সার্ভারে সেভ হয়, তাই যে ডিভাইসেই লগইন করুন একই ডিজাইন দেখাবে। পাবলিক ওয়েবসাইটে কোনো প্রভাব পড়ে না।')) + '</p>'
+    + '<div class="th-list" role="radiogroup">' + ALL.map(row).join('') + '</div>'
+    + '<div class="th-bar"><span id="raHint" aria-live="polite"></span><span class="th-btns"><button type="button" class="th-btn" id="raUndo">' + esc(pt('Cancel', 'বাতিল')) + '</button><button type="button" class="th-btn main" id="raApply" disabled>' + esc(pt('Apply design', 'ডিজাইন চালু করুন')) + '</button></span></div>'
+    + '<div class="msg" id="raMsg" role="status"></div><div class="rtp" id="raPv">' + tbl + '</div></div>');
+  const radios = Array.from(document.querySelectorAll('input[name="raTheme"]')), pv = $('#raPv');
+  const paint = () => {
+    radios.forEach(r => { r.checked = r.value === sel; r.parentNode.classList.toggle('live', r.value === cur); });
+    if (sel === 'word') pv.removeAttribute('data-rt'); else pv.setAttribute('data-rt', sel);
+    const ch = sel !== cur; $('#raApply').disabled = !ch || busy; $('#raUndo').classList.toggle('show', ch && !busy);
+    $('#raHint').textContent = ch ? pt('Previewing: ', 'প্রিভিউ: ') + nm[sel] : pt('No pending change', 'কোনো পরিবর্তন বাকি নেই');
+  };
+  radios.forEach(r => r.addEventListener('change', () => { sel = r.value; setMsg('raMsg', ''); paint(); }));
+  $('#raUndo').addEventListener('click', () => { sel = cur; paint(); });
+  $('#raApply').addEventListener('click', async () => {
+    if (busy || sel === cur) return; busy = true; setMsg('raMsg', ''); paint(); $('#raApply').classList.add('ld');
+    try {
+      await withTimeout(setDoc(doc(db, 'app_settings', 'admin_ui'), { tbl: sel, ownerUid: user.uid, updatedAt: serverTimestamp() }, { merge: true }), 12000);
+      cur = sel; tblApply(sel); setMsg('raMsg', pt('Saved on the server. Every device will show this design.', 'সার্ভারে সেভ হয়েছে। সব ডিভাইসে এই ডিজাইন দেখাবে।'), 'ok');
+    } catch (e) { console.warn(e); setMsg('raMsg', pt('Could not save', 'সেভ করা যায়নি') + ((e && e.code) ? ' (' + e.code + ')' : '') + (e && e.code === 'permission-denied' ? pt('. Publish the latest Firestore rules (app_settings).', '। সর্বশেষ Firestore রুলস (app_settings) Publish করুন।') : '')); }
+    busy = false; $('#raApply').classList.remove('ld'); paint();
+  });
+  window.__raRefresh = () => { if (!$('#raPv')) { window.__raRefresh = null; return; } cur = tblCur; if (!busy) sel = cur; paint(); };
+  paint();
+}
+function regDesignPage() { regAdminCard(); regStyleCard(); }
 /* ---------- customer register design switch (public doc site_public/ui-style; the main app reads it) ---------- */
 function regStyleCard() {
   const ref = () => doc(db, 'site_public', 'ui-style'); let cur = 'word', sel = 'word', ready = false, busy = false;
@@ -5156,10 +5245,10 @@ function lvDescribe(oc, nc) {
   Object.keys(o).forEach(k => { if (!n[k]) out.push(((o[k] && o[k].name) || 'Customer') + ' (deleted)'); });
   return out;
 }
-function lvStop() { if (LV.unsub) { try { LV.unsub(); } catch (e) {} } LV.unsub = null; LV.base = null; LV.uid = ''; }
+function lvStop() { if (LV.unsub) { try { LV.unsub(); } catch (e) {} } LV.unsub = null; LV.base = null; LV.uid = ''; tblUnwatch(); }
 function lvStart() {
   if (!user || (LV.unsub && LV.uid === user.uid)) return;
-  lvStop(); LV.uid = user.uid;
+  lvStop(); LV.uid = user.uid; tblWatch();
   try {
     LV.unsub = SDK.onSnapshot(doc(db, 'shops', user.uid), snap => {
       if (!snap.exists() || snap.metadata.hasPendingWrites) return;
