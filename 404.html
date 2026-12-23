@@ -500,26 +500,39 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 :is(:root,.rtp)[data-rt] .cu2{background:transparent;color:var(--text)}
 :is(:root,.rtp)[data-rt] .cu2 th,:is(:root,.rtp)[data-rt] .cu2 tfoot td{color:var(--text)}
 :is(:root,.rtp)[data-rt="clean"] .cu2 th,:is(:root,.rtp)[data-rt="clean"] .cu2 td{border:0;border-bottom:1px solid var(--border);padding:10px 12px}
-:is(:root,.rtp)[data-rt="clean"] .cu2 th{background:transparent;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border)}
+:is(:root,.rtp)[data-rt="clean"] .cu2 th{background:var(--panel);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border)}
 :is(:root,.rtp)[data-rt="clean"] .cu2 tfoot td{background:transparent;border-top:2px solid var(--border)}
 :is(:root,.rtp)[data-rt="clean"] .cu2 td small{color:var(--muted)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 th,:is(:root,.rtp)[data-rt="zebra"] .cu2 td{border:1px solid var(--border)}
-:is(:root,.rtp)[data-rt="zebra"] .cu2 th{background:color-mix(in srgb,var(--primary) 16%,transparent)}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 th{background:color-mix(in srgb,var(--primary) 16%,var(--panel))}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 5%,transparent)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 tfoot td{background:color-mix(in srgb,var(--primary) 10%,transparent)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 td small{color:var(--muted)}
 :is(:root,.rtp)[data-rt="compact"] .cu2{font-size:10pt}
 :is(:root,.rtp)[data-rt="compact"] .cu2 th,:is(:root,.rtp)[data-rt="compact"] .cu2 td{border:1px solid var(--border);padding:2px 6px}
-:is(:root,.rtp)[data-rt="compact"] .cu2 th{background:color-mix(in srgb,var(--text) 8%,transparent)}
+:is(:root,.rtp)[data-rt="compact"] .cu2 th{background:color-mix(in srgb,var(--text) 8%,var(--panel))}
 :is(:root,.rtp)[data-rt="compact"] .cu2 tfoot td{background:color-mix(in srgb,var(--text) 5%,transparent)}
 :is(:root,.rtp)[data-rt="compact"] .cu2 td small{color:var(--muted)}
 :is(:root,.rtp)[data-rt="soft"] .cu2{border-collapse:separate;border-spacing:0 6px}
-:is(:root,.rtp)[data-rt="soft"] .cu2 th{border:0;background:transparent;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+:is(:root,.rtp)[data-rt="soft"] .cu2 th{border:0;background:var(--panel);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
 :is(:root,.rtp)[data-rt="soft"] .cu2 td{border:0;background:color-mix(in srgb,var(--text) 5%,transparent);padding:10px 12px}
 :is(:root,.rtp)[data-rt="soft"] .cu2 td:first-child{border-radius:8px 0 0 8px}:is(:root,.rtp)[data-rt="soft"] .cu2 td:last-child{border-radius:0 8px 8px 0}
 :is(:root,.rtp)[data-rt="soft"] .cu2 tbody tr:hover td{background:color-mix(in srgb,var(--primary) 12%,transparent)}
 :is(:root,.rtp)[data-rt="soft"] .cu2 tfoot td{background:transparent;border:0}
 :is(:root,.rtp)[data-rt="soft"] .cu2 td small{color:var(--muted)}
+/* customer table: scroll box with a sticky header on wide screens, page numbers, page size */
+.cu-scroll{overflow-x:auto}
+.pg-ctl{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pager span.pg-ctl{display:inline-flex}
+.pg-size{display:inline-flex;gap:6px;align-items:center;margin:0 8px 0 0;font-size:13px}
+.pg-size select{min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:inherit;font:inherit}
+.pg-nums,.pager span.pg-nums{display:none;gap:4px;align-items:center}
+.pg-n{min-width:32px;height:32px;padding:0 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:inherit;font:600 13px/1 inherit;cursor:pointer}
+.pg-n:hover{border-color:var(--primary)}
+.pg-n.on{background:var(--primary);border-color:var(--primary);color:#fff;cursor:default}
+.pg-dots{padding:0 4px;color:var(--muted)}
+@media (min-width:700px){.pg-nums,.pager span.pg-nums{display:inline-flex}.pg-cur{display:none}}
+@media (min-width:900px){.cu-scroll{max-height:calc(100vh - 330px);min-height:320px;overflow:auto}.cu-scroll .cu2 th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)}}
 .rtp{margin-top:14px;padding:10px;border:1px solid var(--border);border-radius:10px;overflow-x:auto}
 .rtp .cu2{min-width:520px}
 .rtp .cu2 th{cursor:default}
@@ -2878,7 +2891,7 @@ async function tabCustomers() {
         if (!same) sheetQueue();
         if (same) { setMsg('mvMsg', pt('Already at this serial.', 'আগে থেকেই এই সিরিয়ালে আছে।'), 'ok'); btn.disabled = false; return; }
         if (custList) { const li = custList.findIndex(x => x && String(x.id) === String(c.id)); if (li >= 0) { const it = custList.splice(li, 1)[0]; custList.splice(Math.min(newSl - 1, custList.length), 0, it); } }
-        cuSort = 'sl'; cuDir = 1; if (!q.value.trim()) cuPage = Math.ceil(newSl / 30);
+        cuSort = 'sl'; cuDir = 1; if (!q.value.trim()) cuPage = Math.ceil(newSl / (perNow() || newSl));
         closeModal(); draw();
         adminToast(pt('Moved to SL ' + newSl + '.', 'SL ' + newSl + '-এ সরানো হয়েছে।'));
       } catch (e) { console.warn('move customer', e); setMsg('mvMsg', errText(e)); btn.disabled = false; }
@@ -2915,16 +2928,20 @@ async function tabCustomers() {
       .sort((x, y) => cuDir * (typeof x[cuSort] === 'number' ? x[cuSort] - y[cuSort] : String(x[cuSort]).localeCompare(String(y[cuSort]))));
     info.textContent = '';
     if (!hit.length) { box.innerHTML = ''; info.textContent = t('cuNone'); return; }
-    const pages = Math.max(1, Math.ceil(hit.length / 30)); cuPage = Math.min(Math.max(cuPage, 1), pages);
-    const start = (cuPage - 1) * 30, shown = hit.slice(start, start + 30);
+    const per = perNow(), size = per || hit.length, pages = Math.max(1, Math.ceil(hit.length / size)); cuPage = Math.min(Math.max(cuPage, 1), pages);
+    const start = (cuPage - 1) * size, shown = hit.slice(start, start + size);
     let tb = 0, tp = 0, tc = 0; hit.forEach(r => { tb += r.due; tp += r.paid; tc += r.cur; });
     const H = [['sl', 'SL', 'ক্রম'], ['name', 'Customer Name', 'কাস্টমারের নাম'], ['address', 'Address', 'ঠিকানা'], ['source', 'Source', 'সোর্স'], ['status', 'Status', 'অবস্থা'], ['due', 'Total Due', 'মোট বাকি'], ['paid', 'Total Paid', 'মোট পরিশোধ'], ['cur', 'Current Due', 'বর্তমান বাকি']];
     const btn = (k, i, en, bnT, ic) => '<button type="button" class="sb" data-' + k + '="' + i + '" title="' + esc(pt(en, bnT)) + '" aria-label="' + esc(pt(en, bnT) + ': ' + (shown[i].name || '')) + '">' + ico(ic) + esc(pt(en, bnT)) + '</button>';
-    box.innerHTML = '<table class="cu2"><thead><tr>' + H.map(h => '<th data-s="' + h[0] + '">' + esc(bn ? h[2] : h[1]) + (h[0] === cuSort ? (cuDir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th>' + esc(pt('Actions', 'অ্যাকশন')) + '</th></tr></thead><tbody>'
+    box.innerHTML = '<div class="cu-scroll"><table class="cu2"><thead><tr>' + H.map(h => '<th data-s="' + h[0] + '">' + esc(bn ? h[2] : h[1]) + (h[0] === cuSort ? (cuDir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th>' + esc(pt('Actions', 'অ্যাকশন')) + '</th></tr></thead><tbody>'
       + shown.map((r, i) => '<tr data-ro="' + i + '" tabindex="0"><td>' + r.sl + '</td><td>' + esc(r.name || '-') + (r.c.phone ? '<small>' + esc(r.c.phone) + '</small>' : '') + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.source) + '</td><td>' + esc(bn ? stBn[r.status] : r.status) + '</td><td>' + num0(r.due) + '</td><td>' + num0(r.paid) + '</td><td>' + num0(r.cur) + '</td>'
         + '<td><div class="acts">' + btn('ed', i, 'Edit', 'এডিট', 'pen') + btn('pm', i, 'Pay', 'পেমেন্ট', 'coin') + (mvOn() ? btn('mv', i, 'Move', 'মুভ', 'move') : '') + btn('sv', i, 'Slip', 'স্লিপ', 'doc') + '</div></td></tr>').join('')
-      + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td>' + num0(tb) + '</td><td>' + num0(tp) + '</td><td>' + num0(tc) + '</td><td></td></tr></tfoot></table>'
-      + '<div class="pager"><span>' + esc(pt('Showing ' + (start + 1) + ' to ' + (start + shown.length) + ' of ' + hit.length + ' customers', hit.length + ' জনের মধ্যে ' + (start + 1) + ' থেকে ' + (start + shown.length) + ' দেখানো হচ্ছে')) + '</span><span><button type="button" class="btn btn-sm" id="cuPrev"' + (cuPage <= 1 ? ' disabled' : '') + '>' + esc(pt('Previous', 'আগের')) + '</button><span>' + cuPage + ' / ' + pages + '</span><button type="button" class="btn btn-sm" id="cuNext"' + (cuPage >= pages ? ' disabled' : '') + '>' + esc(pt('Next', 'পরের')) + '</button></span></div>';
+      + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td>' + num0(tb) + '</td><td>' + num0(tp) + '</td><td>' + num0(tc) + '</td><td></td></tr></tfoot></table></div>'
+      + '<div class="pager"><span>' + esc(pt('Showing ' + (start + 1) + ' to ' + (start + shown.length) + ' of ' + hit.length + ' customers', hit.length + ' জনের মধ্যে ' + (start + 1) + ' থেকে ' + (start + shown.length) + ' দেখানো হচ্ছে')) + '</span><span class="pg-ctl"><label class="pg-size">' + esc(pt('Per page', 'প্রতি পেজে')) + ' <select id="cuPer">' + PER_OPTS.map(o => '<option value="' + o + '"' + (o === per ? ' selected' : '') + '>' + (o ? o : esc(pt('All', 'সব'))) + '</option>').join('') + '</select></label>'
+      + '<button type="button" class="btn btn-sm" id="cuPrev"' + (cuPage <= 1 ? ' disabled' : '') + '>' + esc(pt('Previous', 'আগের')) + '</button>'
+      + '<span class="pg-nums">' + pgList(cuPage, pages).map(n => n === 0 ? '<span class="pg-dots">\u2026</span>' : '<button type="button" class="pg-n' + (n === cuPage ? ' on' : '') + '" data-pg="' + n + '"' + (n === cuPage ? ' aria-current="page"' : '') + '>' + n + '</button>').join('') + '</span>'
+      + '<span class="pg-cur">' + cuPage + ' / ' + pages + '</span>'
+      + '<button type="button" class="btn btn-sm" id="cuNext"' + (cuPage >= pages ? ' disabled' : '') + '>' + esc(pt('Next', 'পরের')) + '</button></span></div>';
     box.querySelectorAll('th[data-s]').forEach(h => h.addEventListener('click', () => { const k = h.getAttribute('data-s'); cuDir = k === cuSort ? -cuDir : 1; cuSort = k; cuPage = 1; draw(); }));
     box.querySelectorAll('[data-sv]').forEach(b => b.addEventListener('click', () => showSlip(shown[+b.getAttribute('data-sv')].c)));
     box.querySelectorAll('tr[data-ro]').forEach(tr => {
@@ -2936,7 +2953,10 @@ async function tabCustomers() {
     box.querySelectorAll('[data-ed]').forEach(b => b.addEventListener('click', () => editCust(shown[+b.getAttribute('data-ed')].c)));
     box.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => moneyCust(shown[+b.getAttribute('data-pm')].c)));
     $('#cuPrev').addEventListener('click', () => { cuPage--; draw(); }); $('#cuNext').addEventListener('click', () => { cuPage++; draw(); });
+    box.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => { cuPage = +b.getAttribute('data-pg'); draw(); }));
+    $('#cuPer').addEventListener('change', e => { const v = +e.target.value; cuPage = 1; perApply(v); perSave(v); draw(); });
   };
+  const pgList = (cur, n) => { const set = {}; [1, n, cur - 2, cur - 1, cur, cur + 1, cur + 2].forEach(x => { if (x >= 1 && x <= n) set[x] = 1; }); const a = Object.keys(set).map(Number).sort((x, y) => x - y), out = []; a.forEach((x, i) => { if (i && x - a[i - 1] > 1) out.push(0); out.push(x); }); return out; };
   const load = async () => {
     custList = null; setMsg('cuMsg', ''); draw();
     try { const snap = await getFresh(doc(db, 'shops', user.uid)); const d = snap.exists() ? (snap.data() || {}) : {}; custList = Array.isArray(d.customers) ? d.customers : []; }
@@ -2944,6 +2964,12 @@ async function tabCustomers() {
     draw();
   };
   q.addEventListener('input', () => { cuPage = 1; draw(); });
+  window.__cuRedraw = () => { if ($('#cuTbl')) draw(); else window.__cuRedraw = null; };
+  if (!window.__cuKey) { window.__cuKey = 1; document.addEventListener('keydown', e => {   /* left / right arrow = previous / next page */
+    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || mdlClose) return;
+    if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    const b = document.getElementById(e.key === 'ArrowLeft' ? 'cuPrev' : 'cuNext'); if (b && !b.disabled) b.click();
+  }); }
   $('#cuRef').addEventListener('click', load);
   /* live: the table follows every change made in the main app or on another device */
   try {
@@ -3979,11 +4005,21 @@ function tblWatch() {
     tblUn = onSnapshot(ref, sn => {
       if (sn.metadata.hasPendingWrites) return;
       const d = sn.exists() ? (sn.data() || {}) : {};
+      if (typeof d.per === 'number' && d.per !== perPref) perApply(d.per);
       if (typeof d.tbl === 'string') { if (d.tbl !== tblCur) tblApply(d.tbl); }
       else if (!tblMig && tblCur !== 'word' && !sn.metadata.fromCache) { tblMig = true; setDoc(ref, { tbl: tblCur, ownerUid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(e => console.warn('admin_ui save', e && e.code)); }   // a choice made earlier on this device moves to the server once
     }, e => console.warn('admin_ui', e && e.code));
   } catch (e) { console.warn(e); }
 }
+const PER_OPTS = [30, 50, 100, 200, 0];   /* 0 = all */
+let perPref = (() => { try { const v = localStorage.getItem('rgce_adm_per'); return v === null ? null : (PER_OPTS.indexOf(+v) < 0 ? null : +v); } catch (e) { return null; } })();
+const perNow = () => perPref == null ? (window.matchMedia && matchMedia('(min-width: 900px)').matches ? 100 : 30) : perPref;
+function perApply(v) {
+  if (PER_OPTS.indexOf(v) < 0) return; perPref = v;
+  try { localStorage.setItem('rgce_adm_per', String(v)); } catch (e) {}
+  if (window.__cuRedraw) window.__cuRedraw();
+}
+function perSave(v) { if (!user) return; setDoc(doc(db, 'app_settings', 'admin_ui'), { per: v, ownerUid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(e => console.warn('admin_ui per', e && e.code)); }
 function tblUnwatch() { if (tblUn) { try { tblUn(); } catch (e) {} tblUn = null; } tblMig = false; }
 function regAdminCard() {
   const ALL = TBL_ALL; let cur = tblCur, sel = cur, busy = false;
