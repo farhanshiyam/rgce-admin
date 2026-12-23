@@ -768,8 +768,8 @@ const fmtDate = d => { if (!d) return ''; const p = String(d).split('-'); if (p.
 let user = null, tab = 'overview', booted = false;
 /* One clean address per section: .../rgce-admin/customers, .../rgce-admin/public-due ... (no # and no ?).
    GitHub Pages has no rewrites, so a tiny 404.html hands deep links back to this page (see 404.html). */
-const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', lists: 'address-source', access: 'add-customer-access', mainctl: 'main-app-control', regdesign: 'register-design', invrules: 'invoice-rules', shopnote: 'shop-notice', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing', dllog: 'download-log' };
-const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', lists: 'tLists', access: 'tAccess', mainctl: 'tMainCtl', regdesign: 'tRegDesign', invrules: 'tInvRules', shopnote: 'tShopNote', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose', dllog: 'tDlLog' };
+const ROUTE = { overview: 'overview', customers: 'customers', reports: 'reports', compare: 'compare', notices: 'notices', due: 'public-due', lists: 'address-source', access: 'add-customer-access', mainctl: 'main-app-control', regdesign: 'register-design', invrules: 'invoice-rules', chats: 'chats', polls: 'polls', pass: 'passwords', account: 'account', products: 'products', pay: 'payments', closing: 'daily-closing', dllog: 'download-log' };
+const LABEL = { overview: 'tOverview', customers: 'tCust', reports: 'tReports', compare: 'tCompare', notices: 'tNotices', due: 'tDue', lists: 'tLists', access: 'tAccess', mainctl: 'tMainCtl', regdesign: 'tRegDesign', invrules: 'tInvRules', chats: 'tChats', polls: 'tPolls', pass: 'tPass', account: 'tAccount', products: 'tProd', pay: 'tPay', closing: 'tClose', dllog: 'tDlLog' };
 const BASE = (() => {
   const seg = location.pathname.split('/'); const last = seg[seg.length - 1];
   if (Object.values(ROUTE).includes(last.toLowerCase()) || last.indexOf('.') > -1) seg.pop();
@@ -1476,7 +1476,7 @@ const ICON = {
 };
 const ico = k => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
 /* Site controls is a collapsible parent: its sub items (Address & Source, Add Customer access) stay closed until the arrow is used; opening one of them opens the group */
-const SIDE_SUBS = ['due', 'mainctl', 'regdesign', 'invrules', 'shopnote', 'lists', 'access', 'dllog', 'cmove', 'gsheet'];
+const SIDE_SUBS = ['due', 'mainctl', 'regdesign', 'invrules', 'lists', 'access', 'dllog', 'cmove', 'gsheet'];
 T.en.tDueChk = 'Due check'; T.bn.tDueChk = 'বাকি চেক'; T.en.tMove = 'Move option'; T.bn.tMove = 'Move অপশন'; T.en.tGSheet = 'Google Sheet'; T.bn.tGSheet = 'Google Sheet';
 ICON.cmove = ICON.move; ICON.gsheet = '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>';
 ICON.sitectl = ICON.due; ICON.due = '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'; ICON.pass = '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>'; ICON.reports = '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="9" y1="18" x2="9" y2="14"/><line x1="12" y1="18" x2="12" y2="10"/><line x1="15" y1="18" x2="15" y2="12"/>';   /* every sidebar item has its own icon */
@@ -1697,7 +1697,7 @@ function renderPanel() {
   if (location.pathname !== want || location.search || location.hash) { try { history.replaceState(null, '', want); } catch (e) {} }
   document.title = t(LABEL[tab]) + ' - ' + t('title');
   app.innerHTML = '<div id="tabBody"></div>';
-  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, cmove: tabMove, gsheet: tabGSheet, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, shopnote: tabShopNote, chats: tabChats, polls: tabPolls, account: tabAccount, ent: tabEnt, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing, dllog: tabDlLog })[tab]();
+  ({ overview: tabOverview, customers: tabCustomers, reports: tabReports, compare: tabCompare, notices: tabNotices, pass: tabPass, due: tabDue, cmove: tabMove, gsheet: tabGSheet, lists: tabLists, access: tabAccess, mainctl: tabMainCtl, regdesign: tabRegDesign, invrules: tabInvRules, chats: tabChats, polls: tabPolls, account: tabAccount, ent: tabEnt, products: tabProducts, orders: tabOrders, pay: tabPay, closing: tabClosing, dllog: tabDlLog })[tab]();
 }
 
 /* ---------- tab: products (images + products.json live in a GitHub repo folder; no Firebase Storage) ---------- */
@@ -2121,11 +2121,9 @@ T.en.tLists = 'Address & Source'; T.bn.tLists = 'ঠিকানা ও সো�
 ICON.mainctl = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>';
 ICON.regdesign = '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>';
 ICON.invrules = '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/>';
-ICON.shopnote = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>';
 T.en.tMainCtl = 'Main app control'; T.bn.tMainCtl = 'মূল অ্যাপ নিয়ন্ত্রণ';
 T.en.tRegDesign = 'Register design'; T.bn.tRegDesign = 'রেজিস্টার ডিজাইন';
 T.en.tInvRules = 'Invoice rules'; T.bn.tInvRules = 'ইনভয়েস নিয়ম';
-T.en.tShopNote = 'Shop notice'; T.bn.tShopNote = 'শপ বার্তা';
 /* Sub pages of Site controls. Each one shows the original card unchanged (same design, same settings), moved out of the Site controls page. */
 /* Customers table > Move button is a control: hidden by default, switched on/off in Site controls (kept on this device only) */
 const MV_KEY = 'rgce_adm_move';
@@ -2327,11 +2325,6 @@ function tabMove() { subPage(mvCard); }
 function tabGSheet() { subPage(gsCard); }
 function tabRegDesign() { subPage(regDesignPage); }
 function tabInvRules() { subPage(invRulesCard); }
-function tabShopNote() { subPage(() => {
-  mntCard('shop-site', 'Shop', lang() === 'bn' ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
-    lang() === 'bn' ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
-                    : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
-}); }
 /* sidebar page: Address & Source lists (route /address-source, a normal page of the app, no popup) */
 /* dropdown fields like the Add Customer app: a real dropdown, with "Other" to type a new value */
 function ddHtml(id, list, cur) {
@@ -3321,8 +3314,8 @@ const RB_X = rbS('<path d="M18 6 6 18M6 6l12 12"/>');
 const RB_DEL = rbS('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>');
 const RB_OPEN = rbS('<path d="M7 17 17 7M8 7h9v9"/>');
 /* ---------- live links: the online report follows the customer data while the admin app is open; phone numbers are never stored in it ---------- */
-Object.assign(RL.en, { lvShare: 'Share live link', lvH: 'Live links', lvNote: 'Updates by itself while the admin app is open. Phone numbers are never shared in a live link.', lvCopy: 'Copy link', lvCopied: 'Link copied', lvStop: 'Stop', lvAsk: 'Stop this live link? People who have it will see "not found".', lvOn: 'Live link is ready. Anyone with the link sees changes automatically (phone numbers hidden).', lvFail: 'Could not create the live link', lvExp: 'valid until' });
-Object.assign(RL.bn, { lvShare: 'লাইভ লিংক শেয়ার', lvH: 'লাইভ লিংক', lvNote: 'অ্যাডমিন অ্যাপ খোলা থাকলে নিজে থেকে আপডেট হয়। লাইভ লিংকে ফোন নম্বর কখনো শেয়ার হয় না।', lvCopy: 'লিংক কপি', lvCopied: 'লিংক কপি হয়েছে', lvStop: 'বন্ধ করুন', lvAsk: 'এই লাইভ লিংক বন্ধ করবেন? যাদের কাছে আছে তারা "পাওয়া যায়নি" দেখবে।', lvOn: 'লাইভ লিংক তৈরি। লিংকধারী যে কেউ বদল নিজে থেকে দেখবে (ফোন নম্বর লুকানো)।', lvFail: 'লাইভ লিংক তৈরি করা যায়নি', lvExp: 'মেয়াদ' });
+Object.assign(RL.en, { lvShare: 'Share live link', lvH: 'Live links', lvNote: 'Updates by itself while the admin app is open. Phone numbers are never shared in a live link.', lvCopy: 'Copy link', lvCopied: 'Link copied', lvStop: 'Stop', lvAsk: 'Stop this live link? People who have it will see "not found".', lvOn: 'Live link is ready. Anyone with the link sees changes automatically (phone numbers hidden).', lvFail: 'Could not create the live link' });
+Object.assign(RL.bn, { lvShare: 'লাইভ লিংক শেয়ার', lvH: 'লাইভ লিংক', lvNote: 'অ্যাডমিন অ্যাপ খোলা থাকলে নিজে থেকে আপডেট হয়। লাইভ লিংকে ফোন নম্বর কখনো শেয়ার হয় না।', lvCopy: 'লিংক কপি', lvCopied: 'লিংক কপি হয়েছে', lvStop: 'বন্ধ করুন', lvAsk: 'এই লাইভ লিংক বন্ধ করবেন? যাদের কাছে আছে তারা "পাওয়া যায়নি" দেখবে।', lvOn: 'লাইভ লিংক তৈরি। লিংকধারী যে কেউ বদল নিজে থেকে দেখবে (ফোন নম্বর লুকানো)।', lvFail: 'লাইভ লিংক তৈরি করা যায়নি' });
 const LV_KEY = 'rgce_live_links', LV_DAYS = 30;
 let LIVE = (() => { try { const x = JSON.parse(localStorage.getItem(LV_KEY) || '[]'); return Array.isArray(x) ? x.filter(e => e && e.id && e.o && (+e.exp || 0) > Date.now()) : []; } catch (e) { return []; } })();
 let LV_UN = null, LV_T = 0;
@@ -3908,7 +3901,15 @@ async function tabNotices() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('admH')) + '</h2><div class="msg" role="status">' + esc(t('loadFail')) + '</div><button class="btn btn-sm" id="nRetry">' + esc(t('dueRefresh')) + '</button></div>';
   $('#nRetry').addEventListener('click', tabNotices);
 }
-function buildNotices() {
+function buildNotices() { buildNotices0(); mntGroup(); }
+/* the shop website banner (moved here from Site controls > Shop notice; same data document, so the shop site behaves exactly as before) */
+function mntGroup() {
+  const bn = lang() === 'bn';
+  mntCard('shop-site', 'Shop', bn ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
+    bn ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
+       : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
+}
+function buildNotices0() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('admH')) + '</h2>'
     + '<label class="chk" style="margin-top:12px"><input type="checkbox" id="nTk"><span>' + esc(t('tkOn')) + '</span></label>'
     + '<div class="fg"><label for="nTitle">' + esc(t('admTitle')) + '</label><input id="nTitle" maxlength="140" autocomplete="off"></div>'
