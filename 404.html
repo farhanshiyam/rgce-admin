@@ -500,28 +500,27 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 :is(:root,.rtp)[data-rt] .cu2{background:transparent;color:var(--text)}
 :is(:root,.rtp)[data-rt] .cu2 th,:is(:root,.rtp)[data-rt] .cu2 tfoot td{color:var(--text)}
 :is(:root,.rtp)[data-rt="clean"] .cu2 th,:is(:root,.rtp)[data-rt="clean"] .cu2 td{border:0;border-bottom:1px solid var(--border);padding:10px 12px}
-:is(:root,.rtp)[data-rt="clean"] .cu2 th{background:var(--panel);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border)}
+:is(:root,.rtp)[data-rt="clean"] .cu2 th{background:transparent;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border)}
 :is(:root,.rtp)[data-rt="clean"] .cu2 tfoot td{background:transparent;border-top:2px solid var(--border)}
 :is(:root,.rtp)[data-rt="clean"] .cu2 td small{color:var(--muted)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 th,:is(:root,.rtp)[data-rt="zebra"] .cu2 td{border:1px solid var(--border)}
-:is(:root,.rtp)[data-rt="zebra"] .cu2 th{background:color-mix(in srgb,var(--primary) 16%,var(--panel))}
+:is(:root,.rtp)[data-rt="zebra"] .cu2 th{background:color-mix(in srgb,var(--primary) 16%,transparent)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 5%,transparent)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 tfoot td{background:color-mix(in srgb,var(--primary) 10%,transparent)}
 :is(:root,.rtp)[data-rt="zebra"] .cu2 td small{color:var(--muted)}
 :is(:root,.rtp)[data-rt="compact"] .cu2{font-size:10pt}
 :is(:root,.rtp)[data-rt="compact"] .cu2 th,:is(:root,.rtp)[data-rt="compact"] .cu2 td{border:1px solid var(--border);padding:2px 6px}
-:is(:root,.rtp)[data-rt="compact"] .cu2 th{background:color-mix(in srgb,var(--text) 8%,var(--panel))}
+:is(:root,.rtp)[data-rt="compact"] .cu2 th{background:color-mix(in srgb,var(--text) 8%,transparent)}
 :is(:root,.rtp)[data-rt="compact"] .cu2 tfoot td{background:color-mix(in srgb,var(--text) 5%,transparent)}
 :is(:root,.rtp)[data-rt="compact"] .cu2 td small{color:var(--muted)}
 :is(:root,.rtp)[data-rt="soft"] .cu2{border-collapse:separate;border-spacing:0 6px}
-:is(:root,.rtp)[data-rt="soft"] .cu2 th{border:0;background:var(--panel);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+:is(:root,.rtp)[data-rt="soft"] .cu2 th{border:0;background:transparent;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
 :is(:root,.rtp)[data-rt="soft"] .cu2 td{border:0;background:color-mix(in srgb,var(--text) 5%,transparent);padding:10px 12px}
 :is(:root,.rtp)[data-rt="soft"] .cu2 td:first-child{border-radius:8px 0 0 8px}:is(:root,.rtp)[data-rt="soft"] .cu2 td:last-child{border-radius:0 8px 8px 0}
 :is(:root,.rtp)[data-rt="soft"] .cu2 tbody tr:hover td{background:color-mix(in srgb,var(--primary) 12%,transparent)}
 :is(:root,.rtp)[data-rt="soft"] .cu2 tfoot td{background:transparent;border:0}
 :is(:root,.rtp)[data-rt="soft"] .cu2 td small{color:var(--muted)}
-/* customer table: scroll box with a sticky header on wide screens, page numbers, page size */
-.cu-scroll{overflow-x:auto}
+/* customer table pager: page numbers and page size */
 .pg-ctl{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pager span.pg-ctl{display:inline-flex}
 .pg-size{display:inline-flex;gap:6px;align-items:center;margin:0 8px 0 0;font-size:13px}
@@ -532,7 +531,6 @@ body:not(.has-side) .top{animation:fadeIn .4s ease backwards}
 .pg-n.on{background:var(--primary);border-color:var(--primary);color:#fff;cursor:default}
 .pg-dots{padding:0 4px;color:var(--muted)}
 @media (min-width:700px){.pg-nums,.pager span.pg-nums{display:inline-flex}.pg-cur{display:none}}
-@media (min-width:900px){.cu-scroll{max-height:calc(100vh - 330px);min-height:320px;overflow:auto}.cu-scroll .cu2 th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)}}
 .rtp{margin-top:14px;padding:10px;border:1px solid var(--border);border-radius:10px;overflow-x:auto}
 .rtp .cu2{min-width:520px}
 .rtp .cu2 th{cursor:default}
@@ -2933,10 +2931,10 @@ async function tabCustomers() {
     let tb = 0, tp = 0, tc = 0; hit.forEach(r => { tb += r.due; tp += r.paid; tc += r.cur; });
     const H = [['sl', 'SL', 'ক্রম'], ['name', 'Customer Name', 'কাস্টমারের নাম'], ['address', 'Address', 'ঠিকানা'], ['source', 'Source', 'সোর্স'], ['status', 'Status', 'অবস্থা'], ['due', 'Total Due', 'মোট বাকি'], ['paid', 'Total Paid', 'মোট পরিশোধ'], ['cur', 'Current Due', 'বর্তমান বাকি']];
     const btn = (k, i, en, bnT, ic) => '<button type="button" class="sb" data-' + k + '="' + i + '" title="' + esc(pt(en, bnT)) + '" aria-label="' + esc(pt(en, bnT) + ': ' + (shown[i].name || '')) + '">' + ico(ic) + esc(pt(en, bnT)) + '</button>';
-    box.innerHTML = '<div class="cu-scroll"><table class="cu2"><thead><tr>' + H.map(h => '<th data-s="' + h[0] + '">' + esc(bn ? h[2] : h[1]) + (h[0] === cuSort ? (cuDir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th>' + esc(pt('Actions', 'অ্যাকশন')) + '</th></tr></thead><tbody>'
+    box.innerHTML = '<table class="cu2"><thead><tr>' + H.map(h => '<th data-s="' + h[0] + '">' + esc(bn ? h[2] : h[1]) + (h[0] === cuSort ? (cuDir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th>' + esc(pt('Actions', 'অ্যাকশন')) + '</th></tr></thead><tbody>'
       + shown.map((r, i) => '<tr data-ro="' + i + '" tabindex="0"><td>' + r.sl + '</td><td>' + esc(r.name || '-') + (r.c.phone ? '<small>' + esc(r.c.phone) + '</small>' : '') + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.source) + '</td><td>' + esc(bn ? stBn[r.status] : r.status) + '</td><td>' + num0(r.due) + '</td><td>' + num0(r.paid) + '</td><td>' + num0(r.cur) + '</td>'
         + '<td><div class="acts">' + btn('ed', i, 'Edit', 'এডিট', 'pen') + btn('pm', i, 'Pay', 'পেমেন্ট', 'coin') + (mvOn() ? btn('mv', i, 'Move', 'মুভ', 'move') : '') + btn('sv', i, 'Slip', 'স্লিপ', 'doc') + '</div></td></tr>').join('')
-      + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td>' + num0(tb) + '</td><td>' + num0(tp) + '</td><td>' + num0(tc) + '</td><td></td></tr></tfoot></table></div>'
+      + '</tbody><tfoot><tr><td colspan="5">' + esc(pt('Total of ' + hit.length + ' customers', 'মোট ' + hit.length + ' জন কাস্টমার')) + '</td><td>' + num0(tb) + '</td><td>' + num0(tp) + '</td><td>' + num0(tc) + '</td><td></td></tr></tfoot></table>'
       + '<div class="pager"><span>' + esc(pt('Showing ' + (start + 1) + ' to ' + (start + shown.length) + ' of ' + hit.length + ' customers', hit.length + ' জনের মধ্যে ' + (start + 1) + ' থেকে ' + (start + shown.length) + ' দেখানো হচ্ছে')) + '</span><span class="pg-ctl"><label class="pg-size">' + esc(pt('Per page', 'প্রতি পেজে')) + ' <select id="cuPer">' + PER_OPTS.map(o => '<option value="' + o + '"' + (o === per ? ' selected' : '') + '>' + (o ? o : esc(pt('All', 'সব'))) + '</option>').join('') + '</select></label>'
       + '<button type="button" class="btn btn-sm" id="cuPrev"' + (cuPage <= 1 ? ' disabled' : '') + '>' + esc(pt('Previous', 'আগের')) + '</button>'
       + '<span class="pg-nums">' + pgList(cuPage, pages).map(n => n === 0 ? '<span class="pg-dots">\u2026</span>' : '<button type="button" class="pg-n' + (n === cuPage ? ' on' : '') + '" data-pg="' + n + '"' + (n === cuPage ? ' aria-current="page"' : '') + '>' + n + '</button>').join('') + '</span>'
@@ -2965,11 +2963,6 @@ async function tabCustomers() {
   };
   q.addEventListener('input', () => { cuPage = 1; draw(); });
   window.__cuRedraw = () => { if ($('#cuTbl')) draw(); else window.__cuRedraw = null; };
-  if (!window.__cuKey) { window.__cuKey = 1; document.addEventListener('keydown', e => {   /* left / right arrow = previous / next page */
-    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || mdlClose) return;
-    if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
-    const b = document.getElementById(e.key === 'ArrowLeft' ? 'cuPrev' : 'cuNext'); if (b && !b.disabled) b.click();
-  }); }
   $('#cuRef').addEventListener('click', load);
   /* live: the table follows every change made in the main app or on another device */
   try {
