@@ -3901,14 +3901,7 @@ async function tabNotices() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('admH')) + '</h2><div class="msg" role="status">' + esc(t('loadFail')) + '</div><button class="btn btn-sm" id="nRetry">' + esc(t('dueRefresh')) + '</button></div>';
   $('#nRetry').addEventListener('click', tabNotices);
 }
-function buildNotices() { buildNotices0(); mntGroup(); }
-/* the shop website banner (moved here from Site controls > Shop notice; same data document, so the shop site behaves exactly as before) */
-function mntGroup() {
-  const bn = lang() === 'bn';
-  mntCard('shop-site', 'Shop', bn ? 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা' : 'Shop website maintenance notice',
-    bn ? 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।'
-       : 'When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.');
-}
+function buildNotices() { buildNotices0(); mntCard('shop-site', 'Shop', pt('Shop website maintenance notice', 'শপ ওয়েবসাইট রক্ষণাবেক্ষণ বার্তা'), pt('When on, the message shows as a banner at the top of the shop website. No products or customer data are deleted; switch off to remove the banner.', 'চালু করলে শপ ওয়েবসাইটের উপরে বার্তাটি ব্যানার হিসেবে দেখাবে। পণ্য বা কাস্টমারের ডেটা মোছে না; বন্ধ করলেই ব্যানার চলে যাবে।')); }   /* shop banner: moved here from Site controls */
 function buildNotices0() {
   $('#tabBody').innerHTML = '<div class="card"><h2>' + esc(t('admH')) + '</h2>'
     + '<label class="chk" style="margin-top:12px"><input type="checkbox" id="nTk"><span>' + esc(t('tkOn')) + '</span></label>'
