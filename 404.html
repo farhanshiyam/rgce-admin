@@ -3243,7 +3243,7 @@ function pgPage(cfg, from, n, last, no, total) {
     headerHTML = '<div class="ap-header' + (cfg._final ? ' ap-big' : '') + '"><div>' + brand + '</div>' + hq + '<div><div class="ap-title">' + esc(cfg.title) + '</div>' + meta + '</div></div>';
     preHTML = cfg.pre || '';
   } else headerHTML = '<div class="ap-header-continued"><span class="ap-cont-title">' + esc(cfg.title) + ' (continued)</span><span class="ap-cont-page">Page ' + no + ' of ' + total + '</span></div>';
-  const lastHtml = last ? (last === 'c' && cfg.lastCompact ? cfg.lastCompact : (cfg.last || '')) : '<div class="ap-notes center">' + esc(rl('pgCont')) + '</div>';
+  const lastHtml = last ? (last === 'c' && cfg.lastCompact ? cfg.lastCompact : (cfg.last || '')) : cfg.noCont ? '' : '<div class="ap-notes center">' + esc(rl('pgCont')) + '</div>';
   return '<div class="auto-page"><div class="ap-body">' + headerHTML + preHTML + '<div class="ap-section">' + esc(cfg.section) + '</div>'
     + '<div class="ap-table-wrap' + (cfg.noFill ? ' nofill' : '') + '"><table class="ap-table"><colgroup>' + cols.map(c => '<col style="width:' + c.w + '%">').join('') + '</colgroup><thead><tr>' + cols.map(c => '<th>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
     + lastHtml + '<div class="ap-footer"><strong>' + esc(rl('pgThanks')) + '</strong><br>' + esc(rl('pgAuto')) + '<div class="ap-pw">Powered by <strong>Farhan Tanzid Shiyam</strong></div>' + (appVer() ? '<span class="ap-ver">' + esc(appVer()) + '</span>' : '') + '</div></div></div>';
@@ -3287,6 +3287,20 @@ function pgBuild(cfg) {
     out.push(p.outerHTML);
   });
   measure.innerHTML = ''; return '<div class="print-stack">' + out.join('') + '</div>';
+}
+/* ---------- blank register page: one page to fill by hand; SL continues after the last customer in the register ---------- */
+Object.assign(RL.en, { rBlank: 'Blank Sheet' });
+Object.assign(RL.bn, { rBlank: 'খালি শিট' });
+async function pgBlankSheet(total) {
+  const cols = [[rl('cSL'), 7], [rl('cName'), 25], [rl('cAddr'), 20], [rl('cTotDue'), 16], [rl('cPaidAmt'), 16], [rl('cCurDue'), 16]].map(c => ({ h: c[0], w: c[1] }));
+  const row = i => ({ html: '<td class="center">' + (total + i + 1) + '</td>' + '<td></td>'.repeat(cols.length - 1) });
+  const cfg = { title: 'Register Sheet', meta: [[rl('cDate'), fmtDate(todayStr())]], section: 'Register', cols, rows: [row(0)], rowH: 28, noFill: true, noCont: true, last: '', pre: '' };
+  pgEnsure(); await pgFonts(cfg);
+  while (cfg.rows.length < 60) {   /* as many rows as one page holds */
+    cfg.rows.push(row(cfg.rows.length));
+    if (!pgFits(pgPage(cfg, 0, cfg.rows.length, true, 1, 1))) { cfg.rows.pop(); break; }
+  }
+  pgPrint(pgBuild(cfg), docFile('Register-Sheet', String(total + 1)));
 }
 function pgFit() {   /* the A4 pages are shown scaled down to the width of the screen */
   const v = document.getElementById('rpView'), b = document.getElementById('rpBox'), p = document.getElementById('rpPgs'); if (!v || !b || !p) return;
@@ -3387,7 +3401,7 @@ async function tabReports() {
     + '<label id="rpFillW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpFill" type="checkbox" checked> ' + esc(rl('rLong')) + '</label>'
     + '<label id="rpQRW" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px"><input id="rpQR" type="checkbox" checked> ' + esc(rl('rQRh')) + '</label>'
     + '<label id="rpGW" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px"><input id="rpG" type="checkbox" checked> ' + esc(rl('rGT')) + '</label>'
-    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div class="lv-box" id="lvBox"></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr rp-act" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-ref rp-print nr rp-act" id="rpPr" disabled><span class="bl">' + RB_PRN + esc(rl('rPrint')) + '</span></button><button type="button" class="btn-ref nr rp-act" id="rpLv" disabled><span class="bl">' + RB_LINK + esc(rl('lvShare')) + '</span></button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
+    + '<div class="msg" id="rpMsg" role="status"></div><p class="muted" id="rpLink"></p><div class="lv-box" id="lvBox"></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ref solid nr rp-act" id="rpGo" disabled><span class="bl">' + RB_DOC + esc(rl('rGen')) + '</span></button><button type="button" class="btn-ref rp-print nr rp-act" id="rpPr" disabled><span class="bl">' + RB_PRN + esc(rl('rPrint')) + '</span></button><button type="button" class="btn-ref nr rp-act" id="rpLv" disabled><span class="bl">' + RB_LINK + esc(rl('lvShare')) + '</span></button><button type="button" class="btn-ref nr rp-act" id="rpBl" disabled><span class="bl">' + RB_DOC + esc(rl('rBlank')) + '</span></button><button type="button" class="btn-ref" id="rpRef"><span class="bl">' + RB_REF + esc(rl('rRef')) + '</span></button><button type="button" class="btn-go dz" id="rpClr">' + esc(rl('rClrAll')) + RB_X + '</button></div></div>'
     + '<div class="card" id="rpList" style="margin-top:14px"></div><style>' + ORB_FACE + RCSS + '</style><div id="rpOut"></div>';
   const fill = (id, key) => { const el = $(id), cur = el.value; const vs = Array.from(new Set((rpRows || []).map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); el.innerHTML = '<option value="">' + esc(rl('rAll')) + '</option>' + vs.map(v => '<option>' + esc(v) + '</option>').join(''); el.value = cur; };
   const show = (id, on) => { const w = $('#' + id); if (w) w.style.display = on ? '' : 'none'; };
@@ -3428,13 +3442,14 @@ async function tabReports() {
     $('#rpPr').disabled = false; if ($('#rpLv')) $('#rpLv').disabled = false;
   };
   const load = async () => {
-    rpRows = null; $('#rpGo').disabled = true; setMsg('rpMsg', rl('rLoad'));
+    rpRows = null; $('#rpGo').disabled = true; $('#rpBl').disabled = true; setMsg('rpMsg', rl('rLoad'));
     try {
       const snap = await getFresh(doc(db, 'shops', user.uid)); const d = snap.exists() ? (snap.data() || {}) : {};
       rpRows = rpMapRows(d);
-      if (!$('#rpT')) return; fill('#rpA', 'addr'); fill('#rpS', 'src'); setMsg('rpMsg', ''); $('#rpGo').disabled = false;
+      if (!$('#rpT')) return; fill('#rpA', 'addr'); fill('#rpS', 'src'); setMsg('rpMsg', ''); $('#rpGo').disabled = false; $('#rpBl').disabled = false;
     } catch (e) { console.warn(e); setMsg('rpMsg', rl('rFail')); }
   };
+  $('#rpBl').addEventListener('click', () => { if (rpRows) pgBlankSheet(rpRows.length); });
   $('#rpGo').addEventListener('click', async e => {
     const b = e.currentTarget, out = $('#rpOut'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     b.classList.add('ld'); b.disabled = true; out.classList.remove('rp-in');
