@@ -1921,15 +1921,16 @@ function odPdf(jpg, w, h) {
 async function odDownload(o, type) {
   const pdf = type === 'pdf', toB = (cv) => new Promise((res, rej) => { try { cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', 0.92); } catch (e) { rej(e); } });
   let cv = await odInvoice(o, true), blob; try { blob = await toB(cv); } catch (e) { cv = await odInvoice(o, false); blob = await toB(cv); }
+  const pdfNm = rgcePdfName('Invoice ' + (o.orderNo || o.id));
   if (type === 'print') {
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
-    const d = f.contentDocument; d.open(); d.write('<!doctype html><html><head><title>invoice-' + esc(o.orderNo || o.id) + '</title><style>@page{size:A4;margin:0}html,body{margin:0}img{display:block;width:100%}</style></head><body><img id="i" src="' + URL.createObjectURL(blob) + '"></body></html>'); d.close();
-    const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.warn(e); } setTimeout(() => f.remove(), 60000); };
+    const d = f.contentDocument; d.open(); d.write('<!doctype html><html><head><title>' + esc(pdfNm) + '</title><style>@page{size:A4;margin:0}html,body{margin:0}img{display:block;width:100%}</style></head><body><img id="i" src="' + URL.createObjectURL(blob) + '"></body></html>'); d.close();
+    const go = () => { try { f.contentWindow.focus(); rgcePrintTitle(f, pdfNm); f.contentWindow.print(); } catch (e) { console.warn(e); } setTimeout(() => f.remove(), 60000); };
     const im = d.getElementById('i'); if (im.complete) setTimeout(go, 100); else im.onload = () => setTimeout(go, 100);
     return;
   }
   if (pdf) blob = odPdf(new Uint8Array(await blob.arrayBuffer()), cv.width, cv.height);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'invoice-' + (o.orderNo || o.id) + (pdf ? '.pdf' : '.jpg'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = pdfNm + (pdf ? '.pdf' : '.jpg'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 async function odSave() {
   const d = OD.draft, id = OD.edit, ph = String(d.phone).replace(/[\s-]/g, '').replace(/^\+?88/, ''), msg = m => setMsg('odMsg', m);
@@ -3080,12 +3081,29 @@ function reportHtml(d) {
   return head + ((d.notes || []).length ? '<div class="meta">' + esc((d.notes || []).join(' • ')) + '</div>' : '') + body + foot + '</div>';
 }
 const appVer = () => { try { return localStorage.getItem(window.__VER_KEY || 'rgce_adm_ver') || ''; } catch (e) { return ''; } };   // the automatic version shown under "Powered by"
+/* ---------- PDF file name: shop name, what it is, date-time and a unique ID ---------- */
+window.rgcePdfName = function (name) {
+  const clean = v => String(v == null ? '' : v).replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  const a = crypto.getRandomValues(new Uint8Array(6)), id = Array.from(a, b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+  return ['Roza_Gift_Corner_Electric', clean(name) || 'Print', stamp, id].join('_');
+};
+/* the browser takes the "Save as PDF" name from the page title, so set it while printing */
+window.rgcePrintTitle = function (frame, name) {
+  if (window.__pdfOld == null) window.__pdfOld = document.title;
+  document.title = name;
+  const back = () => { if (window.__pdfOld != null) { document.title = window.__pdfOld; window.__pdfOld = null; } };
+  try { frame.contentWindow.addEventListener('afterprint', back, { once: true }); } catch (e) {}
+  setTimeout(back, 60000);
+};
 function printHtml(html, name, extra) {
+  name = rgcePdfName(name);
   const verCss = appVer() ? '@page{@bottom-left{content:"' + appVer().replace(/[^\w.\-]/g, '') + '";font:9px Arial,sans-serif;color:#667}}' : '';   // bottom-left corner of EVERY printed page (the page number is bottom-right)
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   const d = f.contentDocument; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name) + '</title><style>' + FONT_CSS + RCSS + PCSS + verCss + (extra || '') + '</style></head><body>' + html + '</body></html>'); d.close();
   const imgsReady = Promise.all(Array.from(d.images || []).map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
-  Promise.race([imgsReady, new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 300));
+  Promise.race([imgsReady, new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(() => { try { f.contentWindow.focus(); rgcePrintTitle(f, name); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 300));
 }
 /* ===== end shared core ===== */
 /* ---------- tab: reports (many filtered report types; read-only, from shops/<uid>) ---------- */
@@ -3308,11 +3326,12 @@ function pgFit() {   /* the A4 pages are shown scaled down to the width of the s
   const sc = Math.min(1.6, (v.clientWidth - 16) / w); p.style.transform = 'scale(' + sc + ')'; b.style.width = (w * sc) + 'px'; b.style.height = (p.offsetHeight * sc) + 'px';   // fills the width of the screen (up to 160%)
 }
 function pgPrint(html, name) {
+  name = rgcePdfName(name);
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   const d = f.contentDocument; d.open();
   d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name) + '</title><style>' + FONT_CSS + ORB_FACE + PGCSS + '@page{size:A4;margin:10mm}html,body{margin:0;background:#fff}.auto-page{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}.auto-page:last-child{break-after:auto;page-break-after:auto}.auto-page *{background:#fff!important;color:#000!important}</style></head><body>' + html + '</body></html>'); d.close();
   const imgs = Promise.all(Array.from(d.images || []).map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
-  Promise.race([Promise.all([imgs, d.fonts && d.fonts.ready ? d.fonts.ready : 0]), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 300));
+  Promise.race([Promise.all([imgs, d.fonts && d.fonts.ready ? d.fonts.ready : 0]), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(() => { try { f.contentWindow.focus(); rgcePrintTitle(f, name); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 300));
 }
 let rpIsPg = false;
 let rpRows = null, rpHtml = '', rpName = '', rpDoc = null, rpSaved = false;
